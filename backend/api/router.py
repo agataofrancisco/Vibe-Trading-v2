@@ -6,7 +6,8 @@ from threading import Lock
 from time import monotonic
 from typing import List
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
 from backend.adapters.ctrader import adapter as broker_adapter
@@ -148,6 +149,11 @@ from backend.storage.agent_repositories import (
     list_agent_proposals,
 )
 from backend.strategies.registry import get_strategy, list_strategies
+from backend.services.ctrader_oauth import (
+    CTraderOAuthError,
+    create_authorization_url,
+    exchange_authorization_code,
+)
 
 
 router = APIRouter(prefix="/api", tags=["tradeagent"])
@@ -160,6 +166,50 @@ _llm_ready_expires_at = 0.0
 
 
 AGENT_KEYS = ("scalper", "day_trader", "swing")
+
+
+@router.get("/integrations/ctrader/oauth/start", include_in_schema=False)
+async def start_ctrader_oauth() -> RedirectResponse:
+    """Redirect the local operator to cTrader's consent screen."""
+
+    try:
+        authorization_url, nonce = await create_authorization_url()
+        response = RedirectResponse(authorization_url, status_code=302)
+        response.set_cookie(
+            "ctrader_oauth_state",
+            nonce,
+            max_age=600,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+        )
+        return response
+    except CTraderOAuthError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.get("/integrations/ctrader/oauth/callback", include_in_schema=False)
+async def ctrader_oauth_callback(
+    code: str | None = Query(default=None),
+    error: str | None = Query(default=None),
+    oauth_state: str | None = Cookie(default=None, alias="ctrader_oauth_state"),
+) -> HTMLResponse:
+    """Accept cTrader's redirect without exposing OAuth tokens to the browser."""
+
+    if error:
+        return HTMLResponse("<h1>cTrader connection was not authorised.</h1>", status_code=400)
+    try:
+        await exchange_authorization_code(code or "", oauth_state)
+    except CTraderOAuthError:
+        return HTMLResponse(
+            "<h1>cTrader connection failed.</h1><p>Return to TradeAgent and start the connection again.</p>",
+            status_code=400,
+        )
+    response = HTMLResponse(
+        "<h1>cTrader connected.</h1><p>You can safely close this window and return to TradeAgent.</p>"
+    )
+    response.delete_cookie("ctrader_oauth_state", secure=True, samesite="lax")
+    return response
 
 
 def _current_config() -> EngineConfig:

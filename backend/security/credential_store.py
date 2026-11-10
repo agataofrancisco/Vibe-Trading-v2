@@ -29,6 +29,7 @@ _CREDENTIAL_TARGETS = {
     "CTRADER_CLIENT_ID": "TradeAgent/cTrader/client_id",
     "CTRADER_CLIENT_SECRET": "TradeAgent/cTrader/client_secret",
     "CTRADER_ACCESS_TOKEN": "TradeAgent/cTrader/access_token",
+    "CTRADER_REFRESH_TOKEN": "TradeAgent/cTrader/refresh_token",
 }
 _ALPACA_CREDENTIAL_TARGETS = {
     "ALPACA_API_KEY_ID": "TradeAgent/Alpaca/api_key_id",
