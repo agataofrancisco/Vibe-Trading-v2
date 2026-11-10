@@ -1,0 +1,2746 @@
+# TradeAgent — Local Validation & Improvement Roadmap
+
+> Canonical project roadmap. Keep this file in Git and update it with verified implementation/test evidence as work progresses.
+>
+> **Status legend:** ⬜ Not started · 🟨 In progress · 🧪 Ready to test · ✅ Verified · ⛔ Blocked · ↩ Revisit later
+
+## 0. Operating rule
+
+Work **one item at a time**:
+
+1. Reproduce / establish baseline.
+2. Make the smallest coherent change.
+3. Run focused tests.
+4. Run full regression tests where appropriate.
+5. Validate against the real cTrader account or UI when relevant; do not manufacture broker exposure solely for testing.
+6. Record evidence below.
+7. Mark the item ✅ only after verification.
+8. Move to the next item.
+
+Phase 10 supersedes the former permanent demo-only product boundary. The target architecture is account-type neutral: cTrader reports whether each authorized account is Demo or Live, the operator selects the active account, and the same guarded execution/reconciliation pipeline serves either type.
+
+---
+
+## 1. Current verified baseline
+
+| Area | Status | Evidence / note |
+|---|---|---|
+| Engine background loop | ✅ | `running=True`, `loop_active=True`, 3 watched, no runtime error after restart |
+| Demo order routing | ✅ | XAUUSD, US30, NAS100 demo orders opened in cTrader |
+| Lot-size conversion | ✅ | Fresh demo trades use 0.10 lot as configured |
+| Broker SL/TP synchronization | ✅ | Broker target precision/repair and unprotected-position fail-safe are implemented and regression-tested; live routing remains blocked |
+| Broker close detection | ✅ | Local positions close when broker position disappears |
+| Broker realized P&L | ✅ | Journal reconciled to cTrader closing deals; NAS100 -2.71, US30 -0.73, XAUUSD -9.24 example matched cTrader total -12.68 CHF |
+| Broker close price/time | ✅ | Closing deal execution price/time persisted from cTrader |
+| Dashboard local time | ✅ | UTC backend timestamps now display in local browser time |
+| Cooldown / confidence gating | ✅ | 75%/71% XAUUSD signals correctly rejected during 30-minute cooldown; later 67% signal executed after cooldown expired |
+| SQLite persistence | ✅ | Runtime DB moved outside synchronized Google Drive worktree |
+| Git / source of truth | ✅ | Canonical repository is on local C: storage and synchronized with GitHub `main`; roadmap is now tracked in `docs/TRADEAGENT_ROADMAP.md` |
+| Full backend test suite | ✅ | Full backend suite passes on the canonical repository after readiness/test-environment fixes |
+| Frontend production build | ✅ | Vite production build passes (699 modules in the latest verified runs) |
+
+---
+
+## 2. Phase 0 — Restore a clean test baseline
+
+### 0.1 Investigate Python / pytest path contamination
+**Status:** ✅
+
+Observed full-suite failure paths reference:
+
+`G:\My Drive\Software\GenAI-MultiAgent-TradingSystem - V2\backend\tests\...`
+
+while the active repository is:
+
+`G:\My Drive\Software\GenAI-MultiAgent-TradingSystem`
+
+This may indicate an old editable install, `PYTHONPATH`, package import, or environment path still points at the previous `- V2` copy.
+
+**Checks**
+- [x] Migrate the canonical repository out of the old Google Drive worktree.
+- [x] Reinstall the editable backend package from the canonical C: repository.
+- [x] Confirm full-suite execution resolves against the canonical repository.
+- [x] Confirm the full backend suite passes.
+
+**Done when**
+- Full-suite traceback paths point only to the canonical repository.
+- No imports resolve from the old `- V2` folder.
+
+### 0.2 Update demo workflow tests for strict broker readiness
+**Status:** ✅
+
+Current production execution intentionally defers demo trading unless the cTrader account/symbol is confirmed ready. The failing workflow tests do not currently mock this new readiness gate.
+
+**Tasks**
+- [x] Mock `get_demo_symbol_execution_readiness()` as ready in the happy-path/failure-routing tests.
+- [x] Ensure the "order failure" test reaches `place_demo_market_order()` rather than stopping at readiness.
+- [x] Ensure the engine test uses a fresh/current bar or mocks readiness as needed.
+- [x] Add regression coverage for not-ready demo execution → deferred/retryable behavior.
+
+**Done when**
+- `python -m pytest backend/tests -q` passes completely.
+- Focused demo workflow tests explicitly cover both ready and not-ready states.
+
+### 0.3 Confirm frontend production build
+**Status:** ✅
+
+- [x] `npm --prefix frontend run build`
+- [x] Production build completed successfully in repeated local and CI runs.
+
+---
+
+## 3. Phase 1 — Execution safety & broker truth
+
+### 1.1 Hard failsafe for unprotected demo positions
+**Priority:** P0  
+**Status:** ✅
+
+Observed event:
+
+`ctrader_demo_order_unprotected`
+
+Current behavior retries broker protection. Add a bounded retry/failsafe policy so a demo position cannot remain indefinitely without verified SL/TP.
+
+**Target behavior**
+1. Order opens.
+2. Attempt SL/TP attach/verification.
+3. Retry for a short bounded interval.
+4. If still unprotected, close the **demo** broker position and verify closure.
+5. Persist a high-severity incident/audit trail.
+
+**Tests**
+- [x] Immediate protection success.
+- [x] Delayed/repair path covered.
+- [x] Repeated protection failure → broker fail-safe close.
+- [x] Broker close failure → critical/audited state with local tracking retained; no false local closure.
+
+### 1.2 Broker position ID as primary reconciliation identity
+**Priority:** P0/P1  
+**Status:** ✅
+
+Broker position IDs are now persisted. Replace remaining symbol+direction matching with broker-position-ID matching wherever possible.
+
+**Done when**
+- Exact `broker_position_id` is primary.
+- Symbol+direction is only a recovery fallback.
+- Multiple same-direction positions cannot be confused.
+
+### 1.3 Broker account currency / balance / equity synchronization
+**Priority:** P0  
+**Status:** ✅
+
+Recent execution intent details showed `account_currency=USD` and `starting_equity_amount=100000`, while the cTrader demo statement is CHF-denominated.
+
+**Target separation**
+- **cTrader demo mode:** broker-reported account currency and balance/equity drive monetary risk calculations.
+- **Pure paper mode:** configurable virtual starting equity remains available.
+
+**Validate**
+- [x] Deposit/account currency (real demo account verified as CHF).
+- [x] Balance/equity (real broker snapshot verified).
+- [x] Daily loss budget derived from broker equity.
+- [x] Risk-per-trade amount uses the broker monetary basis.
+- [x] Auto sizing uses the broker monetary basis.
+- [x] Cross-currency valuation covered by automated tests.
+
+### 1.4 Broker ledger completeness
+**Priority:** P1  
+**Status:** ✅
+
+- [x] Legacy missing-deal case is fail-safe: never fabricate broker P&L.
+- [x] Partial-close ledger/reconciliation support implemented and regression-tested.
+- [x] Multiple closing deals are weighted/summed correctly in automated tests.
+- [x] Commission/swap/conversion fees are reflected in broker net P&L.
+- [x] Broker deal IDs are ingested idempotently so a deal cannot be counted twice.
+- [x] Real cTrader demo partial-close field verification.
+  - Verified 2026-10-06 on normal TradeAgent-managed XAUUSD local `109` / broker `57783302` on verified Demo account `44089601`.
+  - Broker quantity was `0.10`; the operator partially closed exactly `0.05` through cTrader, leaving `0.05` open on the same canonical broker position ID.
+  - TradeAgent synchronized the residual tracker to quantity `0.05`, realized P&L `36.29 CHF`, and `realized_pnl_source=ctrader_deal_partial`.
+  - The partial-close audit recorded `status=partial_close_synced`, `previous_quantity=0.1`, `remaining_quantity=0.05`, `inserted_deals=1`, `total_closed_lots=0.05`, `required_closed_lots=0.05`, and `tracked_initial_quantity=0.1`.
+  - Reconciliation remained healthy with `id_match`, and the residual broker position remained fully protected with 100% protection coverage.
+  - Local docs-only staging validation passed on `9b127bf`; PR #99 CI #397 passed the normal backend/frontend CI contract before this verification update.
+
+---
+
+## 4. Phase 2 — Trade workspace & operator UX
+
+### 2.1 Show actual rejection reason in Trade Journal
+**Priority:** P1  
+**Status:** ✅
+
+Replace generic:
+
+`Signal rejected by V2 risk engine.`
+
+with useful summaries such as:
+- `Rejected - XAUUSD in 30-minute cooldown.`
+- `Rejected - confidence 54% < minimum 60%.`
+- `Rejected - max daily trade count reached.`
+- `Rejected - daily loss cap reached.`
+- `Rejected - stale M5 market bar.`
+
+Keep full structured details available in Intents/Incidents.
+
+**Verification evidence (2026-09-27)**
+- Focused `backend/tests/test_engine_intents.py -q`: 23 passed.
+- Full `backend/tests -q`: passed.
+- GitHub CI: passed.
+- Runtime manual rejection: XAUUSD 0.001 lot was rejected below broker minimum 0.01 lot with no position opened.
+- Trade Journal persisted: `Rejected - Requested quantity is below the symbol minimum of 0.01 lots.`
+
+### 2.2 Clarify signal confidence semantics
+**Priority:** P1  
+**Status:** ✅
+
+Internal `confidence` values remain deterministic strategy-strength heuristics, not proven win probabilities.
+
+**Implemented**
+- [x] Operator-facing analysis, signal, and intent labels use `Signal strength`.
+- [x] Tooltips explain that the score is not a calibrated win probability and show the current execution threshold where available.
+- [x] System safety configuration names and explains the minimum signal-strength gate.
+- [x] Trade Journal threshold rejections use `signal strength` wording while API/database field names remain backward compatible.
+- [ ] Display calibrated probability separately only after enough out-of-sample evidence exists.
+
+### 2.3 Position panel broker truth
+**Priority:** P1  
+**Status:** ✅
+
+Show:
+- [x] broker position ID,
+- [x] broker entry from a read-only matched cTrader snapshot,
+- [x] current broker SL/TP,
+- [x] quantity,
+- [x] protection status,
+- [x] account-currency unrealized P&L from the tracked position,
+- [x] broker-sourced realized P&L for partial closes when available,
+- [x] last successful broker snapshot timestamp,
+- [x] explicit broker identity/sync status without falling back to local values when a persisted cTrader position ID is not found.
+
+**Verification**
+- [x] Focused broker-truth/API tests, full backend suite, frontend production build, and CI.
+- [x] Real cTrader field observation on the next normal TradeAgent-managed open demo position.
+  - Verified 2026-10-06 on naturally opened XAUUSD local `107` / broker `57779123` on verified Demo account `44089601`.
+  - The enriched position exposed quantity `0.1`, tracked entry `4131.68`, broker entry `4131.83`, broker SL `4135.97`, broker TP `4123.1`, account currency `CHF`, protection `protected`, broker sync `id_match`, and broker snapshot timestamp `2026-10-06T06:43:58.676505`.
+  - The immediately preceding protection-health observation reported broker truth/execution ready, 1/1 assessable position fully protected, and 100% protection coverage for the same broker position.
+  - Local docs-only staging validation passed on `174d26e`; PR #98 CI #394 passed the normal backend/frontend CI contract before this verification update.
+
+### 2.4 Journal filtering / drill-down
+**Priority:** P2  
+**Status:** ✅
+
+Filters:
+- [x] execution only,
+- [x] rejected signals,
+- [x] protection incidents,
+- [x] symbol,
+- [x] strategy,
+- [x] local date,
+- [x] broker vs paper.
+
+Drill-down:
+- [x] linked intent type/status,
+- [x] intent/risk/quantity/sizing reasons,
+- [x] broker execution/protection/close details when available,
+- [x] raw audit details,
+- [x] demo-backed `paper_position_*` rows remain classified as broker-backed when broker metadata is present.
+
+**Verification**
+- [x] Local frontend production build.
+- [x] Local full backend regression suite.
+- [x] GitHub CI frontend production build + full backend suite.
+
+### 2.5 cTrader-style lot-size entry
+**Priority:** P1
+**Status:** ✅
+
+Keep Trade setup lot entry visually consistent with cTrader while leaving broker/account/symbol contract enforcement in the backend.
+
+**Implemented**
+- [x] Replace the misleading four-decimal UI minimum `0.0001` with the normal two-decimal lot-entry floor/step `0.01`.
+- [x] Render configured lot values in cTrader-style two-decimal form such as `0.01`, `0.10`, and `1.00`.
+- [x] Normalize legacy sub-`0.01` Trade setup values to `0.01` in the editable UI model.
+- [x] Do not hard-code broker-specific symbol minima into the display; existing backend broker contract validation remains authoritative at execution.
+- [x] Remove the misleading universal frontend `max=100` constraint because broker maxima are contract-specific.
+
+**Verification**
+- [x] Focused frontend lot-size test: 3/3 passed locally.
+- [x] Local frontend production build passed (702 modules transformed).
+- [x] Local browser smoke check confirmed Trade setup now uses the expected two-decimal cTrader-style presentation and no longer shows `0.0001`.
+- [x] Local final implementation-head checks passed: exact head `02997a0`, clean working tree, and `git diff --check origin/main...HEAD`.
+- [x] GitHub PR #101 CI #404 passed backend + frontend on implementation head `02997a0`.
+
+### 2.6 Chart position / SL / TP overlays
+**Priority:** P1
+**Status:** ✅
+
+Show active TradeAgent positions directly on the Trade dashboard chart, using the same position truth already shown in the Positions panel.
+
+**Target behavior**
+- [x] Overlay every open position for the currently charted symbol, independent of chart timeframe.
+- [x] Show the actual position entry line with Buy/Sell direction, quantity, and position identity.
+- [x] Show SL and TP price lines for that position when those levels exist.
+- [x] For broker-backed positions, use only read-only broker truth: `broker_entry_price`, `broker_stop_loss`, and `broker_take_profit`.
+- [x] Never fall back to tracked/local entry or protection values when broker truth for a broker-backed position is unavailable.
+- [x] For pure-paper positions, use the local tracked entry/SL/TP values.
+- [x] Keep analysis/signal price lines distinct from actual position lines.
+- [x] Refresh overlays from the existing status polling path so changed SL/TP or closed positions disappear/update without a separate write path.
+- [x] Preserve multiple same-symbol positions rather than collapsing by symbol/direction.
+
+**Verification**
+- [x] Focused chart-position truth test passes locally: 4/4.
+- [x] Frontend production build passes locally: 703 modules transformed.
+- [x] Git diff/worktree checks pass on implementation head `b5a673d`.
+- [x] GitHub CI #413 passes on exact implementation head `b5a673d`.
+- [ ] Real browser field observation of broker-backed Entry/SL/TP lines remains pending until the next natural open TradeAgent-managed position exists. This is post-merge evidence only; no broker exposure will be manufactured solely for UI testing.
+
+**Verification evidence**
+- The focused model test proves broker-backed overlays use broker entry/SL/TP rather than local tracked values, suppress all three lines when broker truth is unavailable, use tracked values only for pure-paper positions, and filter to open positions for the selected symbol.
+- The production TypeScript/Vite build passed locally with 703 modules transformed.
+- The runtime status probe at validation time returned zero open TradeAgent positions, so no legitimate live chart overlay existed to inspect in the browser.
+- PR #104 CI #413 passed the backend/frontend CI contract on `b5a673d`.
+
+**Scope boundary**
+This is a read-only Trade-dashboard visualization change. It does not submit/amend/close orders, mutate protection, alter reconciliation or broker identity, change risk/sizing/account selection, arm Live Trading, or modify the global 60% signal-strength threshold.
+
+### 2.7 Chart signal visualization and guarded trade-from-signal
+**Priority:** P1
+**Status:** ✅
+
+Show automatic analysis signals on the Trade chart and allow an operator to inspect and deliberately submit the exact saved signal snapshot.
+
+**Target behavior**
+- [x] Show recent actionable Long/Short analyses as chart markers on the matching symbol/timeframe candle.
+- [x] Keep No Trade analyses out of chart markers to reduce clutter.
+- [x] Clicking a row in the existing Signals panel focuses that exact saved signal on its symbol/timeframe and preserves its strategy.
+- [x] Selected-signal Entry/SL/TP lines use the saved signal snapshot only; do not combine fields with a previous/manual analysis.
+- [x] Fix backend-naive UTC timestamp parsing so saved signal markers land on the correct chart candle.
+- [x] Show a compact selected-signal card with direction, strength, strategy, timestamp, Entry/SL/TP, and rationale.
+- [x] Require a two-step Review -> Confirm interaction before submitting a selected signal from the chart.
+- [x] Build selected-signal orders directly from the exact saved symbol/timeframe/strategy/entry/SL/TP/confidence/reasons snapshot plus the operator-selected lot size.
+- [x] Keep the normal toolbar Place Trade action disabled while a saved signal is selected, preventing a bypass of the chart review step.
+- [x] Preserve all existing backend risk, sizing, account authorization, Demo/Live, Live-arm, protection, and execution gates.
+- [x] Clear stale signal/manual-analysis trade context when the operator changes symbol, timeframe, or strategy.
+- [x] Limit automatic chart markers to the newest 12 matching actionable signals.
+
+**Verification**
+- [x] Focused chart-signal snapshot/marker/order tests pass locally: 6/6.
+- [x] Existing chart-position overlay tests still pass locally: 4/4.
+- [x] Frontend production build passes locally: 704 modules transformed.
+- [x] Browser smoke confirms automatic signal markers, exact clicked-signal Entry/SL/TP display, the selected-signal card, Review -> Confirm staging, Cancel, and clear behavior without submitting an order.
+- [x] Git diff/worktree checks pass on implementation head `ab0bd70`.
+- [x] GitHub CI #420 passes on exact implementation head `ab0bd70`.
+
+**Verification evidence**
+- Local implementation validation on `ab0bd70` passed 6 focused signal tests, 4 existing chart-position regression tests, the TypeScript/Vite production build with 704 modules, clean `git diff --check origin/main...HEAD`, and a clean working tree.
+- The first implementation attempt exposed two real defects locally and in CI #417: a Node ESM test-resolution failure for the datetime helper and a `lightweight-charts` marker-plugin generic mismatch. Both were corrected before acceptance; CI #420 passed the repaired exact head.
+- Browser validation used an existing XAUUSD M5 short signal with 85% strength. The chart showed the historical `SELL 85%` marker, the selected signal card, and exact saved levels (Entry 4155.85, SL 4160.85, TP 4145.86) with matching selected-signal chart lines.
+- The Review step displayed an explicit second-stage confirmation for SHORT 0.01 lots and stated that normal risk, account, protection, and Live-arm gates still apply. The operator used Cancel rather than Confirm order; no broker order was submitted for UI validation.
+- After clearing the selected signal, the card and selected Entry/SL/TP lines disappeared while the historical `SELL 85%` marker remained.
+
+**Scope boundary**
+This item changes frontend signal visualization/selection and routes an explicit confirmed signal through the existing manual-order API. It does not add a new execution endpoint, bypass existing risk/account/Live-arm gates, enable automatic orders, alter broker protection/reconciliation, or modify the global 60% signal-strength threshold.
+
+---
+
+### 2.8 Canonical completed-trade ledger and filtered realized totals
+**Priority:** P1
+**Status:** ✅
+
+Separate actual completed trades from the audit/event stream so the operator can answer which trades actually happened, how many, and what was realized without signal/rejection/protection noise.
+
+**Target behavior**
+- [x] Make **Completed trades** the default Trade Journal view while retaining the existing audit-event diagnostic views.
+- [x] Source completed rows from persisted closed TradeAgent positions rather than the latest-100 audit-event window.
+- [x] Preserve broker-deal realized P&L when linked broker deals exist; keep pure-paper estimates explicit.
+- [x] Include quantity and manual/automatic opening origin when the opening intent is traceable.
+- [x] Support all-recorded-history retrieval for the completed-trade view.
+- [x] Filter completed trades by symbol, strategy, local close date, and broker/paper source.
+- [x] Show filtered completed-trade count and realized P&L totals without combining account currencies.
+
+**Verification**
+- [x] Focused backend journal-export tests pass locally: 10/10.
+- [x] Focused frontend journal tests pass locally: 6/6.
+- [x] Full backend regression suite passes locally through `scripts/validate.py`.
+- [x] Frontend production build passes locally: 705 modules transformed.
+- [x] Browser/API field check compared 2026-10-07 cTrader History with the same-date Completed trades view.
+- [x] GitHub CI #433 passes on exact implementation head `4009e4c`.
+
+**Verification evidence**
+- The new Completed trades view correctly separated actual persisted closed positions from audit/signal noise and displayed filtered trade count plus realized P&L.
+- The field check exposed three canonical broker-backed completed trades for 2026-10-07: US30 `-1.59 CHF`, XAUUSD `-0.29 CHF`, and XAUUSD `+4.36 CHF`, totaling `+2.48 CHF`.
+- The XAUUSD `+4.36 CHF` row was correctly attributed to **Manual confirm**; the US30 and XAUUSD `-0.29 CHF` rows were attributed to **Automated** execution.
+- cTrader History showed four closes for the same date, with an additional XAUUSD `0.10` lot close at `-20.39 CHF`. That broker close is absent from the canonical closed-position ledger, so the cTrader total is `-17.91 CHF` while the canonical TradeAgent total is `+2.48 CHF`.
+- This discrepancy is intentionally not hidden or synthesized by the Journal read-model. It is the next separate canonical persistence/reconciliation defect (Phase 2.9).
+
+**Scope boundary**
+This item changes the journal/read-model only. It does not synthesize missing broker trades or alter execution/risk/protection behavior. A broker trade still absent from Completed trades is a separate canonical persistence/reconciliation defect.
+
+---
+
+### 2.9 Canonical broker-history completeness and missing-close reconciliation
+**Priority:** P1
+**Status:** ✅
+
+Investigate and repair the exact identity/persistence path that allowed a real cTrader close to be absent from the canonical TradeAgent completed-position ledger.
+
+**Confirmed field diagnosis**
+- [x] cTrader position `57868693`, opening order `73809759`, and closing deal `63499285` identify the missing XAUUSD `0.10` lot / `-20.39 CHF` close exactly.
+- [x] The opening broker order carries legacy TradeAgent client id `tradeagent-intent-844`, proving TradeAgent origin rather than external/manual cTrader activity.
+- [x] Active SQLite intent `844` is a different 2026-09-25 XAUUSD trade linked to broker position `57330292`; the target broker position/deal is absent from the active DB and all surviving repository-local runtime DBs.
+- [x] Therefore the legacy `tradeagent-intent-{local_integer_id}` marker can collide across runtime/database generations. The missing trade's original auto-vs-manual metadata cannot be proved from surviving local state and must remain explicit `unknown` rather than inferred from symbol, quantity, price, or time.
+
+**Target behavior**
+- [x] Read bounded account order/deal history and admit recovery only when the exact broker opening order carries a TradeAgent client-order marker.
+- [x] Persist a missing closed trade only by immutable broker position/deal identity; repeated reconciliation is idempotent.
+- [x] If an exact durable local intent is still linkable by persisted client id or broker position id, restore its strategy/timeframe/manual-auto metadata; otherwise preserve transparent recovered/unknown metadata.
+- [x] Never adopt unrelated external/manual cTrader trades merely because symbol, direction, quantity, price, or timestamps look similar.
+- [x] Harden new broker submissions with a persisted `tradeagent-intent-{intent_id}-{80-bit suffix}` client id so independent runtime DBs cannot reuse the same broker client-order identity.
+- [x] Recovered broker deals remain authoritative for realized P&L and flow through the existing Completed trades Journal.
+- [x] Add focused regression coverage for legacy numeric-id collision, exact metadata linkage, external-history rejection, idempotence, Journal visibility, and future client-id uniqueness.
+
+**Acceptance**
+- [x] Read-only evidence probes identify the missing broker/local lineage and the surviving-runtime DB collision before code changes.
+- [x] Focused Phase 2.9 tests pass locally: 4/4.
+- [x] Existing ACK/restart/reconciliation regression passes locally: 36/36.
+- [x] Full backend regression suite and frontend production build pass locally through `scripts/validate.py`; frontend build transformed 705 modules.
+- [x] Real 2026-10-07 reconcile re-check recovers broker position `57868693` exactly once and the Completed trades view shows 4 broker trades totaling `-17.91 CHF`.
+- [x] GitHub CI #437 passes on exact implementation head `82f14d0`.
+
+**Field verification evidence**
+- Before recovery, broker position `57868693` had 0 canonical Journal rows.
+- The first exact-history reconciliation found 130 TradeAgent-marked broker-history candidates: 107 were already canonical and 23 missing historical broker positions were recovered by immutable broker identity. The target position `57868693` became local position `140`.
+- The second reconciliation recovered 0 additional positions and reported all 130 as already tracked, confirming idempotence.
+- The recovered target row is exact: broker position `57868693`, deal `63499285`, XAUUSD short `0.10`, entry `4133.41`, exit `4135.86`, authoritative broker-deal P&L `-20.39 CHF`, with source/strategy metadata left explicit as unknown/recovered because the original durable runtime intent no longer survives.
+- The same-date Journal now shows the four expected broker closes totaling `-17.91 CHF`, matching cTrader History.
+- The interactive validation script's immediate `/broker/accounts` safety probe did not return a usable active-account row and its PowerShell `throw` did not terminate later pasted commands; however, the persisted config selected Demo account `44089601`, the reconciliation itself reached verified broker-history readiness, and the recovered immutable broker IDs/deal exactly match the previously direct-probed Demo-account history. Future operator scripts should set `$ErrorActionPreference = 'Stop'` or wrap safety checks in a terminating script block before any write-capable step.
+
+---
+
+### 2.10 Journal account-realized summary and history range UX
+**Priority:** P3
+**Status:** ✅
+
+Make the Journal behave like a trading history view: broker account results are emphasized, gain/loss polarity is visible, blank dates mean the full recorded history, and optional inclusive From/To dates narrow the view.
+
+**Target behavior**
+- [x] Default the completed-trade source filter to **Broker account** rather than Broker + paper.
+- [x] Broker views show one **Account realized** total in the persisted broker account currency when the filtered broker rows resolve to one account currency, colored red for loss and green for gain.
+- [x] Paper-simulation rows never contribute to **Account realized**; selecting Paper shows a separately labeled **Paper realized** result.
+- [x] If Broker + paper records are explicitly selected, keep the combined row count but compute the account headline from broker rows only and state that paper simulation is excluded.
+- [x] Fail visibly instead of adding historical broker rows with different persisted account currencies; true selected-account history requires broker-account identity scoping.
+- [x] Replace the single exact close-date filter with inclusive **From** / **To** filters; either side may be blank, and both blank means all recorded history.
+- [x] Make **All history** the explicit default state and provide an **All history** control that clears From/To without resetting Symbol/Strategy/Source filters.
+- [x] Apply the same local-date range semantics to diagnostic audit views for consistency.
+- [x] Reuse existing Journal polarity classes/tokens; do not change broker P&L arithmetic, execution, storage, or risk behavior.
+
+**Verification**
+- [x] Focused Journal frontend tests pass locally: 7/7.
+- [x] Frontend production build passes locally: 706 modules transformed.
+- [x] Browser visual checks confirm realized-summary polarity styling: loss totals render red and gain totals render green.
+- [x] Blank From/To shows the full recorded history; the explicit All history control is visible and returns the date range to the all-history state; same-day and bounded-range semantics are covered by the focused inclusive-range tests.
+- [x] Broker + paper accounting semantics exclude paper simulation from the broker-account headline.
+- [x] Browser all-history check intentionally fails closed with `Account realized unavailable across multiple broker account currencies` rather than inventing a cross-account/cross-currency total.
+- [x] GitHub CI #457 passes on exact refreshed head `88baae6`.
+
+**Field evidence**
+- The 2026-10-08 single-day Broker account view showed one red `Account realized -2.16 CHF` headline over 13 completed broker trades.
+- The blank From/To Broker account view showed the full recorded broker history (153 visible completed trades in the observed browser session), proving the date default itself works. Final browser smoke on refreshed head `88baae6` also confirmed Broker account as the default source, Account realized polarity styling, From-only / To-only / same-day / bounded inclusive ranges, the All history reset behavior, and preservation of Symbol / Strategy / Source while changing the date range.
+- The missing all-history amount is therefore not a date-filter defect: historical broker rows span multiple persisted account currencies but do not yet carry broker account identity, so the UI cannot prove which legacy rows belong to the selected cTrader account. This is Phase 2.11.
+
+**Scope boundary**
+Trade Journal presentation/filter semantics only. This item does not migrate historical broker rows to account IDs.
+
+---
+
+### 2.11 Broker-account identity scoping for cTrader-style all-history totals
+**Priority:** P1
+**Status:** ⏳ Next
+
+Make the Journal's Broker account history truly account-scoped so blank From/To can show one authoritative all-history realized total for the selected cTrader account, even when the database contains history from other demo/live accounts.
+
+**Target behavior**
+- [ ] Persist immutable broker account identity (account ID and demo/live type where available) on new broker-backed positions/deals and expose it through the Journal export.
+- [ ] Backfill legacy broker-backed rows only from exact cTrader account evidence (broker position/deal identity within an authorized account history); never infer account ownership from currency, symbol, price, quantity, or timestamp similarity.
+- [ ] Scope the default **Broker account** Journal view to the currently selected cTrader account.
+- [ ] Blank From/To means the selected account's complete recorded history and shows one realized total in that account's deposit currency.
+- [ ] From/To ranges remain inclusive while preserving selected-account scoping.
+- [ ] Rows whose broker account cannot be proven remain explicit/unscoped and are not silently included in a selected-account total.
+- [ ] Switching between authorized demo/live accounts changes the Journal account-history scope without rewriting historical ownership.
+
+**Acceptance**
+- [ ] Read-only evidence probe maps the current CHF Demo account's legacy broker position/deal IDs to the exact cTrader account before migration.
+- [ ] Migration/backfill is idempotent and exact-identity safe.
+- [ ] Focused backend Journal/account-identity tests pass locally.
+- [ ] Focused frontend Journal tests and production build pass locally.
+- [ ] Real browser all-history check for the selected CHF account shows one authoritative Account realized total instead of the mixed-currency warning.
+- [ ] GitHub CI passes on the exact implementation head.
+
+---
+
+## 5. Phase 3 — System page acceptance audit
+
+Test every operator control against backend behavior.
+
+### 3.1 Engine lifecycle
+- [x] Start.
+- [x] Stop.
+- [x] Restart.
+- [x] One-shot scan.
+- [x] Recover.
+- [x] Reconcile.
+- [x] Restart backend while broker position is open.
+  - Verified 2026-10-06 with two normal TradeAgent-managed Demo positions: US30 local `108` / broker `57782376` and XAUUSD local `109` / broker `57783302`.
+  - Pre-restart, both positions were canonical `id_match`, broker-protected, and the protection report measured 2/2 fully protected with 100% coverage.
+  - The backend process was stopped and relaunched through `run-backend-local.cmd`. Startup briefly reported unavailable lot-size metadata before loading complete broker contract metadata, then re-authorized Demo account `44089601`.
+  - Post-restart API confirmation showed engine enabled/scanning, account authorized/verified/execution-ready, 6460 symbols loaded, and the same two broker position IDs still canonical, `protected`, and `id_match` with broker SL/TP preserved.
+
+**Verification**
+- [x] Focused lifecycle/API tests.
+- [x] Local full backend regression suite.
+- [x] Local frontend production build.
+- [x] GitHub CI.
+- [x] Real cTrader demo field check: backend restart occurred while two normal TradeAgent-managed broker positions were open; both identities and broker protection truth survived recovery. Local docs-only validation passed on staging head `b2048b4`, and PR #97 CI #391 passed the full backend/frontend CI contract before this verification update.
+
+### 3.2 Safety controls
+- [x] Kill switch.
+- [x] Minimum confidence.
+- [x] Cooldown.
+- [x] Maximum daily trades.
+- [x] Maximum open positions.
+- [x] Maximum positions per symbol.
+- [x] Daily loss limit.
+- [x] Require protective stops.
+- [x] Session filter.
+- [x] Trading-enabled per watchlist item.
+
+**Verification**
+- [x] Focused safety-control acceptance tests.
+- [x] Local full backend regression suite.
+- [x] Local frontend production build.
+- [x] GitHub CI.
+- [x] System page exposes all listed global safety controls, including maximum positions per symbol.
+- [x] Per-symbol automatic execution remains gated by watchlist `trading_enabled`.
+
+### 3.3 Persistence
+- [x] Settings survive backend restart.
+- [x] Watchlist survives restart.
+- [x] Runtime DB remains in nonsynchronized local path.
+- [x] No `.db`, `-wal`, or `-shm` state appears in Git.
+
+**Verification**
+- [x] Focused persistence acceptance tests, including close/reopen storage restart.
+- [x] Settings and complete watchlist reload unchanged after storage restart.
+- [x] Windows default resolves to `%LOCALAPPDATA%\TradeAgent\data\tradeagent.db`.
+- [x] Legacy `backend/data/tradeagent.db` has a one-time backup migration path when the new local DB does not yet exist.
+- [x] `.gitignore` covers `.db`, `-wal`, `-shm`, and journal state.
+- [x] `git ls-files` confirms no SQLite runtime state is tracked.
+- [x] Local full backend regression suite.
+- [x] GitHub CI.
+
+### 3.4 Status truthfulness
+- [x] Connected.
+- [x] Demo confirmed.
+- [x] Execution ready.
+- [x] Symbol metadata ready.
+- [x] Engine scanning.
+- [x] Model ready.
+- [x] Incidents reflect actual current faults, not stale state.
+
+**Verification**
+- [x] Focused status-truthfulness acceptance tests.
+- [x] Connected, demo-confirmed, execution-ready, symbol-metadata, engine-scanning, and model-ready flags are derived from current broker/runtime/model state.
+- [x] Engine scanning is sourced from `runtime.loop_active`, not merely `config.enabled`.
+- [x] Current incidents are derived from present faults; historical incidents remain separate audit history.
+- [x] Runtime recovery clears stale persisted `last_error` state.
+- [x] Local full backend regression suite.
+- [x] Local frontend production build.
+- [x] GitHub CI.
+
+
+### 3.5 Compact System operations console
+**Priority:** P2
+**Status:** ✅
+
+Consolidate the mature System functionality into a calm operator console instead of a long diagnostic document.
+
+**Target behavior**
+- [x] Replace the oversized System hero and duplicated status cards with one compact status overview.
+- [x] Remove writable cTrader account selection from System; account changes remain on Trade while System shows read-only selected/active truth and mismatch warnings.
+- [x] Consolidate readiness into one runtime card with the failing reason visible and full checks available on demand.
+- [x] Keep engine Start/Stop on the Trade workspace only; System shows read-only engine state, keeps one-shot scan as a diagnostic action, and moves Reconcile, Recover, and Restart into secondary actions.
+- [x] Replace the always-open safety form with a compact saved-settings summary plus an explicit Edit settings modal.
+- [x] Preserve runtime-only Live Trading arm/disarm behavior and all existing eligibility guards.
+- [x] Consolidate Decision audit, Trade audit, Engine events, Current incidents, and Incident history into one fixed-height tabbed activity panel.
+- [x] Keep routine informational incident-history records out of the default operator incident-history tab.
+- [x] Preserve all backend broker, risk, execution, persistence, reconciliation, and readiness semantics.
+
+**Acceptance**
+- [x] Focused System console tests pass locally: 3/3.
+- [x] Frontend production build passes locally: 706 modules transformed.
+- [x] Browser smoke confirms the compact desktop layout, read-only account truth, readiness expansion, secondary recovery actions, activity tabs, and the Safety settings modal; Cancel closes without saving.
+- [x] Engine Start/Stop is exposed only on Trade; System remains a read-only engine-status and diagnostic/recovery surface.
+- [x] Full canonical validation passes locally on implementation head `81cd46a`: complete backend suite plus 706-module frontend production build.
+- [x] Git diff/worktree checks are clean on `81cd46a`.
+- [x] GitHub CI #442 passes on exact implementation head `81cd46a`.
+
+**Verification evidence**
+- The redesigned System page fits the normal operator state into a compact overview, two primary operational panels, and one fixed-height activity area instead of a long stack of full-width diagnostic sections.
+- The duplicate cTrader account selector was removed from System; the active Demo account remains visible as read-only truth and account changes stay on Trade.
+- The duplicate engine Start/Stop control was removed from System after browser review confirmed Trade already owns the same engine endpoints.
+- Safety configuration is summarized by default and edited only through an explicit modal; the existing Live-arm eligibility behavior remains unchanged.
+- Current incidents, engine events, trade audit, decisions, and warning/error history share one tabbed diagnostic area; routine informational history is excluded from the operator incident-history tab.
+- The browser correctly surfaced a real stale-market warning while the engine was scanning, demonstrating that the compact layout preserves truthful degraded-state visibility rather than hiding it.
+
+**Scope boundary**
+This is a frontend information-architecture and presentation change. It does not change broker account selection APIs, cTrader transport, risk calculations, execution policy, engine lifecycle semantics, Live-arm eligibility, persistence, reconciliation, or the global 60% signal-strength threshold.
+
+
+---
+
+## 6. Phase 4 — Build & Test / Strategy Studio acceptance audit
+
+### 4.1 LLM research workflow
+- [x] Chat request.
+- [x] Strategy drafting.
+- [x] Provider/model selection.
+- [x] Failure/fallback path.
+- [x] Save strategy.
+- [x] Reload saved strategy.
+
+**Verification**
+- [x] Focused Strategy Studio LLM workflow acceptance tests.
+- [x] Chat requests return research guidance without forcing code generation.
+- [x] Strategy drafting returns validated editable source and records the provider/model used.
+- [x] Selected provider/model are forwarded into generation.
+- [x] LLM generation failure falls back to the built-in safe strategy template path.
+- [x] Saved strategies are validated, persisted, and registered as lifecycle `draft`.
+- [x] Saved strategy source can be reloaded read-only into the editable draft without importing it into the trusted runtime.
+- [x] Local full backend regression suite.
+- [x] Local frontend production build.
+- [x] GitHub CI.
+
+### 4.2 Generated strategy sandbox
+- [x] Normal strategy executes.
+- [x] Forbidden imports rejected.
+- [x] File/network/system access rejected.
+- [x] Timeout enforced.
+- [x] Invalid output rejected.
+- [x] Resource limits reviewed.
+
+**Verification**
+- [x] Focused generated-strategy sandbox acceptance suite: 18 tests passed locally on Windows.
+- [x] Normal pandas/numpy strategy executes in an isolated child Python process and returns aligned finite signals.
+- [x] Forbidden imports and file/network/system capabilities are rejected before execution.
+- [x] Wall-clock execution limit is enforced and capped by `STRATEGY_SANDBOX_MAX_TIMEOUT_SECONDS` (default 30s).
+- [x] Non-Series and non-finite outputs are rejected.
+- [x] Resource limits: 100 KB source cap, `STRATEGY_SANDBOX_MAX_BARS` (default 20,000), and child-process RSS ceiling via `STRATEGY_SANDBOX_MEMORY_MB` (default 512 MB).
+- [x] Memory ceiling verified in GitHub Linux CI and local Windows tests.
+- [x] Local full backend regression suite.
+- [x] GitHub CI.
+
+### 4.3 Draft backtest correctness
+- [x] Fix win-rate calculation.
+- [x] Align draft and saved-strategy accounting logic.
+- [x] Verify flips, entries, exits and final open trade handling.
+
+**Verification**
+- [x] Focused draft-backtest correctness acceptance suite: 3 tests passed locally on Windows.
+- [x] Draft win rate is derived from trade-level outcomes instead of being hard-coded to `0.0`.
+- [x] Draft and saved-strategy backtests use the same accounting implementation for return, trade count, win rate, average trade, drawdown, Sharpe/SQN, trade frequency, and hold duration.
+- [x] Long-to-short flips close the prior trade and open the new direction.
+- [x] Explicit flat signals close the active trade.
+- [x] A trade already open before the final bar is marked through the final bar; a final-bar-only entry with no holding period is not counted.
+- [x] Local full backend regression suite.
+- [x] GitHub CI.
+
+### 4.4 Backtest realism
+- [x] Fees.
+- [x] Slippage.
+- [x] Spread assumptions.
+- [x] Execution timing / no lookahead.
+- [x] Missing bars.
+- [x] Time zones/session assumptions.
+- [x] Trade-level return math.
+- [x] Sharpe calculations.
+- [x] Drawdown.
+- [x] Hold duration.
+- [x] Position sizing.
+
+**Verification**
+- [x] Focused Phase 4.4 acceptance suite plus Phase 4.3 accounting regression: 15 tests passed locally on Windows.
+- [x] Signals generated from a completed bar execute only at the next bar open; same-bar close information cannot earn the same bar's return.
+- [x] Fees and slippage are modeled per transaction; quoted spread is modeled as half-spread per transaction.
+- [x] Strategy Studio exposes fee, slippage, spread, and position-size assumptions for both draft and saved-strategy backtests.
+- [x] Portfolio allocation is explicit and constrained to greater than 0% and at most 100%; P&L scales with configured position size.
+- [x] Long and short P&L use linear CFD-style price-return math rather than reciprocal short returns.
+- [x] Open trades are marked to the final close without inventing an unexecuted exit cost.
+- [x] Backtest input timestamps are normalized to UTC; duplicate timestamps/invalid OHLC are rejected.
+- [x] Missing broker bars are reported as observed gaps and are never synthetically forward-filled; session assumption is broker-observed bars only.
+- [x] Total return, trade return, drawdown, Sharpe/SQN, and hold duration are derived from the same mark-to-market equity/accounting path.
+- [x] Sharpe uses observed UTC daily equity returns annualized with `sqrt(252)`; trade Sharpe/SQN remain separately reported.
+- [x] Hold duration is reported in both bars and elapsed minutes.
+- [x] Local full backend regression suite.
+- [x] Local frontend production build.
+- [x] GitHub CI #65 and #66.
+
+### 4.5 Validation methodology
+- [x] Development split.
+- [x] 30% out-of-sample holdout.
+- [x] Regime/different-market test.
+- [x] Walk-forward option.
+- [x] Parameter optimization without leakage.
+- [x] Minimum sample sizes.
+
+**Verification**
+- [x] Development evidence uses the first chronological 70% of the requested dataset; holdout evidence uses the final untouched 30%, with split metadata recorded in the result.
+- [x] Development and holdout windows enforce minimum bar counts; lifecycle evidence continues to enforce minimum trade counts.
+- [x] Regime evidence must differ from passing development evidence by market/timeframe or use a non-overlapping period; regime sample sufficiency uses the lifecycle trade-count gate.
+- [x] Strategy Studio exposes expanding-window walk-forward validation; each fold trains on prior history and evaluates only on a strictly later test window.
+- [x] Parameter grids are bounded and selected on development data only; the chosen parameters are evaluated once on the untouched holdout.
+- [x] Leakage acceptance case deliberately makes development favor one direction while holdout favors the opposite; parameter selection remains driven solely by development data.
+- [x] Focused Phase 4.5/local lifecycle/API acceptance suite: 25 tests passed locally on Windows.
+- [x] Local full backend regression suite.
+- [x] Local frontend production build.
+- [x] GitHub CI #71.
+
+### 4.6 Strategy lifecycle
+Validate:
+
+`draft → backtested → validated → paper → eligible`
+
+- [x] Hypothesis required.
+- [x] Development evidence.
+- [x] OOS evidence.
+- [x] Regime evidence.
+- [x] Paper evidence.
+- [x] Operator/reason required for promotion.
+- [x] Source hash/version changes invalidate old evidence appropriately.
+- [x] Generated strategy can never jump directly into autonomous execution.
+
+**Verification**
+- [x] Focused Phase 4.6 lifecycle/API/execution/recovery acceptance suite: 49 tests passed locally on Windows.
+- [x] Promotion remains sequential across `draft → backtested → validated → paper → eligible`.
+- [x] A measurable hypothesis plus passing development, holdout, regime, and paper evidence are required at the appropriate promotion gates.
+- [x] Promotion requires a named operator and non-empty audit reason at both API and service boundaries.
+- [x] Source edits create a fresh lifecycle version at `draft`; prior evidence and transitions remain attached to the old source hash.
+- [x] Governed paper positions persist the exact lifecycle source hash, including cTrader demo tracker recovery.
+- [x] Paper evidence is calculated only from closed positions carrying the current lifecycle source hash; older-version paper trades cannot satisfy a new version's gate.
+- [x] Generated strategy files remain research/backtest artifacts and are not imported into the trusted runtime strategy registry.
+- [x] The central execution risk gate rejects lifecycle-governed strategies before `paper` and allows only the current source version at `paper`/`eligible`.
+- [x] Local full backend regression suite.
+- [x] Local frontend production build.
+- [x] GitHub CI #76 on implementation head `a82f2312`.
+
+### 4.7 Compact Strategy Studio workflow
+**Priority:** P2
+**Status:** ✅ Verified
+
+Turn the mature Build & Test functionality into a compact day-to-day strategy research workspace while preserving backtest accounting, lifecycle governance, sandboxing, deployment restrictions, broker routing, risk controls, and the global 60% signal-strength threshold.
+
+**Target behavior**
+- [x] Replace the oversized Build & Test hero with a compact research-workspace header.
+- [x] Remove the manual Vertical / Side-by-side layout selector; use one responsive layout automatically.
+- [x] Keep provider/model controls available under compact **AI settings** rather than permanently occupying the chat header.
+- [x] Present lifecycle progression prominently as `draft → backtested → validated → paper → eligible`.
+- [x] Keep hypothesis, evidence, blockers, paper evidence, and promotion controls attached to the governed lifecycle.
+- [x] Put Strategy Assistant and editable Strategy Workspace side by side on desktop, stacking responsively on smaller screens.
+- [x] Separate saved-strategy management from backtest setup.
+- [x] Group symbol, timeframe, bars, validation method, and execution-cost/sizing assumptions into one explicit Backtest section.
+- [x] Keep assumptions collapsed until requested, expand them inline without overlapping results, and move Raw JSON behind secondary result options.
+- [x] Keep advanced event-outcome calibration / shadow replay hidden until the operator explicitly opens **Advanced evidence**.
+- [x] Preserve existing Strategy Studio API, saved-source, backtest, lifecycle, sandbox, and deployment semantics.
+
+**Acceptance**
+- [x] Focused Strategy Studio presentation tests pass locally: 3/3.
+- [x] Frontend production build passes locally: 707 modules.
+- [x] Browser smoke confirms the compact workspace, AI settings, lifecycle visibility, inline assumptions, draft/refinement flow, backtest controls, and result presentation during real XAUUSD M5 development runs; saved-source behavior remains covered by the focused Studio backend acceptance suite.
+- [x] Existing Strategy Studio workflows remain functional against the running backend, including draft creation, deterministic fallback, draft refinement, realistic-cost development backtesting, and next-bar-open execution.
+- [x] Full canonical validation passes locally on Windows.
+- [x] GitHub CI #485 passes on implementation head `3375256f43269f102ca1973e7cecd3a709732d66`.
+
+**Verification evidence**
+- Local focused backend validation on `3375256f`: 27/27 Studio/Ollama resilience tests passed.
+- Local focused frontend Strategy Studio presentation tests: 3/3 passed.
+- Local production build completed with 707 modules; `python scripts\\validate.py` passed the full backend suite plus frontend production build.
+- The working tree and `git diff --check origin/main...HEAD` were clean after validation.
+- Real browser use exercised a new XAUUSD M5 draft, AI model selection, Ollama failure handling, deterministic fallback, structural draft refinement, inline cost/sizing assumptions, Development 70% backtesting, and results display.
+- Field testing exposed and corrected four narrow Studio-generation robustness defects on this PR: negated optimize/backtest text no longer misroutes chat requests; code generation has an independent 90-second timeout; Ollama models that reject the `think` option retry without it; and recognized current-draft refinements can use a syntax-safe deterministic fallback.
+- The development research result was deliberately not promoted: with fee 1 bps, slippage 1 bps, spread 2 bps, and 100% normalized research sizing, the refined EMA50/RSI14 draft remained negative on the rolling development sample. Holdout data was not used for tuning or selection.
+
+**Scope boundary**
+The intended scope remains compact Strategy Studio information architecture and presentation. Real browser validation exposed narrow generation-routing/timeout/fallback defects, so this PR also hardens only those Studio research-generation paths. It does not change backtest accounting or validation methodology, lifecycle promotion rules, generated-strategy sandboxing, paper-evidence rules, execution eligibility, broker routing, risk controls, or the global 60% signal-strength threshold.
+
+### 4.8 Explicit flat-target runtime semantics
+**Priority:** P1
+**Status:** ✅ Verified
+
+Add the missing runtime meaning required before a Strategy Studio target-position strategy can ever be integrated safely. Strategy Studio uses `+1 / -1 / 0` target positions, where `0` means **flat**, while the existing runtime `no_trade` signal deliberately means **hold/do nothing**. These meanings must remain distinct.
+
+**Target behavior**
+- [x] Add an explicit runtime `flat` signal without changing existing `no_trade` hold semantics.
+- [x] When a tracked position exists, `flat` is a risk-reducing close intent rather than an opposite-direction flip.
+- [x] A `flat` target with no open position is a no-op and never creates a new order.
+- [x] Flat exits are not blocked by entry-only gates such as minimum signal strength, required entry stops, session entry filters, or the kill switch.
+- [x] Pure-paper flat exits close the tracked position with explicit `strategy_flat` provenance.
+- [x] cTrader flat exits use the existing verified broker-close safety path and never submit an opposite market order.
+- [x] Frontend/API analysis types accept `flat` without turning it into a manual Buy/Sell action.
+
+**Acceptance**
+- [x] Focused flat-signal risk tests pass locally.
+- [x] Focused paper/cTrader execution tests pass locally.
+- [x] Existing engine-intent and safety-control regression remains green: 40/40 focused tests.
+- [x] Frontend production build passes locally: 707 modules.
+- [x] Full canonical validation passes locally.
+- [x] GitHub CI #492 passes on exact implementation head `f852481963ad8dee50a5553dedc5aaf52396a87e`.
+
+**Verification evidence**
+- Local exact-head validation on `f852481` passed `backend/tests/test_safety_controls.py` + `backend/tests/test_engine_intents.py`: 40/40.
+- `python scripts\\validate.py` passed the complete backend suite plus the 707-module frontend production build.
+- `git diff --check origin/main...HEAD` and `git status --short` were clean after validation.
+- Pure-paper `flat` closes carry explicit `strategy_flat` provenance.
+- cTrader `flat` exits use the verified broker-close path, retain JSON-safe close evidence, and are regression-tested to never submit an opposite market order.
+- Field-driven test corrections preserved the established cTrader execution-mode contract: `demo_enabled` / `live_enabled`.
+
+**Scope boundary**
+This item is only the target-position semantic prerequisite for the requested Strategy Studio runtime bridge. It does **not** register saved generated files, expose them in the per-symbol strategy selector, change lifecycle promotion gates, or authorize any generated source for paper/Demo/Live execution.
+
+### 4.9 Sandboxed Strategy Studio runtime adapter
+**Status:** ⏳ Planned
+
+Use the exact saved/current lifecycle source hash through the isolated generated-strategy execution boundary, translate target transitions into runtime long/short/flat/hold actions, and require explicit deterministic runtime signal-strength and protection semantics. Do not expose a generated strategy to the engine selector until this adapter is acceptance-tested.
+
+### 4.10 Governed runtime selector and Demo/Live deployment
+**Status:** ⏳ Planned
+
+Expose only current-source, runtime-compatible Strategy Studio strategies through the existing per-symbol Strategy selector. Paper-stage strategies may gather governed paper evidence only; cTrader execution requires `eligible`. Live execution must additionally pass the existing selected-account verification, runtime-only Live Trading arm, kill-switch, sizing, protection, exposure, reconciliation, recovery, and audit gates.
+
+---
+
+## 7. Phase 5 — Strategy quality & confidence calibration
+
+### 5.1 Runtime deterministic strategies
+**Status:** ✅
+
+Current runtime strategies include:
+- `sma_cross`
+- `rsi_reversal`
+- `breakout`
+
+**Implemented audit coverage**
+- [x] Read-only runtime strategy backtest path.
+- [x] 70/30 development and out-of-sample split.
+- [x] Chronological regime analysis.
+- [x] Fee, slippage, spread, and cost-drag reporting.
+- [x] Trade-frequency reporting.
+- [x] Maximum-drawdown reporting.
+- [x] Expectancy reporting.
+- [x] Development-only parameter-sensitivity diagnostics.
+- [x] Strategy × symbol × timeframe matrix runner.
+- [x] Runtime `no_trade` hold semantics and next-bar-open execution preserved.
+- [x] No broker order-routing or live-account behavior changed.
+
+**Verification**
+- [x] Focused `backend/tests/test_runtime_strategy_validation.py -q`: 10 passed locally on Windows.
+- [x] Full `backend/tests -q`: passed locally.
+- [x] Frontend production build: passed locally (699 modules).
+- [x] GitHub CI #79 on implementation head `f4e6038a`: backend + frontend passed.
+- [x] Connected-feed audit attempt correctly failed closed when no cTrader historical feed was available.
+- [x] Run the real connected cTrader demo historical-feed matrix for enabled targets and record actual backtest/OOS/regime/cost/frequency/drawdown/expectancy/sensitivity evidence.
+- [x] PR #86 adds a read-only field-verification helper that queries the already-running backend session, requires a positively confirmed demo account, discovers enabled watchlist targets, and never routes or mutates broker orders.
+- [x] Local verification on `7fb61ca`: 14 focused Phase 5.1 tests passed, the full backend suite passed, the working tree remained clean, and the real connected demo matrix completed 9/9 rows. PR CI #252 passed the full backend suite plus frontend restart/Journal acceptance and production build.
+
+**Field-attempt evidence (2026-09-29)**
+- Enabled runtime targets were `NAS100 / M5`, `US30 / M5`, and `XAUUSD / M5`.
+- All three returned `No market data available` because the cTrader feed was not connected.
+- Validation cost assumptions were fee 1 bps + slippage 1 bps per transaction and quoted spread 2 bps; these remain validation assumptions, not broker-verified transaction costs.
+
+**Connected cTrader demo evidence (2026-10-04)**
+- Running backend reported cTrader `account_type=demo`, `demo_account_confirmed=true`, socket connected, and account authorized. The general `market_data_ready` status flag was false at the observation instant, but the read-only historical OHLC requests themselves succeeded for every audited target.
+- Enabled targets were `NAS100 / M5`, `US30 / M5`, and `XAUUSD / M5`; each returned 1,379 broker bars and all three trusted runtime strategies completed, producing 9/9 evidence rows.
+- Cost assumptions remained fee 1 bps + slippage 1 bps per transaction and quoted spread 2 bps, with 100% validation position size. These are validation assumptions, not broker-verified transaction costs.
+- Full-period net returns were negative in all 9 cells: NAS100 SMA -7.5341%, RSI -1.8496%, breakout -2.1417%; US30 SMA -6.5659%, RSI -2.9291%, breakout -1.1970%; XAUUSD SMA -5.6441%, RSI -2.6288%, breakout -0.4054%.
+- OOS returns were also negative except XAUUSD RSI (+0.1760%) and XAUUSD breakout (+0.5236%). This field evidence verifies the audit path and records current strategy quality; it does **not** justify promotion, parameter retuning, or any confidence-threshold change.
+
+### 5.2 Confidence calibration
+**Status:** ✅
+
+Compare signal-strength buckets with realized outcomes:
+
+- <60%
+- 60–65%
+- 65–70%
+- 70–75%
+- 75–80%
+- 80%+
+
+**Implemented**
+- [x] Link each closed trade to the exact opening order intent via persisted trade-audit identity; no symbol/direction/timestamp guessing.
+- [x] Report win rate by bucket.
+- [x] Report expectancy by bucket while keeping account currencies separate.
+- [x] Report average R using opening stop-defined monetary risk.
+- [x] Keep trades without a valid initial-risk denominator in win-rate/expectancy counts but exclude them from R metrics.
+- [x] Report chronological cumulative-R drawdown contribution by bucket.
+- [x] Report trade counts plus broker-vs-paper and realized-P&L-source composition.
+- [x] Exclude manual trades by default, with explicit diagnostic opt-in.
+- [x] Support strategy, symbol, and timeframe filters.
+- [x] Expose a read-only `/api/studio/confidence-calibration` endpoint.
+- [x] Keep signal strength explicitly labeled as a deterministic heuristic, not a calibrated probability.
+- [x] Never change execution thresholds automatically from this report.
+
+**Verification**
+- [x] Focused `backend/tests/test_confidence_calibration.py -q`: 7 passed locally on Windows.
+- [x] Full `backend/tests -q`: passed locally.
+- [x] GitHub CI #82 on implementation head `c3ee736`: backend tests + frontend production build passed.
+- [x] Boundary, manual-exclusion, mixed-currency, missing-risk, filter, exact-linkage, and API-forwarding cases covered.
+
+**Interpretation**
+- The workflow is verified; current bucket statistics remain descriptive evidence only.
+- No bucket is treated as a win probability and no per-strategy/symbol threshold is changed until Phase 5.3 has sufficient sample evidence.
+
+### 5.3 Per-strategy / per-symbol thresholds
+**Status:** 🟨 pending evidence
+
+Only after enough evidence, evaluate whether one global 60% threshold is inferior to calibrated thresholds per strategy/symbol/timeframe.
+
+**Implemented screening**
+- [x] Read-only sample-sufficiency assessment by exact strategy × symbol × timeframe.
+- [x] Exclude manual trades from the automatic-threshold evidence pool.
+- [x] Require at least 100 closed automatic trades at/above the current 60% baseline.
+- [x] Require worst-case 95% binomial win-rate margin of error <= 10 percentage points.
+- [x] Require at least 80% initial-risk/R coverage.
+- [x] Require at least 10 wins and 10 losses.
+- [x] Require at least 3 populated signal-strength buckets with at least 10 trades each.
+- [x] Return no selected/recommended threshold and never mutate execution settings.
+- [x] Expose read-only `/api/studio/confidence-threshold-sufficiency`.
+
+**Verification**
+- [x] Focused `backend/tests/test_confidence_thresholds.py -q`: 7 passed locally on Windows.
+- [x] Full `backend/tests -q`: passed locally.
+- [x] GitHub CI #85 on implementation head `b3691d1`: backend tests + frontend production build passed.
+- [x] Real persisted-runtime sample assessment completed.
+
+**Real sample assessment (2026-09-29)**
+- `breakout × NAS100 × M5`: 17 baseline trades; 6 wins / 11 losses; 100% R coverage; insufficient sample/bucket coverage.
+- `breakout × US30 × M5`: 15 baseline trades; 6 wins / 9 losses; 100% R coverage; insufficient sample/bucket coverage.
+- `sma_cross × XAUUSD × M5`: 25 baseline trades; 7 wins / 18 losses; 100% R coverage; insufficient sample/bucket coverage.
+- 0 of 3 cells passed the screening gate.
+- No threshold comparison or execution-setting change is authorized from the current sample.
+
+**Re-check protocol (2026-10-04)**
+- Use the existing read-only `GET /api/studio/confidence-threshold-sufficiency` endpoint against the current persisted runtime database.
+- Review every exact strategy × symbol × timeframe cell; manual trades remain excluded by the service.
+- A cell may proceed to threshold-comparison research only if `sufficient_for_threshold_study=true` and every screening check passes.
+- If no cell passes, record the updated sample evidence and stop; do not tune parameters, run threshold selection, or change the global 60% execution threshold.
+- This re-check is evidence-only and does not route broker orders or mutate execution settings.
+
+**Real sample re-check (2026-10-04)**
+- Local focused `backend/tests/test_confidence_thresholds.py -q`: 7 passed; full `backend/tests -q`: passed; branch remained clean on `601f776`. PR CI #255 passed backend + frontend.
+- Read-only runtime check confirmed `min_confidence=0.60` before and after the request, `automatic_threshold_change=false`, and no selected threshold.
+- Summary: 3 cells assessed, 0 sufficient, 3 insufficient, 0 manual trades excluded.
+- `breakout × NAS100 × M5`: 27 baseline trades; 8 wins / 19 losses; 100% R coverage; strength buckets 10/4/6/1/6; failed minimum trades, worst-case 95% win-rate margin of error, outcome diversity, and bucket coverage.
+- `breakout × US30 × M5`: 26 baseline trades; 11 wins / 15 losses; 100% R coverage; strength buckets 16/4/4/1/1; failed minimum trades, worst-case 95% win-rate margin of error, and bucket coverage.
+- `sma_cross × XAUUSD × M5`: 41 baseline trades; 14 wins / 27 losses; 100% R coverage; 40 broker-backed + 1 paper trade; strength buckets 5/3/3/2/28; failed minimum trades, worst-case 95% win-rate margin of error, and bucket coverage.
+- The sample has grown since 2026-09-29, but no cell is eligible for threshold-comparison research. No threshold optimization or execution-setting change is authorized.
+
+**Real sample re-check (2026-10-06)**
+- Read-only runtime request again reported `status=insufficient_evidence`, `baseline_threshold=0.60`, `automatic_threshold_change=false`, and `selected_threshold=null`.
+- Summary: 3 cells assessed, 0 sufficient, 3 insufficient, 0 manual trades excluded.
+- `breakout × NAS100 × M5`: 31 baseline trades; 10 wins / 21 losses; 100% R coverage; 31 broker trades; signal-strength buckets 12/5/6/2/6. Outcome diversity now passes, but minimum trades, worst-case 95% win-rate margin of error (17.6013 pp), and bucket coverage still fail.
+- `breakout × US30 × M5`: 31 baseline trades; 12 wins / 19 losses; 100% R coverage; 31 broker trades; signal-strength buckets 17/4/5/2/3. Outcome diversity passes, but minimum trades, worst-case 95% win-rate margin of error (17.6013 pp), and bucket coverage still fail.
+- `sma_cross × XAUUSD × M5`: 48 baseline trades; 16 wins / 32 losses; 100% R coverage; 47 broker trades + 1 paper trade; signal-strength buckets 5/5/4/2/32. Outcome diversity passes, but minimum trades, worst-case 95% win-rate margin of error (14.1451 pp), and bucket coverage still fail.
+- Compared with the 2026-10-04 re-check, baseline samples increased from 27→31 NAS100, 26→31 US30, and 41→48 XAUUSD. No cell is authorized to proceed to threshold-comparison research, and the global 60% execution threshold remains unchanged.
+
+**Pending acceptance**
+- [x] Re-run the sufficiency screen after more closed automatic trades accumulated; 0 of 3 cells qualified on 2026-10-04.
+- [ ] Only if a cell passes the screen, perform a leakage-safe development/holdout comparison of threshold alternatives.
+- [ ] Keep the global 60% threshold unchanged until such evidence exists.
+
+---
+
+## 8. Phase 6 — Market intelligence / events / confluence research
+
+These features remain research/shadow-only until validated.
+
+### 6.1 Calendar / events
+**Status:** ✅
+
+- [x] Event ingestion.
+  - Content-hash idempotency prevents duplicate persisted events.
+  - Configured RSS refreshes persist source-run evidence and bound feed size/timeouts.
+- [x] Upcoming event display.
+  - Market Context displays the next scheduled calendar event as read-only evidence.
+  - Past/non-finite `CALENDAR_NEXT_TS` values are rejected so expired events cannot be shown as upcoming.
+- [x] Symbol/event mapping.
+  - Deterministic aliases map recognized companies/instruments to symbols.
+  - Nasdaq-component events propagate NAS100 context.
+- [x] Missing/stale data handling.
+  - Read-only `/api/market/events/status` distinguishes `not_configured`, never-refreshed/missing, stale, failed/degraded, and healthy sources.
+  - Source freshness is derived from persisted refresh runs; no source health is invented when feeds are absent.
+
+**Verification**
+- [x] Focused `backend/tests/test_event_intelligence.py backend/tests/test_calendar_v2.py -q`: 11 passed locally on Windows.
+- [x] Full `backend/tests -q`: passed locally.
+- [x] Frontend production build: passed locally (699 modules transformed).
+- [x] GitHub CI #88 on implementation head `b80aca6`: backend tests + frontend production build passed.
+- [x] Real runtime truth check: event sources currently `not_configured`; next calendar event currently `null`. Both are valid fail-closed states.
+- [x] Event/calendar context remains research/read-only and cannot create, approve, or route trades.
+
+### 6.2 Event calibration
+**Status:** ✅
+
+- [x] Outcome windows.
+  - Fixed 5m, 30m, 4h, and 1d research horizons use the first closed M5 bar at/after the event timestamp as the reference.
+  - Each horizon exposes its exact duration and flat-return threshold in the calibration methodology.
+- [x] Sample counts.
+  - Reports evaluated, pending, and unavailable outcome totals plus per-event-type/per-horizon sample counts.
+- [x] Calibration gates.
+  - Minimum-sample, hit-rate, and Brier-score gates remain research-only and classify groups as insufficient, observe, eligible, or degraded.
+- [x] Persistence.
+  - Outcomes persist per event × symbol × horizon and evaluated outcomes remain unchanged on rerun.
+- [x] Reproducibility.
+  - Stable methodology version `event-calibration-v1` exposes the bar timeframe, reference rule, outcome windows, thresholds, and gate policy.
+  - Fully evaluated symbols skip market-data refetch on rerun, preventing transient feed outages from falsely invalidating completed calibration evidence.
+
+**Verification**
+- [x] Focused `backend/tests/test_event_calibration.py -q`: 7 passed locally on Windows.
+- [x] Full `backend/tests -q`: passed locally.
+- [x] Frontend production build: passed locally (699 modules transformed).
+- [x] GitHub CI #91 on implementation head `84611a5`: backend tests + frontend production build passed.
+- [x] Real runtime calibration report inspected: methodology version `event-calibration-v1`, research-only true, 0 evaluated / 0 pending / 0 unavailable outcomes, and no groups.
+- [x] Calibration remains research/read-only and does not alter confluence promotion or execution behavior.
+
+### 6.3 Confluence shadow mode
+**Status:** ✅
+
+- [x] Original vs shadow confidence.
+  - Persist both the original strategy confidence and the shadow-adjusted confidence plus pass/fail threshold outcomes.
+  - Execution continues to receive the untouched original `StrategyAnalysis`.
+- [x] No-trade can never be promoted.
+  - `no_trade` keeps zero confidence adjustment, remains `no_trade`, and cannot pass the shadow execution threshold.
+- [x] Event evidence caps.
+  - Aligned evidence can add at most +12 confidence points; conflicting evidence can remove at most 20 points.
+- [x] Replay.
+  - Decision-cohort replay uses next-bar entry, stored horizon exit, transaction costs, and one overlapping position per symbol/timeframe/strategy.
+  - Replay remains research-only and can only return a candidate for human review.
+- [x] Forward paper observation.
+  - Normal `auto_loop` scans persist shadow observations before the unchanged original execution path.
+  - Real restarted-runtime observation confirmed new policy-stamped forward records.
+- [x] Promotion remains manual/reviewed.
+  - New shadow records stamp `promotion_policy=manual_review_only`, `automatic_promotion=false`, and `execution_source=original_strategy_analysis`.
+  - Shadow subsystem failure is logged but cannot block or modify the original execution decision path.
+
+**Verification**
+- [x] Focused confluence shadow/integration/replay tests: 13 passed locally on Windows.
+- [x] Full `backend/tests -q`: passed locally.
+- [x] GitHub CI #94 on implementation head `97daad4`: backend tests + frontend production build passed.
+- [x] Existing persisted sample audit: no no-trade violations, no execution-changed records, and no promotion-policy violations.
+- [x] Real forward observation after backend restart: 4 policy-stamped `auto_loop` records observed.
+- [x] Latest real `XAUUSD × M5 × sma_cross` record preserved original confidence 0.85, shadow confidence 0.85, `execution_unchanged=true`, `automatic_promotion=false`, and `execution_source=original_strategy_analysis`.
+- [x] Replay remained `insufficient_data` with 0 priced decisions because market bars were unavailable for 255 historical records; no promotion was authorized.
+
+---
+
+## 9. Phase 7 — Resilience / failure testing
+
+Simulate deliberately:
+
+- [x] cTrader disconnect while flat.
+  - Demo execution preflight now requires an active cTrader transport and authorization before cached demo-account/symbol metadata can count as execution-ready.
+  - Known pre-submission disconnects defer safely with `retryable=true`; the same bar is not consumed and may be retried after recovery.
+  - Broker submission itself refuses disconnected/unauthorized state as defense in depth.
+  - Ambiguous failures after a broker submission remain non-retryable to avoid duplicate demo orders.
+  - Status exposes `broker_disconnected` while the transport is down and clears it after recovery.
+  - Verification:
+    - 5 scenario-specific resilience tests passed locally.
+    - 69 focused broker/demo/engine/status tests passed locally.
+    - Full backend suite passed locally.
+    - GitHub CI #99 on implementation head `66e9261` passed backend tests + frontend production build.
+    - Real cTrader demo transport probe started flat with 0 positions / 0 pending orders, observed a real disconnect, fail-closed preflight reason `cTrader transport is not connected.`, actionable `broker_disconnected`, no new local order intent, and deterministic recovery to connected/authorized/demo with execution ready.
+    - Field-probe baseline was connected/authorized/demo but its first status snapshot had `execution_ready=false`; automated acceptance tests provide the pre-submission retry/duplicate-order proof, while the real probe supplies transport/status/recovery evidence.
+- [ ] cTrader disconnect with open protected position.
+  - [x] Same-bar maintenance checks cTrader transport, authorization, and demo confirmation before broker position reads or protection mutation.
+  - [x] While disconnected, the local TradeAgent tracker stays open even if the local mark crosses stored SL/TP; no synthetic local protective exit is allowed.
+  - [x] While disconnected, broker position reads, protection amendments, broker closes, and competing demo orders are suppressed.
+  - [x] A position-specific `ctrader_demo_protection_verification_deferred` incident records the canonical broker position ID and explicitly marks broker protection as unverified while unavailable.
+  - [x] Recovery resumes verification against the persisted canonical broker position ID rather than adopting another same-side position.
+  - [x] New-bar protection-sync failure remains retryable so the bar is not consumed while broker protection cannot be verified.
+  - Verification:
+    - [x] 3 scenario-specific protected-position resilience tests passed locally.
+    - [x] 47 focused Phase 7 / engine / reconciler / status tests passed locally.
+    - [x] Full backend suite passed locally.
+    - [x] GitHub CI #103 on implementation head `ea4f899` passed backend tests + frontend production build.
+    - [ ] Real protected-position disconnect/recovery field observation is pending. Candidate probe found 0 broker positions and 0 local open trackers, so no qualifying TradeAgent-managed protected demo position was available; no trade was manufactured for testing.
+  - [x] Blocking repair: untracked broker exposure must fail closed for new cTrader entries.
+    - [x] Real baseline captured 2026-10-07 after stale-runtime recovery: verified Demo account `44089601` reported 2 broker positions while canonical local state tracked only XAUUSD local `115` / broker `57871070`; protection health reported 1 ignored broker position and repeated `ctrader_untracked_broker_position` incidents identified broker `57868693`.
+    - [x] New-entry execution now compares all broker position IDs with canonical local broker-position IDs before broker submission.
+    - [x] Any untracked broker position, broker position without a valid ID, unavailable broker inventory, or unavailable local tracker inventory blocks the new entry before broker submission.
+    - [x] The block records broker/local inventory evidence, suppresses automatic adoption, and persists an actionable incident plus normal rejected decision/intent evidence.
+    - [x] Existing managed positions remain outside the new-entry gate so protection, reconciliation, target maintenance, and verified close behavior remain available.
+    - [x] Fresh-entry broker inventory is captured once and reused as the durable acknowledgement-timeout baseline so the safety gate cannot consume or reorder broker snapshots needed by existing ambiguity/recovery logic.
+    - [x] Already-durable unresolved submission/ACK handoffs are resolved before unrelated untracked-exposure screening, preserving duplicate-order suppression and canonical recovery semantics.
+    - Verification:
+      - [x] 5 focused untracked-exposure resilience tests passed locally.
+      - [x] ACK/persistence regression passed locally: 16/16.
+      - [x] Focused Phase 7 / execution / reconciliation regression passed locally: 42/42.
+      - [x] Full backend regression suite passed locally.
+      - [x] Frontend production build passed locally: 704 modules transformed.
+      - [x] Git diff/worktree checks passed on implementation head `b6033b9`.
+      - [x] GitHub CI #426 passed on exact implementation head `b6033b9`.
+    - Verification notes:
+      - Initial implementation head `9df4994` failed CI #423 and local regression because it performed an additional broker-position read ahead of the established ACK/persistence machinery; this consumed deterministic broker snapshots too early and changed several resilience-test outcomes.
+      - The repaired implementation reuses the single pre-submit broker snapshot, preserves unresolved submission/ACK precedence, fixes the new test mocks, and passed all local/CI gates on `b6033b9`.
+      - During final local validation the engine remained disabled and broker status reported 0 open positions, so no disconnect/recovery field observation was attempted and no new exposure was manufactured for testing.
+- [x] Backend restart with broker position open.
+  - [x] Startup recovery keeps the existing cTrader-first boot order and runs tracker recovery before local open-position reconciliation.
+  - [x] A broker position is recoverable only through a TradeAgent open intent whose broker position ID, symbol, and direction match the live broker row.
+  - [x] Normal recovery requires an executed open intent; the only failed-intent exception is an explicitly retained still-open fail-safe case with `tracking_retained=true` and no successful fail-safe close.
+  - [x] Recovery is idempotent: repeating startup reconciliation does not duplicate the local tracker or create a competing broker position/order.
+  - [x] Broker entry price and broker volume remain the source of truth when reconstructing a missing local tracker.
+  - [x] Startup before broker execution readiness preserves an existing demo tracker and performs no broker read/amend/close or synthetic local protective exit.
+  - Verification:
+    - [x] 6 scenario-specific backend-restart resilience tests passed locally.
+    - [x] 53 focused restart / reconciler / engine / Phase 7 status tests passed locally.
+    - [x] Full backend suite passed locally.
+    - [x] GitHub CI #106 on implementation head `4b6286a` passed backend tests + frontend production build.
+    - [x] Real backend-restart-with-open-position field observation passed 2026-10-06: US30 broker `57782376` and XAUUSD broker `57783302` were canonical + fully protected before restart and recovered afterward as the same `id_match` + `protected` positions on verified Demo account `44089601`. Local staging validation passed on `b2048b4`; PR #97 CI #391 passed backend + frontend before final verification.
+- [x] Frontend restart.
+  - [x] Frontend mount/reload is read-only with respect to backend engine/config/order state; mutating actions remain behind explicit operator controls.
+  - [x] Dashboard status and strategy reads settle independently so one transient failure does not discard the other successful response.
+  - [x] Last-known-good frontend state is retained during transient read degradation, with an explicit degraded banner and automatic retry.
+  - [x] Recovery is deterministic: a later successful refresh clears the degraded state and reconstructs current backend truth.
+  - [x] React StrictMode may duplicate read effects in development, but restart bootstrap exposes no mutation callback and cannot create duplicate orders/config writes.
+  - Verification:
+    - [x] 3 frontend-restart acceptance tests passed locally.
+    - [x] Frontend production build passed locally.
+    - [x] GitHub CI #109 on implementation head `669139b` passed backend tests, frontend restart acceptance tests, and frontend production build.
+    - [x] Real frontend-only restart observation passed: backend config, engine enabled/running/loop state, mode, demo confirmation, and position identity were unchanged; the UI reloaded normally without operator mutation clicks.
+    - [x] One new intent (`2128`) appeared during the observation window, but it was a backend-generated rejected `skip` intent from the autonomous scan path, not a frontend-triggered open/close/update or duplicate broker action.
+- [x] Ollama/model unavailable.
+  - [x] Deterministic strategy analysis/execution remains independent from Ollama availability; `/api/analyze` does not query model health or create LLM-dependent execution state.
+  - [x] Failed Ollama health responses are cached only briefly (5 seconds) so recovery is rechecked promptly instead of remaining stale behind the healthy-response TTL.
+  - [x] Strategy Studio fails fast when Ollama is unreachable or reachable with no installed models; it does not cycle through hidden generation attempts while the provider itself is down.
+  - [x] Installed-model fallback remains bounded and explicit when Ollama is reachable.
+  - [x] `model_not_ready` status is actionable and explicitly states that deterministic trading remains independent while LLM/research actions are degraded.
+  - [x] Strategy-drafting fallback is research-only and creates no order intents.
+  - Verification:
+    - [x] 7 scenario-specific Ollama/model-unavailable resilience tests passed locally.
+    - [x] 64 focused model / Studio / status / engine tests passed locally.
+    - [x] Full backend suite passed locally.
+    - [x] GitHub CI #113 on implementation head `637fc00` passed backend tests + frontend production build.
+    - [x] Real forced Ollama-down/recovery observation passed on 2026-10-04: both Windows Ollama server and app/supervisor processes were stopped, port 11434 was confirmed closed, `/api/llm_status` reported unreachable/not ready, `/api/status` reported `model_ready=false` plus actionable `model_not_ready`, engine scanning remained unchanged, deterministic NAS100/M5 breakout analysis returned through `manual_analyze`, no new order intent or broker/local exposure appeared, and restarting the original Ollama app restored `reachable=true`, `ready=true`, `model_ready=true`, and cleared the incident while config/mode remained unchanged.
+    - [x] Local verification on `e14068c`: 16 focused Ollama/model/status tests passed; the timing-sensitive market-data-monitor regression passed 3/3 on retry; the full backend suite passed; working tree remained clean. PR CI #258 passed backend tests + frontend restart/Journal acceptance + production build.
+- [x] Symbol metadata delayed.
+  - [x] Current-session cTrader symbol-contract readiness is tracked explicitly; stale prior-session maps cannot satisfy readiness after reconnect.
+  - [x] Symbol metadata is invalidated on connect/disconnect, including cached symbol IDs, lot sizes, volume limits, and verification hints.
+  - [x] Fallback/light symbol data remains available for discovery but is never treated as broker-verified contract metadata for demo execution.
+  - [x] Global broker readiness stays false until the current broker full-contract response contains complete lot-size/min/step/max metadata for the current symbol set.
+  - [x] Symbol limits and instrument specs fall back safely while current-session metadata is incomplete instead of labeling stale/synthetic values as broker-verified.
+  - [x] Demo execution defers retryably before intent creation or broker submission while metadata is delayed; direct broker submission independently rechecks the same readiness boundary.
+  - [x] Status exposes actionable `symbol_metadata_unavailable` / execution-not-ready state while delayed, and readiness recovers deterministically after complete broker contract metadata arrives.
+  - Verification:
+    - [x] 6 scenario-specific delayed-symbol-metadata resilience tests passed locally.
+    - [x] Focused broker / demo-account / disconnect / engine / status regression set passed locally.
+    - [x] Full backend suite passed locally.
+    - [x] GitHub CI #116 on implementation head `6e8e87c` passed backend tests + frontend production build.
+- [x] Market bars stale.
+  - [x] Market-bar freshness is classified by one shared timeframe-aware rule used by both runtime preflight and execution risk checks.
+  - [x] Auto-loop freshness is checked immediately after bars are fetched and before same-bar marking, broker protection synchronization, strategy analysis, order-intent creation, or broker submission.
+  - [x] A stale bar is treated as a retryable market-data dependency skip rather than a consumed trading decision; bar state is not advanced and no order intent is created.
+  - [x] Stale same-bar data cannot mark/close local positions or mutate broker protection.
+  - [x] Repeated stale observations for one symbol/timeframe episode produce one actionable `market_data_stale` incident instead of an incident/rejection storm.
+  - [x] Current broker/market status exposes the latest bar timestamp and an active stale-market-data reason while stale; the incident clears after a fresh bar is observed.
+  - [x] Recovery is deterministic: the first fresh bar is processed normally, then the persisted bar-state guard prevents duplicate replay of that same bar.
+  - Verification:
+    - [x] 6 scenario-specific stale-market-bar resilience tests passed locally.
+    - [x] Focused market-data / engine / risk / status / demo regression set passed locally.
+    - [x] Full backend suite passed locally.
+    - [x] GitHub CI #119 on implementation head `fdb24cc` passed backend tests + frontend production build.
+- [x] Market data malformed.
+  - [x] OHLC integrity validation is centralized and shared by the cTrader adapter, market-data service/cache layer, auto-loop trading boundary, and execution risk engine.
+  - [x] Incomplete, non-numeric/non-finite, non-positive, invalid high/low, open/close outside range, and extreme-range bars fail closed.
+  - [x] cTrader no longer silently drops malformed OHLC rows and falls back to an older valid bar; established invalid-timestamp row filtering is preserved when valid timestamped rows remain.
+  - [x] Memory-cache and persisted-cache frames are validated before being marked healthy or returned to the engine.
+  - [x] Auto-loop validation occurs before same-bar marking, broker protection synchronization, strategy analysis, order-intent creation, or broker submission.
+  - [x] Malformed data is treated as retryable: bar state is not advanced and no automatic order intent or broker action is created.
+  - [x] Repeated malformed observations for one symbol/timeframe episode are incident-deduplicated and surfaced as actionable `market_data_malformed`; the active incident clears after valid data returns.
+  - [x] Recovery is deterministic: the first valid bar after a malformed episode processes normally, then the normal bar-state guard prevents duplicate replay.
+  - Verification:
+    - [x] 12 scenario-specific malformed-market-data pytest cases passed locally.
+    - [x] Focused market / engine / risk / status / adapter regression set passed locally.
+    - [x] Full backend suite passed locally.
+    - [x] GitHub CI #123 on implementation head `b21a9f9` passed backend tests + frontend production build.
+- [x] Order acknowledgement timeout.
+  - [x] A cTrader demo acknowledgement timeout is classified explicitly as a post-submission ambiguity, distinct from a known pre-submit/rejected order failure.
+  - [x] Broker position IDs are snapshotted immediately before demo submission; timeout reconciliation may auto-resolve only from that baseline.
+  - [x] Exactly one new broker position matching symbol, direction, and quantity may resolve the timeout automatically; broker position ID, entry price, and volume become the canonical local tracker truth.
+  - [x] Missing baseline or multiple new broker candidates remain unresolved; symbol-only adoption is forbidden.
+  - [x] Unresolved ambiguity persists on the failed open intent with `retryable=false`, `automatic_retry=false`, and `submission_may_have_succeeded=true`.
+  - [x] Later automatic open attempts for the same symbol/timeframe are blocked before a new intent or broker submission is created while the ambiguity remains unresolved.
+  - [x] Current status surfaces actionable `order_acknowledgement_ambiguous`; resolved broker-confirmed timeout cases do not leave that active incident.
+  - [x] Live-account routing remains blocked before submission.
+  - Verification:
+    - [x] 6 scenario-specific order-acknowledgement-timeout resilience tests passed locally.
+    - [x] Focused execution / broker / reconciliation / disconnect / restart / status regression set passed locally.
+    - [x] Full backend suite passed locally.
+    - [x] GitHub CI #126 on implementation head `77c6261` passed backend tests + frontend production build.
+- [x] Protection amend rejected.
+  - [x] cTrader demo protection amend/verification failures are classified separately from ordinary broker precondition errors.
+  - [x] Rejected/unverified protection never causes new local SL/TP targets to be written before broker verification succeeds.
+  - [x] The protection fail-safe close policy is shared across new-bar signal execution, same-bar maintenance, and startup/manual reconciliation.
+  - [x] Fail-safe close requires the persisted canonical broker position ID to match the broker row; no symbol-only adoption or competing open order is allowed.
+  - [x] A successful fail-safe close closes the broker position first and only then closes the local tracker.
+  - [x] If fail-safe close is also rejected/unavailable, the canonical local tracker is retained, the result is non-retryable for the current bar, and the incident is actionable.
+  - [x] After a failed fail-safe close, repeated scans of the same bar suppress duplicate protection amendments/closes and only watch broker truth.
+  - [x] Broker-truth recovery clears same-bar suppression once the intended SL/TP is later verified, without sending another amend.
+  - [x] Generic disconnect/precondition failures keep the existing deferred/retry behavior and do not trigger fail-safe close.
+  - Verification:
+    - [x] 7 scenario-specific rejected-protection-amend resilience tests passed locally.
+    - [x] Focused protection / execution / reconciliation regression set passed locally after one narrow compatibility fix.
+    - [x] Full backend suite passed locally on corrected head `23c6de4`.
+    - [x] GitHub CI #130 on corrected implementation head `23c6de4` passed backend tests + frontend production build.
+    - [x] Initial CI #129 on `4c757a2` failed only because new optional engine bookkeeping assumed an older test double exposed `position_id`/`status`; corrected with optional `getattr` access and no protection-safety behavior change.
+- [x] Broker close rejected.
+  - [x] Explicit broker close rejection is classified separately from ambiguous post-submit outcomes.
+  - [x] A rejected or unresolved demo close never marks the local tracker closed without verified broker truth.
+  - [x] Local close requires the canonical persisted broker position ID to match the verified broker-close payload; no symbol-only close is accepted.
+  - [x] Rejected/ambiguous close state is persisted against the canonical local+broker identity and surfaced as an actionable active incident.
+  - [x] Automatic duplicate/competing close submissions are blocked while the prior close outcome remains unresolved.
+  - [x] Later verified broker absence reconciles the existing tracker closed without resubmitting or synthesizing a local-only exit.
+  - [x] New-position protection fail-safe close rejection retains canonical tracking and submits only one close.
+  - Verification:
+    - [x] 7 broker-close-rejected scenario tests passed locally.
+    - [x] Previously failing compatibility tests for protection-amend/startup reconciliation passed locally.
+    - [x] Focused close / execution / protection / reconciliation / status regression set passed locally (62 tests).
+    - [x] Full backend suite passed locally on corrected head `fde9b62`.
+    - [x] GitHub CI #134 on corrected implementation head `fde9b62` passed backend tests + frontend production build.
+    - [x] Initial CI #133 exposed a legacy reconciler monkeypatch compatibility issue; the public close call surface was preserved without weakening close-safety behavior.
+- [x] Partial close.
+  - [x] Residual broker exposure keeps the same canonical broker position ID and remains locally open.
+  - [x] Local quantity/P&L only advances when cumulative authoritative broker closing-deal volume supports the observed broker reduction.
+  - [x] Broker deal IDs remain immutable/idempotent and repeated reconciliation does not double-count realized P&L.
+  - [x] A second/later partial close recovers deterministically if its deal was persisted before a process interruption but local quantity was not yet updated.
+  - [x] Missing later deal history stays pending instead of reusing prior deal volume or fabricating a local reduction.
+  - [x] Broker-position identity mismatch fails closed before deal-history lookup or local mutation.
+  - [x] Partial-close reconciliation does not synthesize a full local close or submit a competing broker close.
+  - [x] Protection remains bound to the residual canonical broker position during pending, recovered, and repeated reconciliation.
+  - Verification:
+    - [x] 5 partial-close resilience scenario tests passed locally on `37b60dd`.
+    - [x] Focused partial-close / ledger / reconciliation / close-safety / restart / execution regression set passed locally.
+    - [x] Full backend suite passed locally on `37b60dd`.
+    - [x] GitHub CI #137 on `37b60dd` passed backend tests + frontend restart/build.
+    - [x] Real cTrader demo partial-close field observation.
+      - Verified 2026-10-06 from the preserved normal TradeAgent-managed XAUUSD local `109` / broker `57783302` observation on verified Demo account `44089601`: broker quantity `0.10` was partially closed by exactly `0.05`, leaving the same canonical broker position open at `0.05` lots.
+      - TradeAgent synchronized realized P&L `36.29 CHF` from authoritative broker deal history with `realized_pnl_source=ctrader_deal_partial`; the audit recorded `status=partial_close_synced`, `inserted_deals=1`, `total_closed_lots=0.05`, `required_closed_lots=0.05`, and `tracked_initial_quantity=0.1`.
+      - Reconciliation remained `id_match`, and the residual broker position remained fully protected with 100% protection coverage.
+      - This is the same preserved broker observation already verified for Phase 1.4 in PR #99; no second partial close or manufactured broker exposure was required.
+      - Local docs-only staging validation passed on `341ab60`; PR #100 CI #400 passed the normal backend/frontend CI contract before this verification update.
+- [x] SQLite busy/locked.
+  - [x] Lock/busy failures roll back cleanly and are reported distinctly.
+  - [x] Pre-submit persistence failure prevents any demo broker submission.
+  - [x] A durable pre-submit reservation prevents duplicate submission if persistence later becomes unavailable.
+  - [x] Broker-confirmed identity is retained across a local tracker persistence interruption and recovered deterministically.
+  - [x] A post-submit persistence interruption is reconciled against broker truth before another order can be considered.
+  - [x] Real SQLite exclusive-lock coverage verifies rollback and idempotent broker-deal recovery.
+  - Verification:
+    - [x] 5 SQLite resilience tests passed locally on `ac50103`.
+    - [x] Focused persistence/execution/reconciliation regression passed locally on `ac50103`.
+    - [x] Full backend suite passed locally on `ac50103` with a clean working tree.
+    - [x] GitHub CI #141 on `ac50103` passed backend tests + frontend restart/build.
+- [x] DB restart/recovery.
+  - [x] Durable engine config/runtime state survives an actual SQLite connection close/reopen against the same database file.
+  - [x] Open TradeAgent tracker and executed order intent survive restart with the same canonical broker position ID.
+  - [x] Immutable broker deal IDs remain idempotent after database reopen.
+  - [x] Repeated startup reconciliation preserves exactly one local tracker/intent and resumes protection against the canonical broker position.
+  - [x] A broker-confirmed tracking handoff survives restart and recovers exactly one canonical local tracker.
+  - [x] An unresolved durable submission reservation survives restart and continues blocking duplicate demo submission.
+  - [x] Tracker-recovery dependency failure suppresses broker mutation/automatic adoption and records an actionable durable incident.
+  - Verification:
+    - [x] 5 DB restart/recovery resilience tests passed locally on `f02c926`.
+    - [x] Focused restart/persistence/reconciliation/execution regression passed locally on `f02c926`.
+    - [x] Full backend suite passed locally on `f02c926` with a clean working tree.
+    - [x] GitHub CI #148 on cleaned head `f02c926` passed backend tests + frontend restart/build.
+- [x] Google Drive unavailable (repo code still usable).
+  - [x] Runtime dependencies remain free of Google Drive SDK coupling.
+  - [x] Local API/config/incident endpoints remain usable while Drive network endpoints are unavailable.
+  - [x] SQLite-backed configuration persists normally during the simulated Drive outage.
+  - [x] The live-account guard still rejects `allow_live=true`; Drive unavailability cannot weaken demo-only routing.
+  - [x] Engine kill-switch execution remains local and persists runtime state without Drive access.
+  - [x] Runtime DB resolution remains under local application state and ignores Drive environment paths.
+  - Verification:
+    - [x] 5 Google Drive unavailable resilience tests passed locally on `154f02b`.
+    - [x] Focused API/persistence/engine-safety regression passed locally on `154f02b`.
+    - [x] Full backend suite passed locally on `154f02b` with a clean working tree.
+    - [x] GitHub CI #151 on `154f02b` passed backend tests + frontend build.
+- [x] Clock/time-zone edge cases / DST.
+  - [x] UTC session filters normalize aware timestamps before comparing configured UTC hours, including Zurich spring-forward and repeated autumn-hour cases.
+  - [x] Symbol cooldown timestamps are normalized to UTC before comparison.
+  - [x] Market-bar freshness normalizes offset-aware timestamps to UTC and rejects materially future-dated bars instead of treating negative age as fresh.
+  - [x] Persisted market-cache age compares UTC instants across offsets/DST.
+  - [x] Daily trade-count and realized-P&L SQL date filters use SQLite UTC-aware `date(...)` semantics for offset-bearing timestamps.
+  - [x] Broker-reconciled close timestamps preserve the source instant while daily safety accounting uses the UTC trading date.
+  - [x] Event calibration selects the correct closed bar through the repeated autumn DST hour.
+  - [x] The same market-bar instant represented in UTC vs Europe/Zurich remains idempotent and does not create a duplicate action.
+  - Verification:
+    - [x] 7 clock/time-zone/DST resilience tests passed locally on `99067bd`.
+    - [x] Focused time/risk/market/event/reconciliation regression passed locally on `99067bd`.
+    - [x] Full backend suite passed locally on `99067bd` with a clean working tree.
+    - [x] GitHub CI #154 on `99067bd` passed backend tests + frontend build.
+
+For every scenario verify:
+- no unintended live routing,
+- no duplicate demo orders,
+- broker remains source of truth,
+- incident is actionable,
+- recovery is deterministic.
+
+---
+
+## 10. Phase 8 — Observability & reporting
+
+- [x] Daily summary: trades, realized P&L, drawdown, win/loss, rejected signals by reason.
+  - [x] Read-only `GET /api/reports/daily-summary?date=YYYY-MM-DD` reports a deterministic UTC-day summary without broker calls or execution mutations.
+  - [x] `trades` stays aligned with the existing daily safety counter (positions opened on the UTC day), with closed-trade count exposed separately.
+  - [x] Realized P&L prefers immutable cTrader broker deals and falls back to local paper-close P&L only when no broker deal exists for that local position, preventing double counting.
+  - [x] Drawdown is explicitly realized-P&L sequence drawdown; no unsupported mark-to-market/equity drawdown is invented because no intraday equity curve is persisted.
+  - [x] Win/loss/breakeven is computed per closed position using broker-deal totals where available.
+  - [x] Rejected execution decisions are grouped deterministically by persisted rejection reason.
+  - [x] UTC date handling remains correct for offset-bearing timestamps and realized entries are ordered by their actual UTC instant.
+  - Verification:
+    - [x] 7 daily-summary acceptance tests passed locally on `00f1eb0`.
+    - [x] Focused reporting/ledger/decision/API regression passed locally on `00f1eb0`.
+    - [x] Full backend suite passed locally on `00f1eb0` with a clean working tree.
+    - [x] GitHub CI #157 on `00f1eb0` passed backend tests + frontend build.
+- [x] Broker-vs-local reconciliation health.
+  - [x] Read-only `GET /api/reports/reconciliation-health` classifies canonical TradeAgent-managed demo position health without running reconciliation or mutating broker/local state.
+  - [x] Persisted positive broker position ID remains authoritative for existing local trackers; same-symbol fallback never replaces a missing canonical broker ID.
+  - [x] Broker-only positions are treated as TradeAgent-managed only when the existing canonical recovery-intent identity confirms broker position ID + symbol + direction.
+  - [x] Unrelated manual/non-TradeAgent broker positions are ignored rather than silently adopted.
+  - [x] Broker unavailability is reported as unavailable instead of guessing missing/closed broker state.
+  - [x] Healthy, degraded legacy identity, unresolved/ambiguous identity, missing-local, and missing-broker conditions are distinguished with actionable operator guidance.
+  - [x] Health reporting is read-only and preserves cTrader demo-only/live-routing safeguards.
+  - Verification:
+    - [x] 8 reconciliation-health acceptance tests passed locally on `37a4f99`.
+    - [x] Focused reconciliation/position-truth/status regression passed locally on `37a4f99`.
+    - [x] Full backend suite passed locally on `37a4f99` with a clean working tree.
+    - [x] GitHub CI #160 on `37a4f99` passed backend tests + frontend build.
+- [x] Protection-health metric.
+  - [x] Read-only `GET /api/reports/protection-health` reports broker-truth protection health for canonical TradeAgent-managed demo positions without broker/local mutations.
+  - [x] Broker protection classification reuses the same truth semantics as position enrichment: both SL + TP = fully protected, exactly one = partially protected, neither = unprotected.
+  - [x] Local requested SL/TP values are never treated as proof of broker protection.
+  - [x] Full-protection coverage is computed only across broker-identity-assessable positions; unavailable and identity-unresolved positions remain explicit and outside the coverage denominator.
+  - [x] Persisted positive broker position ID remains authoritative; canonical broker-only positions require the existing TradeAgent recovery-intent identity rule.
+  - [x] Unrelated manual/non-TradeAgent broker positions are ignored rather than silently adopted.
+  - [x] Broker outages/read failures report unavailable, and legacy/duplicate/mismatched identity reports identity-unresolved with actionable guidance.
+  - [x] Health reporting is read-only and performs no amend, close, order, adoption, reconciliation, or live-routing action.
+  - Verification:
+    - [x] 9 protection-health acceptance tests passed locally on `d1e7acc`.
+    - [x] Focused protection/position-truth/reconciliation/status regression passed locally on `d1e7acc`.
+    - [x] Full backend suite passed locally on `d1e7acc` with a clean working tree.
+    - [x] GitHub CI #163 on `d1e7acc` passed backend tests + frontend build.
+- [x] Engine cycle latency.
+  - [x] Read-only `GET /api/reports/engine-cycle-latency` exposes the most recently completed engine cycle duration in explicit milliseconds with start/completion timestamps.
+  - [x] `run_once()` is measured with a monotonic `perf_counter()` boundary without changing scan order, trading decisions, broker execution, reconciliation, or scan-interval/sleep behavior.
+  - [x] Disabled-engine, kill-switch, empty-watchlist, normal-scan, and exceptioning cycle attempts share the same latency measurement boundary.
+  - [x] Runtime JSON persists only minimal restart-safe evidence: optional `last_cycle_duration_ms` and `last_cycle_completed_at`, preserving backward compatibility without a DB schema migration.
+  - [x] No-cycle-yet state is explicit (`available=false`) rather than inventing a zero latency.
+  - [x] Telemetry persistence is non-fatal: a latency write failure cannot alter the cycle result or replace the original exception.
+  - [x] API consumers are read-only and cTrader demo-only/live-routing safeguards remain unchanged.
+  - Verification:
+    - [x] 9 engine-cycle latency acceptance tests passed locally on `b39a515`.
+    - [x] Focused engine/runtime/status/persistence regression passed locally on `b39a515`.
+    - [x] Full backend suite passed locally on `b39a515` with a clean working tree.
+    - [x] GitHub CI #166 on `b39a515` passed backend tests + frontend build.
+- [x] Broker/API latency.
+  - [x] Read-only `GET /api/reports/broker-api-latency` reports the latest process-local broker-service and API request latency observations with explicit millisecond units and timing scope.
+  - [x] Broker timing reuses existing broker-facing service calls only; no parallel/probe broker request is generated solely for metrics.
+  - [x] Broker scope is explicitly `broker_service_call`, not raw network RTT; local status/symbol/readiness getters are excluded.
+  - [x] Successful broker calls are classified with local connection/authorization/demo-confirmation flags only, avoiding extra reconcile/account-snapshot traffic.
+  - [x] Broker exceptions or unavailable broker state report `unavailable` with no successful duration sample.
+  - [x] API middleware measures existing `/api/*` request handling; completed non-5xx responses, including intentional 4xx responses, are measured while exceptions/5xx report unavailable.
+  - [x] The latency-report endpoint is excluded from API timing so reading the metric cannot overwrite its own sample.
+  - [x] Samples are intentionally process-local, adding no SQLite writes/lock contention to broker or API paths; restart truthfully resets to `no_observation`.
+  - [x] Observability is guarded so telemetry cannot replace broker exceptions, API responses, retry semantics, execution ordering, or demo-only/live-routing safeguards.
+  - Verification:
+    - [x] 10 broker/API latency acceptance tests passed locally on `4ba520b`.
+    - [x] Focused broker/API/status/execution regression passed locally on `4ba520b`.
+    - [x] Full backend suite passed locally on `4ba520b` with a clean working tree.
+    - [x] GitHub CI #169 on `4ba520b` passed backend tests + frontend build.
+- [x] Error-rate / incident grouping.
+  - [x] Read-only `GET /api/reports/error-incidents` aggregates existing persisted failure evidence over an explicit bounded UTC window (default 24h, allowed 1–168h).
+  - [x] Persisted incidents are grouped by stable incident `code`; repeated occurrences are counted separately from distinct groups.
+  - [x] Failed terminal order-intent outcomes are grouped by persisted terminal transition `reason`.
+  - [x] Failed event-source runs are grouped by persisted `source`.
+  - [x] Failure-evidence denominator is explicit and limited to persisted sources with real success/failure outcomes: latest terminal order-intent outcome per intent plus completed event-source runs.
+  - [x] Persisted incidents are intentionally excluded from the percentage denominator because the incident log has no corresponding success rows.
+  - [x] Multiple terminal history rows for one intent are deduplicated to the latest terminal transition within the reporting window.
+  - [x] Group ordering is deterministic by occurrence count, last-seen UTC timestamp, then stable group id; group output is bounded (1–100).
+  - [x] Reporting is read-only and does not change incident creation, retries, event ingestion, broker actions, reconciliation, execution control flow, or demo-only/live-routing safeguards.
+  - Verification:
+    - [x] 8 error-rate / incident-grouping acceptance tests passed locally on `32d397c`.
+    - [x] Focused incident/intent/event/status/API regression passed locally on `32d397c`.
+    - [x] Full backend suite passed locally on `32d397c` with a clean working tree.
+    - [x] GitHub CI #172 on `32d397c` passed backend tests + frontend build.
+- [x] Strategy performance by symbol/timeframe.
+  - [x] Read-only `GET /api/reports/strategy-performance` reports bounded performance slices by symbol, timeframe, strategy, and account currency.
+  - [x] One persisted closed local position is one trade sample; open positions are excluded.
+  - [x] Broker-ledger truth takes precedence: when linked cTrader deals exist, all linked deal `net_profit` values are summed once for the trade and replace the local paper estimate.
+  - [x] Partial-close/final-close deal sequences remain one trade sample and do not inflate trade counts.
+  - [x] Pure-paper closed positions use their persisted local realized P&L only when no broker deals exist.
+  - [x] Account currencies remain separate slices so CHF/USD history is never summed into one misleading P&L figure.
+  - [x] Each slice exposes sample count, realized P&L, average realized P&L, wins/losses/breakeven, win rate, broker-backed vs pure-paper counts, broker-deal count, and first/last close timestamps.
+  - [x] UTC report window is explicit and bounded (default 30 days, allowed 1–365 days), with optional symbol/timeframe/strategy filters and bounded deterministic group output.
+  - [x] Reporting is read-only and does not change execution, broker calls, reconciliation, strategy lifecycle, risk controls, or demo-only/live-routing safeguards.
+  - Verification:
+    - [x] 8 strategy-performance acceptance tests passed locally on `146cbfb`.
+    - [x] Focused strategy/reporting/broker-ledger regression passed locally on `146cbfb`.
+    - [x] Full backend suite passed locally on `146cbfb` with a clean working tree.
+    - [x] GitHub CI #175 on `146cbfb` passed backend tests + frontend build.
+- [x] Export journal / statement comparison.
+  - [x] Read-only JSON and CSV journal export surfaces expose deterministic closed-trade rows without broker calls or execution mutations.
+  - [x] One persisted closed TradeAgent position maps to one export trade row with stable local identity, broker position/deal identity, linked audit IDs, UTC timestamps, currency, strategy/timeframe, prices, close reason, and explicit realized-P&L basis.
+  - [x] Immutable broker deals take precedence over local paper estimates; partial-close/final-close deal rows aggregate once per local trade without double counting.
+  - [x] Broker identity conflicts are explicit rather than repaired or fuzzily matched.
+  - [x] External broker-statement comparison is transient/read-only and resolves trades only by exact broker position ID or persisted deal ID; symbol/time proximity is never used as identity.
+  - [x] Deal-level statement rows aggregate into one trade before comparison, while duplicate/missing/conflicting statement identity fails closed as `identity_unresolved`.
+  - [x] Matched rows compare symbol, optional direction, account currency, realized P&L, close time, and supplied deal-ID sets with explicit tolerances/reasons; unmatched rows remain explicit as `local_only` or `statement_only`.
+  - [x] UTC window normalization is deterministic and reporting preserves cTrader demo-only/live-routing safeguards.
+  - Verification:
+    - [x] 9 journal export / statement comparison acceptance tests passed locally on `6e41d84`.
+    - [x] Focused journal/broker-ledger/reporting regression passed locally on `6e41d84`.
+    - [x] Full backend suite passed locally on `6e41d84` with a clean working tree.
+    - [x] GitHub CI #178 on `6e41d84` passed backend tests + frontend build.
+
+---
+
+## 11. Phase 9 — Repository / documentation cleanup
+
+- [x] Update README test count and verification date.
+  - README verification metadata updated to October 3, 2026 and 428 canonical backend tests.
+  - Test count derived from the actual pytest suite in successful CI output rather than estimated.
+  - Local full backend regression passed on `c7621aa` with a clean working tree.
+  - GitHub CI #181 passed backend tests and frontend production build on `c7621aa`.
+- [x] Update screenshots after UI stabilizes.
+  - Added current Trade, Build & Test, and System screenshots captured from the stabilized October 2026 UI.
+  - README Product Gallery now uses `Trade_Main.png`, `Build_Test.png`, and `System.png`; April 2026 screenshots remain available only under the explicitly labeled prototype-history foldout.
+  - Local README/image reference checks passed and the frontend production build completed successfully on `32489e6` with a clean working tree.
+  - GitHub CI #184 passed the full backend suite plus frontend restart acceptance and production build on `32489e6`.
+  - Demo-only cTrader execution and the live-account routing block remain explicitly documented.
+- [x] Clearly mark/remove stale legacy architecture files where safe.
+  - `IMPLEMENTATION_PLAN.md` and `STRATEGY_INTEGRATION_PLAN.md` are retained for provenance but explicitly marked historical and non-authoritative.
+  - Their retired `/api/agent/execute_task`, standalone `/strategy-studio`, and old local-path assumptions are called out directly.
+  - `ARCHITECTURE.md` remains the current technical source of truth, and `docs/TRADEAGENT.md` now indexes the two planning files as historical only.
+  - Local warning/reference/current-route checks plus `git diff --check` passed on `0ab49c4` with a clean working tree.
+  - GitHub CI #187 passed the full backend suite plus frontend restart acceptance and production build on `0ab49c4`.
+- [x] Ensure operational docs use the current runtime DB path.
+  - `docs/operations/local-run.md` now documents the exact resolver precedence from `backend/config.py`: explicit `TRADEAGENT_DB_PATH`, Windows `%LOCALAPPDATA%\TradeAgent\data\tradeagent.db`, `XDG_STATE_HOME`, then `~/.local/state/tradeagent/tradeagent.db`.
+  - The old `backend/data/tradeagent.db` path is explicitly documented as legacy migration input rather than the active local-runtime database.
+  - One-time migration semantics match `backend/storage/db.py`: copy only when the active DB is absent and the legacy DB exists; never overwrite an existing active DB.
+  - Local verification resolved the actual Windows runtime path to `C:\Users\mohag\AppData\Local\TradeAgent\data\tradeagent.db`, matched code/docs, and `git diff --check` passed on `27f5982` with a clean working tree.
+  - GitHub CI #190 passed the full backend suite plus frontend restart acceptance and production build on `27f5982`.
+- [x] Add a single canonical validation command.
+  - Added cross-platform `scripts/validate.py` as the single repository validation entry point.
+  - The wrapper preserves accepted validation semantics: `python -m pytest backend/tests -q`, then `npm --prefix frontend run build`, and exits non-zero on the first failed step.
+  - README and `docs/operations/local-run.md` now point to `python scripts\\validate.py` as the canonical command.
+  - Local canonical validation passed on `a5bf536`: 428 backend tests passed, frontend production build passed, `VALIDATION PASSED` printed, `git diff --check` passed, and the working tree remained clean.
+  - GitHub CI #193 passed the full backend suite plus frontend restart acceptance and production build on `a5bf536`.
+- [x] CI for backend tests + frontend build.
+  - Audited `.github/workflows/ci.yml` against the accepted repository validation contract; no workflow change was required.
+  - Pull requests targeting `main` and pushes to `main` both run CI, with manual `workflow_dispatch` retained.
+  - Backend CI uses Python 3.12, installs `.[broker,dev]`, and runs `python -m pytest backend/tests -q`.
+  - Frontend CI uses Node 22, runs `npm ci --prefix frontend`, preserves the frontend restart acceptance test, and runs `npm --prefix frontend run build`.
+  - Local audit checks confirmed trigger/job commands, one-file documentation scope, clean whitespace, and a clean working tree on `e7b6113`.
+  - PR CI #196 passed the full backend suite plus frontend restart acceptance and production build on `e7b6113`; post-merge push-to-main CI #195 had already passed on `1e43f01`, confirming both required trigger paths.
+- [x] Optional lint/type-check gate.
+  - Evaluated the repository's existing Ruff and ESLint configurations as candidate CI gates without adding dependencies or changing lint rules.
+  - Baseline evidence showed `ruff check backend` has 304 existing violations (114 reported fixable) and `npm --prefix frontend run lint` has 32 problems (28 errors, 4 warnings), so enabling either as a required gate would require broad unrelated cleanup.
+  - Trial CI #199 confirmed both lint steps fail before the accepted backend test suite and frontend restart/build can run; the candidate workflow changes were therefore reverted.
+  - TypeScript type checking remains enforced by the existing production build because `npm --prefix frontend run build` starts with `tsc -b`.
+  - Final branch scope is documentation-only; local scope/whitespace checks passed with a clean tree on `e05ebdb`, and CI #200 passed the full backend suite plus frontend restart acceptance and production build.
+  - Ruff and ESLint remain available as optional cleanup tools until their baselines are intentionally reduced in a separate scoped change.
+- [x] Dependency/deprecation cleanup (`protobuf`, Starlette/httpx warning).
+  - Added dev/test-only `httpx2>=2.13,<3` and `starlette>=1.7,<2` so FastAPI/Starlette `TestClient` uses the supported client backend and current AnyIO portal API without changing runtime `httpx`.
+  - Kept `ctrader-open-api==0.9.2` and its declared `protobuf==3.20.1` constraint intact; instead, pytest suppresses only the exact third-party Python 3.12 `utcfromtimestamp()` deprecation warning from `google.protobuf.internal.well_known_types`.
+  - Removed tracked generated `tradeagent_v2.egg-info/*` metadata and added `*.egg-info/` to `.gitignore` so editable installs no longer dirty the repository.
+  - Local validation resolved Starlette 1.7.0, httpx2 2.13.1, AnyIO 4.15.1, protobuf 3.20.1, and ctrader-open-api 0.9.2; `TestClient` import passed under `-W error`, canonical backend/frontend validation passed without the targeted warning summary, regenerated egg-info left Git clean, and `git diff --check` passed on `a08891f`.
+  - CI #203 passed backend + frontend on the dependency-cleanup implementation head, and CI #207 passed the final branch shape including packaging-metadata hygiene.
+
+---
+
+## 12. Acceptance definition
+
+TradeAgent is considered **demo-runtime validated** when all of the following are true:
+
+- [x] Full backend test suite passes.
+  - Verified through the accepted canonical validation path and current GitHub CI: local canonical validation passed the full backend suite during Phase 9 dependency cleanup, post-merge CI #209 passed the backend test job on `9343eea`, and PR CI #210 passed the backend test job on `b03601d`.
+- [x] Frontend production build passes.
+  - Verified through the accepted canonical validation path and current GitHub CI: local canonical validation passed the frontend TypeScript/Vite production build during Phase 9 dependency cleanup, post-merge CI #212 passed the frontend restart acceptance test plus production build on `6faf1d5`, and PR CI #213 passed the same frontend job on `c353daa`.
+- [x] Repeated demo trades use correct quantities.
+  - Verified from preserved real cTrader demo-field evidence plus current implementation continuity: the original canonical roadmap baseline (`e41ccc`) records real demo orders for XAUUSD, US30, and NAS100, records that fresh demo trades used the configured 0.10 lot size, and reconciles realized P&L for those three symbols against cTrader.
+  - Current demo execution still converts requested lots through broker contract metadata before submission; post-merge CI #215 passed the current backend suite on `6ccc18a`, local roadmap/scope/whitespace validation passed on `300c154`, and PR CI #216 passed backend + frontend on that staged-evidence head.
+- [ ] Every broker-managed position is either verified protected or fails closed.
+  - Acceptance audit pending real post-hardening field evidence: Phase 1.1 implements and regression-tests immediate/delayed protection success, repeated protection failure → verified broker fail-safe close, and broker-close failure → critical incident with local tracking retained; protection-health reporting also distinguishes protected/partial/unprotected/unavailable states.
+  - The original canonical roadmap baseline (`e41ccc`) records that broker SL/TP synchronization worked but also records at least one real `ctrader_demo_order_unprotected` event. No preserved post-hardening real cTrader observation currently proves that an unprotected broker position was subsequently verified protected or actually fail-safe closed, so this checkbox remains pending until the next normal TradeAgent-managed demo position provides safe field evidence. No new trade should be opened solely for this acceptance check.
+- [x] Broker position ID is the canonical identity.
+  - Verified as a current implementation invariant: Phase 1.2 / PR #11 made persisted `broker_position_id` authoritative across execution, reconciliation, and recovery; symbol+direction fallback is restricted to legacy rows without a broker ID and only when unambiguous, while mismatched or ambiguous identities fail safely instead of switching positions.
+  - Original PR #11 CI #4 passed backend + frontend, later DB restart/recovery acceptance (PR #53) preserved canonical identity across durable recovery without symbol-only adoption, post-merge CI #221 passed the current suite on `a1cd3e2`, local roadmap/scope/whitespace validation passed on `41ff991`, and PR CI #222 passed backend + frontend on that staged-evidence head. The separate Phase 2.3 real broker-truth UI observation remains pending but does not change the canonical matching rule.
+- [x] Closed-trade price/time/net P&L reconcile to cTrader.
+  - Verified from preserved real cTrader demo-close evidence plus current broker-ledger continuity: the original canonical roadmap baseline (`e41ccc`) records real closes whose journal P&L matched closing-deal truth (NAS100 -2.71, US30 -0.73, XAUUSD -9.24; total -12.68 CHF) and records broker closing-deal execution price/time persisted from cTrader.
+  - Current final-close reconciliation uses cTrader `exit_price`, `closed_at`, and `net_profit` with `realized_pnl_source=ctrader_deal`; the immutable broker-deal ledger preserves gross profit, swap, commission, conversion fee, and net profit, while missing broker-deal truth does not fabricate broker P&L. PR #63 adds exact-identity read-only statement comparison with broker-deal precedence. Post-merge CI #224 passed the current suite on `7f79cbe`, local roadmap/scope/whitespace validation passed on `17af65a`, and PR CI #225 passed backend + frontend on that staged-evidence head. The separate real cTrader partial-close field observation remains pending under Phase 1.4.
+- [x] Broker account currency/equity drive demo monetary risk controls.
+  - Verified from Phase 1.3 real-field evidence plus current implementation continuity: the cTrader demo account was verified as CHF with a real broker balance/equity snapshot, while `resolve_monetary_basis()` keeps configurable `paper_config` equity exclusive to pure-paper mode and requires verified broker currency plus positive equity in demo mode, failing closed otherwise.
+  - Daily-loss budget, risk-per-trade amount, and demo auto-sizing all use the broker monetary basis; the current workflow verifies CHF 20,000 at 0.5% risk produces CHF 100 risk and the expected account-currency-valued quantity, including cross-currency conversion. PR #18 CI #19 passed the original hardening, post-merge CI #227 passed on `2160709`, local roadmap/scope/whitespace validation passed on `813bcea`, and PR CI #228 passed backend + frontend on that staged-evidence head.
+- [x] Restart/recovery with open positions is verified.
+  - PR #53 and the current resilience suite verify durable SQLite reopen, canonical tracker/intent recovery, broker-confirmed handoff recovery exactly once, protection resumption on the persisted broker position ID, idempotent broker ledger state, and persistent duplicate-order blocking across restart; final PR #53 CI #149 and post-merge CI #230 passed backend + frontend.
+  - Real cTrader Demo field verification completed 2026-10-06: the backend was restarted while US30 broker `57782376` and XAUUSD broker `57783302` were both open, canonical, and fully protected. After startup recovery, Demo account `44089601` was authorized/verified/execution-ready, the engine was scanning, and both same broker IDs remained `id_match` + `protected` with broker SL/TP truth preserved. PR #97 staging head `b2048b4` passed local docs-only validation and CI #391 before this acceptance checkbox was closed.
+- [x] Safety controls are acceptance-tested.
+  - Verified from Phase 3.2 / PR #25 plus current failure-mode regression coverage: kill switch, minimum confidence, cooldown, maximum daily trades, maximum open positions, maximum positions per symbol, daily loss limit, required protective stops, session filter, and per-symbol automatic-trading permission are directly acceptance-tested; PR #25 CI #44/#45 passed focused safety tests plus full backend/frontend validation.
+  - Current demo-account safety tests reject live-account authorization/routing and require verified demo readiness, while Phase 7 resilience acceptance covers ambiguous order acknowledgements, rejected protection amendments, rejected/ambiguous broker closes, stale/malformed data, disconnects, SQLite persistence faults, and duplicate-submission suppression. Post-merge CI #233 passed on `fad6185`, local roadmap/scope/whitespace validation passed on `4f22aa7`, and PR CI #234 passed backend + frontend on that staged-evidence head. Separately pending real-field observations remain tracked under their own acceptance/phase items and are not silently closed by this acceptance result.
+- [x] Trade Journal explains decisions clearly.
+  - Verified across Phase 2.1/2.4 and Phase 8: human-readable rejection summaries, linked intent type/status, deduplicated risk/quantity/sizing reasons, broker execution/protection/close details, raw audit drill-down, deterministic reporting/export, and exact-identity statement comparison give a reviewer the decision and execution context without reconstructing raw logs.
+  - PR #81 closes the remaining explainability gap by promoting broker-deal vs partial-broker-deal vs paper-estimate provenance into an explicit `Realized result` drill-down block. Local validation on `7457d87` passed the new Journal acceptance test (3/3), existing frontend restart acceptance (3/3), production build, scope/whitespace checks, and a clean working tree; PR CI #237 passed the full backend suite plus both frontend acceptance tests and production build. Post-merge baseline CI #236 had already passed on `4c85653`.
+- [x] Build & Test is methodologically validated.
+  - Verified from Phase 4.3–4.6 methodology and current regression evidence: PR #30 established one shared draft/saved accounting path with trade-derived win rate and correct flip/flat/final-trade handling; PR #31 added next-bar-open/no-lookahead execution, explicit costs/position sizing, UTC/gap handling, linear CFD returns, and one mark-to-market equity path; PR #32 enforces chronological 70/30 development/OOS separation, independent regime evidence, expanding-window walk-forward validation, development-only parameter selection with one untouched-holdout evaluation, and minimum bar/trade gates; PR #33 enforces sequential lifecycle promotion, source-hash/version isolation, operator/reason audit, and generated-strategy execution gating.
+  - Original Phase 4 CI remained green through PR #30 CI #60/#61, PR #31 CI #65/#66/#67, PR #32 CI #71/#72, and PR #33 CI #76/#77. Current local validation on `044805f` passed the focused Phase 4 methodology suite, canonical backend suite + frontend production build, roadmap-only scope, whitespace, and clean-tree checks; PR CI #240 passed backend plus frontend restart/Journal acceptance and production build. Post-merge baseline CI #239 had already passed on `9409eb6`. Phase 5.1 real connected-feed evidence and Phase 5.3 threshold comparison remain pending separately; the global 60% threshold remains unchanged.
+- [x] Generated strategy code remains isolated from autonomous execution until explicit lifecycle approval.
+  - Verified from Phase 4.2 / PR #29 and Phase 4.6 / PR #33 plus current implementation continuity: generated Strategy Studio source remains a research/backtest artifact inside the isolated sandbox; forbidden imports/file/network/system access are rejected; timeout/bar/memory/output limits apply; `load_generated_strategies()` only validates saved research files and returns `0`; the legacy private `_register_generated_module()` has no repository callers; generated names do not enter either runtime registry.
+  - Lifecycle governance remains sequential `draft → backtested → validated → paper → eligible`, source edits create a fresh `draft` version/hash without inheriting old evidence, paper evidence is exact-source-version bound, and the central `risk_engine` calls `paper_execution_gate()` before execution so governed strategies are rejected before `paper` and only the current source version can execute at `paper` / `eligible`. Original PR #29 CI #57/#58 and PR #33 CI #76/#77 passed; post-merge CI #242 passed on `dcf3a9f`; local focused sandbox/lifecycle tests + canonical validation + scope/whitespace/clean-tree checks passed on `354744b`; PR CI #243 passed backend + frontend on that staged-evidence head.
+- [x] Failure scenarios do not create duplicate/unprotected/untracked exposure.
+  - Verified from Phase 1 safety invariants plus Phase 7 resilience and current regression coverage: ambiguous post-submit opens are non-retryable and block competing submissions until canonical broker truth resolves; protection rejection either verifies/repairs protection, closes broker-first, or retains canonical local tracking with an actionable incident; rejected/ambiguous closes never fabricate local closure and block duplicate close submissions; SQLite interruptions preserve durable submission reservations/tracking handoffs and suppress resubmission; restart recovery preserves canonical identity, one tracker/intent, broker-deal idempotence, protection resumption, and duplicate-order blocking; protected-position disconnect/restart paths preserve tracking and suppress unsafe mutation/adoption while broker truth is unavailable.
+  - Original resilience evidence remains green through PR #41/#42, PR #48, PR #49, PR #50, PR #52, and PR #53. Local current validation on `2912ae2` passed the focused failure-containment suite, canonical backend suite + frontend production build, roadmap-only scope, whitespace, and clean-tree checks; PR CI #246 passed the full backend suite plus frontend restart/Journal acceptance and production build. Post-merge baseline CI #245 had already passed on `0adb4a8`. Separately pending real-field observations remain tracked under their own acceptance/phase items and are not silently closed here.
+- [x] Documentation matches current implementation.
+  - Verified after the final current-implementation documentation audit: README and architecture text describe local paper execution plus explicitly enabled cTrader demo routing while preserving the live-account block; generated Strategy Studio source remains outside the trusted runtime registry; the active `/build-test/results` route, CI frontend gates, runtime SQLite resolver/legacy migration semantics, current screenshots/assets, and historical-plan warnings are documented consistently.
+  - Original documentation-consistency validation on `2ea33d7` passed the six-file documentation-only scope checks, current-route/CI/demo-live/generated-strategy wording checks, canonical backend suite + frontend production build, whitespace/clean-tree checks, and the corrected read-only SQLite documentation lookup confirming `TRADEAGENT_DB_PATH`, `%LOCALAPPDATA%\TradeAgent\data\tradeagent.db`, and the legacy migration-input wording; PR CI #249 passed backend + frontend acceptance/build.
+  - Re-confirmed at the deployment-ready baseline on 2026-10-04 through merged `main` `00d2666` / PR #88: subsequent Phase 5.1 connected-feed evidence, Phase 5.3 sufficiency re-check, and Phase 7 Ollama outage/recovery verification are reflected in the roadmap; remaining broker-position/sample-dependent checks are explicitly classified as post-deployment validation rather than blockers; at that baseline cTrader was still demo-only and live-account routing remained blocked, while the global 60% threshold remained unchanged. Push-to-main CI #260 passed backend tests plus frontend restart/Journal acceptance and production build.
+  - Re-confirmed after Phase 10.5 / PR #94: current README, architecture, environment example, operations guidance, generated-strategy security wording, and architecture diagram now match the superseding account-neutral cTrader architecture. Demo remains recommended for development/testing, while a selected authenticated Live account can submit real-money orders only through the same guarded execution/risk/protection/reconciliation path. Local documentation consistency, full backend regression, frontend build, and PR CI #323 all passed on `257e90b`.
+
+---
+
+## 13. Work log
+
+Add one row after every completed task.
+
+| Date | Item | Change / test | Result | Commit / PR | Follow-up |
+|---|---|---|---|---|---|
+| 2026-09-23 | Broker realized P&L + local time | cTrader closing-deal reconciliation and browser-local timestamp rendering | ✅ Verified against cTrader statement | PR #7 / `ec5fc19` | Observe fresh closes |
+| 2026-09-23 | Engine restart | Restarted after merge and verified loop | ✅ `running=True`, `loop_active=True` | `main` | None |
+| 2026-09-24 | Full backend suite baseline | `pytest backend/tests -q` | ⛔ 3 demo workflow failures; old `- V2` path appears in failures | — | Phase 0.1 |
+| 2026-09-24 | Frontend build baseline | `npm --prefix frontend run build` | 🧪 In progress when recorded | — | Record final output |
+| 2026-09-27 | Broker partial-close ledger | Immutable cTrader deal ledger + partial-close reconciliation | 🧪 Implementation/tests/CI verified; real field partial-close pending | PR #14 / `5296a30` | Field verify next normal demo position |
+| 2026-09-27 | cTrader asset metadata cache | Cache account currency asset map and compact huge asset-list logging | ✅ Local regression + runtime log + CI | PR #15 / `3ad4517` | None |
+| 2026-09-27 | Intent rejection UX | Exact rejection/failure rationale shown in Intents panel | ✅ Frontend build + CI | PR #16 / `d1d6eef` | Trade Journal summary remains Phase 2.1 |
+| 2026-09-27 | Position identity UX | Local and cTrader IDs + account-currency P&L exposed in Positions panel | ✅ Frontend build + CI | PR #17 / `1cb5e8f` | Finish broker entry/protection/sync fields in 2.3 |
+| 2026-09-27 | Monetary execution readiness | Demo execution readiness requires verified account currency and positive equity | ✅ Full tests + real CHF demo runtime + CI | PR #18 / `8938c2b` | None |
+| 2026-09-27 | Trade Journal rejection reasons | Replace generic rejection summary with actionable operator-facing reason | ✅ Focused/full tests + runtime rejected-order field check + CI | PR #19 | Phase 2.2 |
+| 2026-09-27 | Lot display precision | Align operator-facing lot values with cTrader-style precision (0.01 rather than 0.0100; preserve finer broker steps) | ✅ Focused tests + full backend suite + API regression + CI | PR #20 | None |
+| 2026-09-27 | Signal strength semantics | Relabel heuristic confidence as signal strength, explain the threshold, and update rejection wording without changing schema/execution behavior | ✅ Frontend production build + full backend suite + CI | PR #21 | Phase 2.3 |
+| 2026-09-27 | Position broker truth | Read-only cTrader snapshot exposes broker entry, SL/TP, protection, sync time, and identity status without mutating the local ledger | ✅ Focused tests + full backend suite + frontend build + CI; real open-demo field observation pending | PR #22 | Phase 2.4 |
+| 2026-09-27 | Trade Journal filtering / drill-down | Add execution/rejection/protection, symbol, strategy, date, and broker-vs-paper filters plus expandable intent/risk/broker details | ✅ Local frontend build + full backend suite + CI | PR #23 | Phase 3.1 |
+| 2026-09-27 | System engine lifecycle controls | Add explicit runtime-loop Restart and acceptance-test Start, Stop, Restart, one-shot Scan, Recover, and Reconcile | ✅ Focused/full backend tests + frontend build + CI; real open-demo backend restart pending | PR #24 | Phase 3.2 |
+| 2026-09-27 | System safety controls | Expose per-symbol position cap on System page and acceptance-test all Phase 3.2 safety gates | ✅ 11 focused tests + full backend suite + frontend build + CI | PR #25 | Phase 3.3 |
+| 2026-09-27 | Persistence acceptance | Move runtime SQLite DB to OS-local state, preserve legacy data via one-time migration, and verify config/watchlist persistence plus Git hygiene | ✅ 6 focused tests + full backend suite + resolved-path/tracked-state checks + CI | PR #26 | Phase 3.4 |
+| 2026-09-27 | Status truthfulness | Separate current status/current incidents from readiness and history; derive engine scanning from runtime loop activity and clear stale recovery errors | ✅ 6 focused tests + full backend suite + frontend build + CI | PR #27 | Phase 4.1 |
+| 2026-09-27 | Strategy Studio LLM workflow | Acceptance-test chat/drafting/provider selection/fallback/save and add safe saved-source reload into the editor | ✅ 6 focused tests + full backend suite + frontend build + CI | PR #28 | Phase 4.2 |
+| 2026-09-27 | Generated strategy sandbox | Harden isolated strategy execution with explicit timeout/bar/memory limits and invalid-output checks; acceptance-test restricted capabilities | ✅ 18 focused Windows tests + full backend suite + Linux CI + Windows memory-limit verification | PR #29 | Phase 4.3 |
+| 2026-09-28 | Draft backtest correctness | Share draft/saved accounting, calculate trade-level win rate, and verify flips/exits/final-open handling | ✅ 3 focused tests + full backend suite + CI | PR #30 | Phase 4.4 |
+| 2026-09-28 | Backtest realism | Remove same-bar lookahead; unify mark-to-market accounting; model fees/slippage/spread, UTC gaps, linear short P&L, Sharpe/drawdown/hold duration, and explicit position sizing | ✅ 15 focused tests + full backend suite + frontend build + CI #65/#66 | PR #31 | Phase 4.5 |
+| 2026-09-28 | Validation methodology | Formalize 70/30 chronological development/holdout validation, independent regime evidence, walk-forward folds, leakage-safe parameter optimization, and sample gates | ✅ 25 focused Windows tests + full backend suite + frontend build + CI #71 | PR #32 | Phase 4.6 |
+| 2026-09-29 | Strategy lifecycle | Bind governed paper evidence to exact source versions, require promotion audit metadata, preserve sequential promotion, and block generated strategies from bypassing lifecycle governance | ✅ 49 focused Windows tests + full backend suite + frontend build + CI #76 | PR #33 | Phase 5.1 |
+| 2026-09-29 | Runtime deterministic strategy validation | Add read-only Phase 5.1 audit service/matrix for trusted runtime strategies with OOS, regime, costs, frequency, drawdown, expectancy, and development-only parameter sensitivity | 🟨 10 focused tests + full backend + frontend build + CI #79 passed; connected cTrader historical-feed matrix attempted but unavailable because feed was disconnected | PR #34 / `f4e6038` | Keep real connected-feed evidence pending; proceed to Phase 5.2 development |
+| 2026-09-29 | Signal-strength calibration | Add exact intent→closed-trade calibration report with bucketed win rate, account-currency expectancy, average R, R-drawdown contribution, sample composition, and safe filtering | ✅ 7 focused tests + full backend suite + CI #82 backend/frontend | PR #35 / `c3ee736` | Phase 5.3 only after sufficient sample evidence |
+| 2026-09-29 | Threshold sample sufficiency | Add fail-closed per-cell screening before any threshold study; verify against real persisted runtime data | 🟨 7 focused tests + full backend suite + CI #85; real sample: 0/3 cells sufficient (17, 15, and 25 baseline trades) | PR #36 / `b3691d1` | Keep 60% unchanged; revisit after more evidence and proceed to Phase 6.1 |
+| 2026-09-30 | Calendar / event acceptance | Accept existing ingestion, upcoming-event display, and deterministic symbol mapping; add truthful calendar expiry and persisted event-source freshness states | ✅ 11 focused tests + full backend suite + frontend build + CI #88; runtime sources not configured and next event null fail closed correctly | PR #37 / `b80aca6` | Proceed to Phase 6.2 event calibration acceptance |
+| 2026-09-30 | Event calibration acceptance | Accept fixed outcome windows, persisted samples, research gates, and reproducible reruns; expose stable calibration methodology | ✅ 7 focused tests + full backend suite + frontend build + CI #91; runtime currently has 0 calibration outcomes/groups | PR #38 / `84611a5` | Proceed to Phase 6.3 confluence shadow-mode acceptance |
+| 2026-09-30 | Confluence shadow-mode acceptance | Lock the execution boundary, no-trade non-promotion, bounded event influence, replay, forward observation, and manual-review-only promotion | ✅ 13 focused tests + full backend suite + CI #94; restarted runtime produced 4 policy-stamped auto-loop observations with execution unchanged | PR #39 / `97daad4` | Proceed to Phase 7 first resilience scenario: cTrader disconnect while flat |
+| 2026-09-30 | Resilience: cTrader disconnect while flat | Fail closed before broker submission on disconnect/authorization loss; preserve same-bar retry only before submission and prevent duplicate replay after recovery | ✅ 5 scenario tests + 69 focused tests + full backend suite + CI #99; real flat demo transport disconnect/recovery probe passed all safety invariants | PR #40 / `66e9261` | Proceed to Phase 7 next scenario: cTrader disconnect with an open protected position |
+| 2026-09-30 | Resilience: cTrader disconnect with protected position | Preserve broker source-of-truth semantics during disconnect, suppress local/broker mutation, expose deferred protection verification, and recover by canonical broker position ID | 🟨 3 scenario tests + 47 focused tests + full backend suite + CI #103 passed; real field observation pending because candidate probe found 0 broker positions / 0 local open trackers | PR #41 / `ea4f899` | Leave field check pending; proceed to Phase 7 backend-restart-with-open-position development |
+| 2026-09-30 | Resilience: backend restart with open demo broker position | Harden canonical startup recovery identity, preserve broker source of truth, prove idempotent tracker reconstruction, and fail closed before broker readiness | 🟨 6 scenario tests + 53 focused tests + full backend suite + CI #106 passed; real restart field observation pending because no qualifying broker/local open position exists | PR #42 / `4b6286a` | Leave field check pending; proceed to Phase 7 frontend-restart scenario |
+| 2026-09-30 | Resilience: frontend restart | Keep restart bootstrap read-only, retain partial/last-known-good UI state through transient read failures, and automatically reconstruct backend truth after reload | ✅ 3 restart tests + frontend build + CI #109; real frontend-only restart preserved config/engine/mode/demo/position invariants and UI reloaded normally; observed intent 2128 was normal backend rejected skip activity | PR #43 / `669139b` | Proceed to Phase 7 Ollama/model-unavailable scenario |
+| 2026-10-01 | Resilience: Ollama/model unavailable | Keep deterministic trading independent from model availability, fail Studio model calls fast and explicitly during outage, bound fallback attempts, and recheck recovery promptly | 🟨 7 scenario tests + 64 focused tests + full backend suite + CI #113 passed; real forced-outage observation pending because Windows immediately respawned Ollama before `ollama_ready=false` could be observed | PR #44 / `637fc00` | Leave field check pending; proceed to Phase 7 symbol-metadata-delayed scenario |
+| 2026-10-01 | Resilience: symbol metadata delayed | Invalidate stale cTrader contract state across sessions, keep fallback/light symbols non-executable, fail closed before intent/order submission, and restore readiness only from complete current-session broker contracts | ✅ 6 scenario tests + focused broker/demo/engine/status regression + full backend suite + CI #116 passed | PR #45 / `6e8e87c` | Proceed to Phase 7 market-bars-stale scenario |
+| 2026-10-01 | Resilience: stale market bars | Fail closed before same-bar maintenance/strategy/intent/broker mutation, preserve retryable bar state, expose active stale-feed status, and process the first fresh recovery bar exactly once | ✅ 6 scenario tests + focused market/engine/risk/status regression + full backend suite + CI #119 passed | PR #46 / `fdb24cc` | Proceed to Phase 7 malformed-market-data scenario |
+| 2026-10-01 | Resilience: malformed market data | Centralize OHLC integrity checks, reject malformed broker/cache data before trading logic, preserve retryable bar state, deduplicate actionable malformed-feed incidents, and recover on the first valid bar exactly once | ✅ 12 scenario cases + focused market/engine/risk/status/adapter regression + full backend suite + CI #123 passed | PR #47 / `b21a9f9` | Proceed to Phase 7 order-acknowledgement-timeout scenario |
+| 2026-10-02 | Resilience: order acknowledgement timeout | Distinguish ambiguous post-submit timeouts from known failures, reconcile against a pre-submit broker-position baseline, forbid symbol-only adoption/resubmission, and track broker-confirmed recovery without a second order | ✅ 6 scenario tests + focused execution/broker/reconciliation/status regression + full backend suite + CI #126 passed | PR #48 / `77c6261` | Proceed to Phase 7 protection-amend-rejected scenario |
+| 2026-10-02 | Resilience: protection amend rejected | Keep local SL/TP truthful, apply one canonical fail-safe close on rejected/unverified broker protection, retain tracking if close also fails, suppress duplicate same-bar amend loops, and recover from later broker-truth verification | ✅ 7 scenario tests + focused protection/execution/reconciliation regression + full backend suite + corrected CI #130 passed; initial CI #129 exposed one legacy test-double compatibility issue only | PR #49 / `23c6de4` | Proceed to Phase 7 broker-close-rejected scenario |
+| 2026-10-02 | Resilience: broker close rejected | Separate explicit rejection from ambiguous post-submit outcomes, require verified canonical broker truth before local closure, block duplicate close submissions, retain tracking on failure, and reconcile later broker absence deterministically | ✅ 7 scenario tests + 4 compatibility tests + 62 focused regression tests + full backend suite + CI #134 passed on `fde9b62`; CI #133 compatibility regression corrected | PR #50 / `fde9b62` | Proceed to Phase 7 partial-close scenario |
+| 2026-10-02 | Resilience: partial close | Make broker-volume reconciliation cumulative and identity-safe; preserve residual exposure, recover persisted-deal/local-quantity crash gaps, keep deal ingestion idempotent, and fail closed while later broker history is incomplete | 🟨 5 scenario tests + focused regression + full backend suite + CI #137 passed on `37b60dd`; real cTrader demo partial-close field observation pending | PR #51 / `37b60dd` | Leave field check pending; proceed to Phase 7 SQLite busy/locked scenario |
+| 2026-10-02 | Resilience: SQLite busy/locked | Make SQLite lock handling transactional and keep demo-order recovery deterministic across pre-submit and post-submit persistence interruptions | ✅ 5 scenario tests + focused regression + full backend suite + CI #141 passed on `ac50103` | PR #52 / `ac50103` | Proceed to Phase 7 DB restart/recovery scenario |
+| 2026-10-02 | Resilience: DB restart/recovery | Verify durable SQLite reopen behavior, canonical tracker/intent recovery, idempotent broker ledger, protection resumption, and persistent duplicate-order blocking across restart | ✅ 5 scenario tests + focused regression + full backend suite + CI #148 passed on cleaned head `f02c926` | PR #53 / `f02c926` | Proceed to Phase 7 Google Drive unavailable scenario |
+| 2026-10-02 | Resilience: Google Drive unavailable | Verify the repo/runtime remains independent of Drive, local API/SQLite continue to work, and demo/live safety controls are unchanged when Drive is unavailable | ✅ 5 scenario tests + focused regression + full backend suite + CI #151 passed on `154f02b` | PR #54 / `154f02b` | Proceed to Phase 7 clock/time-zone/DST edge cases |
+| 2026-10-02 | Resilience: clock/time-zone/DST | Normalize risk/market/daily-accounting time boundaries to UTC; reject future-clock market data; verify Zurich DST, event timing, reconciliation timestamps, and same-instant replay idempotence | ✅ 7 scenario tests + focused regression + full backend suite + CI #154 passed on `99067bd` | PR #55 / `99067bd` | Phase 7 automated resilience scenarios complete; proceed to Phase 8 daily observability summary while pending real cTrader field observations remain open |
+| 2026-10-03 | Observability: deterministic daily summary | Add read-only UTC-day reporting for trades, broker-preferred realized P&L, realized drawdown, win/loss/breakeven, win rate, and rejected signals by persisted reason | ✅ 7 acceptance tests + focused reporting/ledger/API regression + full backend suite + CI #157 passed on `00f1eb0` | PR #56 / `00f1eb0` | Proceed to Phase 8 broker-vs-local reconciliation health |
+| 2026-10-03 | Observability: broker-vs-local reconciliation health | Add read-only canonical identity health for TradeAgent-managed demo positions, distinguishing healthy/degraded/unavailable/unresolved/missing-local/missing-broker while ignoring unrelated manual broker positions | ✅ 8 acceptance tests + focused reconciliation/position-truth/status regression + full backend suite + CI #160 passed on `37a4f99` | PR #57 / `37a4f99` | Proceed to Phase 8 protection-health metric |
+| 2026-10-03 | Observability: protection-health metric | Add read-only broker-truth SL/TP health and full-protection coverage for canonical TradeAgent-managed demo positions; keep unavailable/unresolved identity explicit and exclude it from assessable coverage | ✅ 9 acceptance tests + focused protection/broker-truth regression + full backend suite + CI #163 passed on `d1e7acc` | PR #58 / `d1e7acc` | Proceed to Phase 8 engine cycle latency |
+| 2026-10-03 | Observability: engine cycle latency | Measure `run_once()` with a monotonic clock, persist minimal restart-safe duration/completion evidence, and expose a read-only last-cycle latency report with explicit no-cycle-yet state | ✅ 9 acceptance tests + focused engine/runtime/status/persistence regression + full backend suite + CI #166 passed on `b39a515` | PR #59 / `b39a515` | Proceed to Phase 8 broker/API latency |
+| 2026-10-03 | Observability: broker/API latency | Measure existing broker-service and FastAPI request boundaries without extra broker probes, classify failed/unavailable calls separately, and expose process-local read-only latency evidence | ✅ 10 acceptance tests + focused broker/API/status/execution regression + full backend suite + CI #169 passed on `4ba520b` | PR #60 / `4ba520b` | Proceed to Phase 8 error-rate / incident grouping |
+| 2026-10-03 | Observability: error-rate / incident grouping | Group persisted incidents, failed terminal intent outcomes, and event-source failures by stable identity; expose an explicit persisted-outcome denominator and bounded UTC reporting window without inventing synthetic events | ✅ 8 acceptance tests + focused incident/intent/event/status/API regression + full backend suite + CI #172 passed on `32d397c` | PR #61 / `32d397c` | Proceed to Phase 8 strategy performance by symbol/timeframe |
+| 2026-10-03 | Observability: strategy performance | Aggregate persisted closed trades by symbol/timeframe/strategy/currency with broker-deal precedence, one-position/one-trade semantics, explicit UTC windows, and partial-close-safe accounting | ✅ 8 acceptance tests + focused strategy/reporting/broker-ledger regression + full backend suite + CI #175 passed on `146cbfb` | PR #62 / `146cbfb` | Proceed to Phase 8 export journal / statement comparison |
+| 2026-10-03 | Observability: journal export / statement comparison | Add deterministic read-only JSON/CSV journal export and exact-identity external statement comparison with broker-deal precedence, partial-close aggregation, explicit mismatch/unmatched reasons, and no persistence/broker mutation | ✅ 9 acceptance tests + focused journal/ledger/reporting regression + full backend suite + CI #178 passed on `6e41d84` | PR #63 / `6e41d84` | Proceed to Phase 9 README verification metadata |
+| 2026-10-03 | Repository/docs: README verification metadata | Refresh stale README verification date and backend-test count from the canonical suite without mixing other cleanup work | ✅ README shows October 3, 2026 + 428 tests; local full backend regression passed with clean tree; CI #181 passed backend + frontend on `c7621aa` | PR #64 / `c7621aa` | Proceed to Phase 9 screenshot update/review |
+| 2026-10-03 | Repository/docs: current UI screenshots | Refresh the README Product Gallery with current Trade, Build & Test, and System captures while retaining older screenshots only as labeled prototype history | ✅ Local asset/reference checks + frontend production build passed with clean tree; CI #184 passed backend + frontend on `32489e6` | PR #65 / `32489e6` | Proceed to Phase 9 legacy architecture file review |
+| 2026-10-03 | Repository/docs: legacy architecture plans | Preserve historical planning provenance while preventing stale routes/API assumptions from being mistaken for current architecture | ✅ Historical warnings + current-route/API reference checks + whitespace check passed locally; CI #187 passed backend + frontend on `0ab49c4` | PR #66 / `0ab49c4` | Proceed to Phase 9 runtime DB path documentation |
+| 2026-10-03 | Repository/docs: runtime SQLite path | Document the actual runtime DB resolver precedence and distinguish the repository-local legacy migration source from active OS-local state | ✅ Local code/doc/path resolution + whitespace checks passed; actual Windows path resolved to `%LOCALAPPDATA%\TradeAgent\data\tradeagent.db`; CI #190 passed backend + frontend on `27f5982` | PR #67 / `27f5982` | Proceed to Phase 9 canonical validation command |
+| 2026-10-03 | Repository/docs: canonical validation command | Add one cross-platform validation entry point for the accepted backend suite and frontend production build, then point current docs to it | ✅ Local canonical validator passed 428 backend tests + frontend production build with clean tree; CI #193 passed backend + frontend on `a5bf536` | PR #68 / `a5bf536` | Proceed to Phase 9 CI audit/acceptance |
+| 2026-10-03 | Repository/docs: CI audit / acceptance | Audit the existing GitHub Actions workflow against the accepted backend-suite/frontend-build contract and document the verified behavior without unnecessary YAML changes | ✅ Local trigger/job/scope/whitespace checks passed; PR CI #196 passed backend + frontend on `e7b6113`; push-to-main CI #195 passed on `1e43f01` | PR #69 / `e7b6113` | Proceed to Phase 9 optional lint/type-check gate |
+| 2026-10-03 | Repository/docs: optional lint/type-check gate | Evaluate existing Ruff/ESLint checks without widening scope; keep TypeScript checking through the production build and document why lint remains optional | ✅ Trial found Ruff 304 violations + ESLint 32 problems; candidate CI failed as expected in #199 and was reverted; cleaned docs-only head `e05ebdb` passed local scope/whitespace checks and CI #200 backend + frontend | PR #70 / `e05ebdb` | Proceed to Phase 9 dependency/deprecation cleanup |
+| 2026-10-03 | Repository/docs: dependency/deprecation cleanup | Move TestClient validation to supported Starlette/httpx2 dev dependencies, preserve cTrader's protobuf pin with a precise third-party warning filter, and stop tracking generated egg-info metadata | ✅ Local warning-free TestClient + canonical backend/frontend validation + clean editable-install Git state; CI #203 and final-shape CI #207 passed | PR #71 / `a08891f` | Proceed to acceptance-definition closure: full backend suite |
+| 2026-10-03 | Acceptance definition: full backend suite | Close the first acceptance checkbox using the accepted canonical validation path plus merged-main and PR CI evidence | ✅ Local canonical backend suite passed; CI #209 passed backend on merged `main` `9343eea`; PR CI #210 passed backend on `b03601d` | PR #72 / `b03601d` | Proceed to acceptance-definition frontend production build |
+| 2026-10-03 | Acceptance definition: frontend production build | Close the second acceptance checkbox using the accepted canonical validation path plus merged-main and PR CI evidence | ✅ Local canonical frontend production build passed; CI #212 passed restart acceptance + build on merged `main` `6faf1d5`; PR CI #213 passed the same frontend job on `c353daa` | PR #73 / `c353daa` | Proceed to acceptance-definition repeated demo trade quantities |
+| 2026-10-03 | Acceptance definition: repeated demo trade quantities | Close the third acceptance checkbox from preserved real cTrader demo observations plus current lot-to-protocol-volume implementation continuity | ✅ Original verified baseline records XAUUSD/US30/NAS100 real demo orders at configured 0.10 lot; current backend regression remained green in CI #215/#216; local scope/whitespace checks passed on `300c154` | PR #74 / `300c154` | Proceed to acceptance-definition protection/fail-closed evidence |
+| 2026-10-03 | Acceptance definition: protection / fail-closed audit | Evaluate whether current automated hardening plus preserved cTrader field evidence is sufficient to close the protection acceptance checkbox without creating a new trade | 🟨 Automated protection/fail-safe coverage is green and CI #218/#219 passed, but preserved post-hardening real-field evidence is insufficient; checkbox intentionally remains pending | PR #75 / `558322e` | Proceed to acceptance-definition broker position identity; revisit protection on the next normal TradeAgent-managed demo position |
+| 2026-10-03 | Acceptance definition: broker position identity | Close the fifth acceptance checkbox from the Phase 1.2 canonical-ID hardening, current matching tests, and restart/recovery identity guarantees | ✅ Persisted broker ID is authoritative; legacy symbol+direction fallback is unique-only; ambiguity/mismatch fails safely; original PR #11 CI #4, current CI #221/#222, and local scope/whitespace checks on `41ff991` passed | PR #76 / `41ff991` | Proceed to acceptance-definition closed-trade cTrader reconciliation |
+| 2026-10-03 | Acceptance definition: closed-trade cTrader reconciliation | Close the sixth acceptance checkbox from preserved real cTrader close evidence plus current broker-ledger and exact-identity statement-comparison behavior | ✅ Real NAS100/US30/XAUUSD closes reconciled to cTrader total -12.68 CHF with broker close price/time; current broker-deal truth remained green in CI #224/#225; local scope/whitespace checks passed on `17af65a` | PR #77 / `17af65a` | Proceed to acceptance-definition broker monetary-basis controls; keep real partial-close field observation pending |
+| 2026-10-03 | Acceptance definition: broker monetary basis | Close the seventh acceptance checkbox from the verified real CHF cTrader account snapshot plus current fail-closed monetary-basis, daily-loss, risk-sizing, and cross-currency behavior | ✅ Demo mode uses verified broker currency/equity while paper mode keeps virtual equity separate; PR #18 CI #19, current CI #227/#228, and local scope/whitespace checks on `813bcea` passed | PR #78 / `813bcea` | Proceed to acceptance-definition restart/recovery with open positions |
+| 2026-10-03 | Acceptance definition: restart/recovery with open positions audit | Evaluate whether durable restart/recovery coverage is sufficient to close the open-position restart acceptance checkbox without manufacturing a broker position | 🟨 PR #53 durable restart/recovery and CI #230/#231 are green, but the required real cTrader restart with an actually open TradeAgent-managed demo position has not occurred; checkbox intentionally remains pending | PR #79 / `26aa162` | Proceed to acceptance-definition safety controls; revisit restart/recovery on the next normal open demo position |
+| 2026-10-03 | Acceptance definition: safety controls | Close the ninth acceptance checkbox from Phase 3.2 direct safety-control acceptance tests plus current demo/live routing and Phase 7 failure-mode safeguards | ✅ PR #25 directly acceptance-tested operator safety gates; live routing remains blocked; ambiguous/rejected broker paths fail safely; post-merge CI #233, PR CI #234, and local scope/whitespace checks on `4f22aa7` passed | PR #80 / `4f22aa7` | Proceed to acceptance-definition Trade Journal decision explainability |
+| 2026-10-03 | Acceptance definition: Trade Journal decision explainability | Close the tenth acceptance checkbox after auditing reviewer-facing decision/risk/broker/result context and promoting realized-P&L provenance into the normal Journal drill-down | ✅ Local Journal explainability 3/3 + restart acceptance 3/3 + frontend production build passed on `7457d87`; PR CI #237 passed full backend + both frontend acceptance tests + build; no execution/broker/storage behavior changed | PR #81 / `7457d87` | Proceed to acceptance-definition Build & Test methodological validation |
+| 2026-10-04 | Acceptance definition: Build & Test methodology | Close the eleventh acceptance checkbox from Phase 4.3–4.6 accounting, realism, leakage-safe validation, and lifecycle-governance evidence | ✅ Focused current Phase 4 methodology suite + canonical validation passed locally on `044805f`; PR CI #240 passed backend + frontend acceptance/build; Phase 5 real-feed/threshold evidence remains separate and 60% stays unchanged | PR #82 / `044805f` | Proceed to acceptance-definition generated-strategy isolation |
+| 2026-10-04 | Acceptance definition: generated-strategy isolation | Close the twelfth acceptance checkbox from sandbox isolation, trusted-registry exclusion, exact-source lifecycle versioning, and central execution gating | ✅ Local focused sandbox/lifecycle suite + canonical validation passed on `354744b`; corrected safety-boundary text check, scope/whitespace, and clean tree passed; PR CI #243 passed backend + frontend | PR #83 / `354744b` | Proceed to acceptance-definition failure-scenario exposure containment |
+| 2026-10-04 | Acceptance definition: failure-scenario exposure containment | Close the thirteenth acceptance checkbox from ambiguous-open, protection, close, persistence, disconnect, and restart containment invariants | ✅ Focused current containment suite + canonical validation passed locally on `2912ae2`; PR CI #246 passed backend + frontend acceptance/build; separate real-field observations remain pending without weakening automated containment | PR #84 / `2912ae2` | Proceed to acceptance-definition documentation/current-implementation consistency |
+| 2026-10-04 | Acceptance definition: documentation consistency | Close the fourteenth acceptance checkbox after auditing current product/runtime/CI/SQLite/generated-strategy documentation against the implementation | ✅ Six-file documentation scope and current wording checks + canonical validation + whitespace/clean-tree checks passed locally on `2ea33d7`; corrected SQLite lookup confirmed active path and legacy-migration wording; PR CI #249 passed backend + frontend restart/Journal acceptance + production build | PR #85 / `2ea33d7` | Acceptance-definition sweep complete; preserve remaining real-field/research checks as pending until qualifying evidence is safely available |
+| 2026-10-04 | Phase 5.1 connected historical-feed evidence | Add a read-only verifier through the running backend and execute the trusted-strategy × enabled-target matrix against the positively confirmed cTrader demo session | ✅ 14 focused tests + full backend suite passed locally on `7fb61ca`; real NAS100/US30/XAUUSD M5 matrix completed 9/9 with 1,379 bars per target; PR CI #252 passed backend + frontend; all 9 full-period net returns were negative, so no strategy/threshold change is authorized | PR #86 / `7fb61ca` | Proceed to Phase 5.3 read-only sample-sufficiency re-check; keep global 60% unchanged |
+| 2026-10-04 | Phase 5.3 threshold sample-sufficiency re-check | Re-run the existing read-only per-cell screening against current persisted automatic-trade evidence without selecting or mutating a threshold | 🟨 7 focused tests + full backend suite passed locally on `601f776`; runtime threshold stayed 0.60; 0/3 cells qualified (27 NAS100 breakout, 26 US30 breakout, 41 XAUUSD SMA baseline trades); PR CI #255 passed | PR #87 / `601f776` | Keep Phase 5.3 pending until more closed automatic trades accumulate; proceed to the next safely actionable field check |
+| 2026-10-04 | Phase 7 Ollama/model unavailable field verification | Force a real Windows Ollama outage by stopping both the server and app supervisor; verify truthful degraded state, deterministic-trading independence, zero exposure side effects, and full recovery | ✅ Real outage/recovery passed; 16 focused tests passed; timing-sensitive monitor test passed 3/3 on retry; full backend suite passed locally on `e14068c`; PR CI #258 passed backend + frontend | PR #88 / `e14068c` | Deployment-ready baseline reached; remaining broker-position/sample-dependent checks move to post-deployment evidence and must not block normal demo use |
+| 2026-10-04 | Final deployment documentation consistency | Re-confirm the documentation-consistency acceptance evidence against the merged deployment-ready baseline after PRs #86–#88 | ✅ Local docs-only validation passed on `15b5706`: exactly one changed file (`docs/TRADEAGENT_ROADMAP.md`), `git diff --check` clean, all final acceptance wording present, and working tree clean; PR CI #261 passed backend tests + frontend restart/Journal acceptance + production build | PR #89 / `15b5706` | Baseline documentation closure verified; merge and return local `main` to a clean synchronized state |
+| 2026-10-04 | Phase 10.1 cTrader account discovery foundation | Retain and expose every authorized cTrader account with broker-reported Demo/Live type and selected-account identity, without yet changing account switching or order routing | ✅ Local focused suite 20/20 + full backend regression + frontend build passed on `419ab23`; final local head `46fdf75` clean under `git status --short` and `git diff --check`; PR CI #264/#265 passed | PR #90 / `46fdf75` | Proceed to Phase 10.2 dashboard account selector and persisted active account |
+| 2026-10-04 | Phase 10.2 cTrader dashboard account selector | Persist the operator-selected authorized cTrader account and expose a cTrader-style broker/Demo-Live/login selector while keeping active transport truth separate | ✅ Local focused suite 28/28 + full backend regression + frontend build passed on `c3b79ff`; local tree/diff clean; PR CI #274 passed | PR #91 / `c3b79ff` | Proceed to Phase 10.3 account-aware transport switching |
+| 2026-10-04 | Phase 10.3 cTrader account-aware transport switching | Make the persisted account selection drive safe same-host re-authentication or Demo↔Live client replacement without restarting the Twisted reactor | ✅ Local focused suite 59/59 + full backend regression + frontend build passed on `451c5d3`; local tree/diff clean; PR CI #287 passed | PR #92 / `451c5d3` | Proceed to Phase 10.4 account-neutral execution path |
+| 2026-10-04 | Phase 10.4 cTrader account-neutral execution | Generalize the guarded cTrader execution path from Demo-specific semantics to the explicitly selected authenticated Demo or Live account without weakening risk/protection/reconciliation safeguards | ✅ Initial local regression exposed stale demo-only fixtures and a real monetary-snapshot Demo guard; repaired final head `a6941c0` passed focused regression, full backend suite, frontend build, clean tree/diff checks, and PR CI #320 | PR #93 / `a6941c0` | Proceed to Phase 10.5 documentation and operator/risk disclaimer cleanup |
+| 2026-10-04 | Phase 10.5 documentation and operator disclaimer | Align README, architecture, environment bootstrap guidance, operations, generated-strategy security, and architecture diagram with the account-neutral Demo/Live execution model and explicit Live-risk warning | ✅ Local documentation consistency checks + full backend regression + frontend production build passed on `257e90b`; working tree/diff clean; PR CI #323 passed | PR #94 / `257e90b` | Phase 10 implementation complete; require final docs-only CI, merge, sync local main, then gather remaining broker-position/sample evidence naturally |
+| 2026-10-06 | Phase 10.6 Trade-dashboard cTrader selector + Live arming + transport isolation | Expose authorized Demo/Live account selection on Trade, preserve selected-vs-active truth, add runtime-only Live arming, serialize cross-host auth/directory refresh, redact auth logs, and isolate OpenApiPy TCP queues per connection | ✅ Focused cTrader suite + full backend regression passed locally on `91cdf9e`; real Demo `44089601` → Live `48922568` → Demo smoke passed with Live disarmed and 7-account Demo-directory refresh clean; PR CI #388 passed backend + frontend | PR #96 / `91cdf9e` | Merge after final docs-only CI, sync local main, then resume only the remaining evidence-dependent roadmap checks without manufacturing trades or changing the 60% threshold |
+| 2026-10-06 | Real backend restart with open broker positions | Restart the backend through the normal launcher while two canonical, fully protected Demo positions are open, then verify the same broker IDs and protection truth after recovery | ✅ US30 `57782376` + XAUUSD `57783302` recovered as `id_match` + `protected`; Demo `44089601` authorized/verified/execution-ready; local docs-only staging validation passed on `b2048b4`; PR CI #391 passed backend + frontend | PR #97 | Final docs-only validation/CI, merge, sync local main, then close the already-captured Phase 2.3 real broker-truth observation as the next smallest evidence item |
+| 2026-10-06 | Phase 2.3 real broker-truth field observation | Verify the Position-panel broker-truth fields against a naturally opened TradeAgent-managed cTrader Demo position without mutating the trade | ✅ XAUUSD local `107` / broker `57779123`: quantity `0.1`, broker entry `4131.83`, SL `4135.97`, TP `4123.1`, CHF basis, `protected`, `id_match`, timestamped broker snapshot; 1/1 protection-health coverage; local staging validation passed on `174d26e`; PR CI #394 passed backend + frontend | PR #98 | Final docs-only validation/CI, merge, sync local main, then resume only the remaining naturally evidence-dependent partial-close / protected-disconnect checks |
+| 2026-10-06 | Phase 1.4 real cTrader Demo partial-close field verification | Partially close one normal TradeAgent-managed broker position and verify residual quantity, authoritative broker-deal P&L, canonical identity, and continued broker protection | ✅ XAUUSD local `109` / broker `57783302`: `0.10 → 0.05` lots, `36.29 CHF` realized P&L from `ctrader_deal_partial`, one new broker deal, canonical `id_match`, residual 100% protected; local docs-only staging validation passed on `9b127bf`; PR CI #397 passed backend + frontend | PR #99 | Final docs-only validation/CI, merge, sync local main, then reuse this preserved evidence for the separate Phase 7 partial-close field-observation item |
+| 2026-10-06 | Phase 7 real cTrader Demo partial-close field observation | Close the remaining Phase 7 field-evidence checkbox by reusing the already-preserved normal partial-close observation without manufacturing a second trade | ✅ XAUUSD local `109` / broker `57783302`: `0.10 → 0.05` lots, `36.29 CHF` from `ctrader_deal_partial`, `partial_close_synced`, exact authoritative `0.05` closed/required lots, canonical `id_match`, residual 100% protected; local staging validation passed on `341ab60`; PR CI #400 passed backend + frontend | PR #100 | Final docs-only validation/CI, merge, sync local main, then perform the still-pending Phase 7 protected-position disconnect/recovery field observation only when a safe qualifying TradeAgent-managed Demo position exists |
+| 2026-10-06 | Phase 2.5 cTrader-style lot-size entry | Replace misleading four-decimal Trade setup lot entry with two-decimal cTrader-style input formatting while preserving backend broker-contract validation | ✅ Focused frontend lot-size test 3/3 + production build (702 modules) + clean diff/worktree + browser smoke showing correct two-decimal UI; PR CI #404 passed on implementation head `02997a0` | PR #101 / `02997a0` | Final docs-only validation/CI, merge, sync local main, then resume the pending Phase 7 protected-position disconnect field observation only when a natural qualifying Demo position exists |
+| 2026-10-06 | Phase 5.3 threshold sample-sufficiency re-check | Re-run the existing read-only sufficiency screen after additional naturally closed automatic trades while Phase 7 field evidence remained blocked by zero open managed positions | 🟨 0/3 cells sufficient; NAS100 31, US30 31, XAUUSD 48 baseline trades; all cells have 100% R coverage and sufficient win/loss diversity, but minimum sample, 95% margin-of-error, and bucket-coverage gates still fail; threshold stayed 0.60 and no threshold was selected | Evidence-only PR | Keep 60% unchanged; resume Phase 7 disconnect/recovery only when a natural protected Demo position exists |
+| 2026-10-06 | Phase 10.7 Windows Credential Manager hardening | Move cTrader client ID/secret/access token out of plaintext project `.env` into Windows Credential Manager with verified migration, rollback, status, and emergency restore tooling | ✅ 8 credential tests + 56 focused cTrader safety tests + full backend suite; real two-stage migration/restart passed; plaintext secret assignments absent; Demo `44089601` verified/execution-ready and 7-account directory intact using Credential Manager only; CI #409 passed on `9e1b716` | PR #103 / `9e1b716` | Final docs-head validation/CI, merge, sync main, then return to pending Phase 7 protected-position disconnect/recovery only when a natural qualifying Demo position exists |
+| 2026-10-06 | Phase 2.6 chart position / SL / TP overlays | Render actual open-position entry/protection levels on the Trade chart from existing position truth, with strict broker-vs-paper source semantics | ✅ Focused overlay truth tests 4/4, frontend production build 703 modules, clean diff/worktree, CI #413 passed on `b5a673d`; runtime had zero open positions so real browser field observation is deferred until the next natural position | PR #104 / `b5a673d` | Merge after final docs-head validation/CI; preserve browser field observation as post-merge evidence, then implement Phase 2.7 signal visualization/trade-from-signal workflow |
+| 2026-10-06 | Phase 2.7 chart signal visualization and guarded trade-from-signal | Show recent actionable analysis markers, focus exact saved-signal Entry/SL/TP snapshots, and require Review -> Confirm before routing a selected signal through the existing manual-order API | ✅ 6/6 focused signal tests, 4/4 chart-position regression, 704-module production build, clean diff/worktree, browser smoke with existing XAUUSD M5 SELL 85% signal, and CI #420 on `ab0bd70`; no broker order submitted during UI validation | PR #105 / `ab0bd70` | Final docs-head validation/CI, merge, sync main, then resume broker-dependent Phase 7/Phase 2.6 field evidence only when a natural protected Demo position exists |
+| 2026-10-07 | Phase 7 untracked broker exposure fail-closed entry gate | Block fresh cTrader entries whenever broker exposure is not fully represented by canonical local broker-position IDs, while preserving existing managed-position maintenance/recovery paths | ✅ Real stale-runtime baseline captured 2 broker positions vs 1 canonical tracker; repaired gate passed 5/5 focused tests, 16/16 ACK/persistence regression, 42/42 Phase 7/execution/reconciliation regression, full backend suite, 704-module frontend build, clean diff/worktree, and exact-head CI #426 on `b6033b9` | PR #106 / `b6033b9` | Final docs-head validation/CI, merge, sync main; keep engine off until broker/local exposure is clean; resume real protected-position disconnect/recovery only on the next natural qualifying position |
+| 2026-10-07 | README chart-native signal gallery | Add `Trade_Main_2.png` to Product Gallery → Trade and document chart-native actionable signal markers, exact saved Entry/SL/TP review, and guarded operator Confirm/Cancel submission distinct from separately enabled automated execution | ✅ Local docs validation confirmed exact image reference, tracked 267090-byte PNG, README wording, clean whitespace/worktree; CI #429 passed on `520aea6` | PR #107 / `520aea6` | Final docs-head validation/CI, merge, sync main; roadmap execution sequence remains unchanged |
+| 2026-10-07 | Phase 2.8 canonical completed-trade Journal | Replace audit-event-default Journal with a canonical closed-position ledger, all-history/date/source filters, execution origin, and per-currency filtered realized totals | ✅ 10/10 backend Journal tests + 6/6 frontend Journal tests + full backend regression + 705-module frontend build + clean tree/diff + CI #433; browser/API check exposed 3 canonical rows / +2.48 CHF versus 4 cTrader closes / -17.91 CHF | PR #108 / `4009e4c` | Phase 2.9: diagnose the missing XAUUSD 0.10 lot / -20.39 CHF broker close by exact identity before any repair |
+| 2026-10-07 | Phase 2.9 exact broker-history orphan recovery | Recover TradeAgent-originated closed cTrader positions missing from the active canonical ledger by exact opening marker + immutable broker position/deal identity; keep unknown legacy metadata explicit and make future client-order IDs globally unique across runtime DB generations | ✅ 4/4 focused recovery tests + 36/36 ACK/restart/reconciliation regression + full backend suite + 705-module frontend build + clean diff/worktree + CI #437; real reconcile recovered target broker position `57868693` / deal `63499285` exactly once, second run recovered 0, and Journal matched cTrader at 4 trades / -17.91 CHF; 23 exact-identity historical broker orphans were restored in the first bounded sweep | PR #109 / `82f14d0` | Final docs-head CI, merge, sync main; next natural protected TradeAgent-managed position can satisfy pending Phase 2.6 overlay and Phase 7 disconnect/recovery field observations |
+| 2026-10-08 | Phase 2.10 Journal account-realized summary + history-range UX | Default Completed trades to Broker account; color realized headline by P&L polarity; exclude paper simulation from account headline; replace exact close-date filter with inclusive From/To and explicit All history default/control | ✅ 7/7 Journal tests + 706-module frontend build + clean diff/worktree + CI #457 on `88baae6`; final browser smoke passed Broker account default, polarity styling, From/To open-ended + same-day + bounded semantics, All history reset, and filter preservation; mixed-currency legacy history still fails closed by design | PR #111 / `88baae6` | After merge/sync, operator requested compact Build & Test / Strategy Studio UX cleanup before returning to Phase 2.11 account-identity backfill |
+| 2026-10-07 | Phase 3.5 compact System operations console | Replace the long System document layout with a compact health/safety/diagnostics console, remove duplicate account and engine controls, summarize safety by default, and consolidate operational history into tabs | ✅ 3/3 focused System tests + 706-module frontend build + full canonical validation + clean diff/worktree + browser smoke of compact layout/readiness/actions/activity/Safety modal; exact-head CI #442 passed on `81cd46a` | PR #110 / `81cd46a` | Final docs-head CI, merge, sync main; resume production-style Demo operation and gather remaining broker-position/sample evidence naturally |
+| 2026-10-09 | Phase 4.7 compact Strategy Studio workflow | Compress Build & Test into a day-to-day research workspace; move AI/assumption/advanced controls behind compact disclosure; harden field-discovered Studio routing, Ollama thinking/timeout, and deterministic draft/refinement fallback behavior | ✅ 27/27 focused backend + 3/3 focused frontend tests, 707-module build, full canonical validation, clean diff/worktree, real XAUUSD M5 draft/refinement/backtest browser flow, and implementation-head CI #485 on `3375256f` | PR #112 / `3375256f` | Final docs-head CI, merge, sync main, then resume Phase 2.11 account-identity scoping |
+| 2026-10-11 | Phase 4.8 explicit flat-target runtime semantics | Distinguish Strategy Studio target-flat from runtime no-trade hold; make flat a close-only action for tracked paper/cTrader positions while preserving verified broker-close safety and entry-only gate bypass | ✅ 40/40 focused safety+engine tests, full canonical validation, 707-module frontend build, clean diff/worktree, and exact-head CI #492 on `f852481` | PR #113 / `f852481` | Final docs-head CI, merge, sync main; then Phase 4.9 sandboxed exact-source runtime adapter |
+| 2026-10-16 | Phase 10.8 Alpaca Paper read-only broker foundation | Add secure Alpaca Paper credentials plus read-only account/position/order broker truth without changing cTrader routing or allowing Alpaca execution | ✅ 17/17 focused Alpaca+credential tests, full canonical validation, 707-module frontend build, clean diff/worktree, CI #495 on `e562a91`, and real read-only Paper smoke returning ACTIVE account + 4 positions + 19 orders with no broker mutation | PR #114 / `e562a91` | Final docs-head CI, merge, sync main; then Phase 10.9 Alpaca Paper execution/reconciliation |
+| 2026-10-17 | Phase 10.9 Alpaca Paper execution and reconciliation | Add durable/idempotent Paper mutation with exact client-order identity, restart-safe reconciliation, explicit full-position close semantics, and immutable broker evidence while keeping Alpaca out of autonomous routing | ✅ 35/35 focused Alpaca+credential tests, 45/45 cTrader/execution safety regression, full canonical validation, 707-module frontend build, clean diff/worktree, CI #505 on `5c12630`, and real SOL/USD Paper field cycle: minimum-size rejection captured safely, $10 entry recovered after restart by exact client-order ID with no automatic resubmission, then full close reconciled to flat with zero open positions | PR #115 / `5c12630` | Final docs-head CI, merge, sync main; then Phase 10.10 explicit broker venue selection |
+| 2026-10-17 | Phase 10.10 explicit broker venue selection | Persist operator-selected cTrader/Alpaca routing identity per watchlist row, require explicit Alpaca asset class, expose compact Trade setup controls, and block wrong-broker fallback while autonomous Alpaca routing remains gated | ✅ 47/47 focused venue/model/persistence/risk/API/engine tests, 35/35 Alpaca 10.9 regression, 57/57 cTrader execution/recovery regression, full canonical validation, 707-module frontend build, clean diff/worktree, and CI #508 on `8aca54a` | PR #116 / `8aca54a` | Final docs-head CI, merge, sync main; then Phase 4.9 sandboxed Strategy Studio runtime adapter |
+| 2026-10-17 | Phase 10.11 Alpaca runtime market-data shadow | Add provider-specific Alpaca stock/ETF + crypto bars to trusted runtime strategy analysis while preserving explicit venue identity, separate cache boundaries, and zero autonomous broker mutation | ✅ 45/45 focused Phase 10.11 tests, 35/35 Alpaca 10.9 regression, 66/66 venue/cTrader safety regression, real read-only SPY + BTC/USD local adapter smoke (20 M5 bars each), full canonical validation, 707-module frontend build, clean diff/worktree, and CI #511 on `d279e41` | PR #117 / `d279e41` | Final docs-head CI, merge, sync main; then Phase 10.12 Alpaca Paper trusted-runtime execution routing |
+| 2026-10-18 | Phase 10.12 Alpaca Paper trusted-runtime execution routing | Add explicit per-row Alpaca qty/notional Paper routing through trusted strategies, shared risk gates, durable reconciliation, and same-direction hold/opposing-signal flatten without cTrader or Alpaca Live fallback | ✅ Implementation-head local focused 67/67 plus cTrader/venue 66/66, full canonical validation and 707-module frontend build, CI #514 on `acd29f0`; real Paper USD 10 SOL/USD M15 trusted entry intent 4741 and M5 trusted flatten intent 4742 both executed; final broker 0 positions/0 open orders; isolated broker-backed cloned-DB restart replay recovered both intents without any new submit/close (not a naturally pending order) | PR #118 / `acd29f0` | Final roadmap-only head local/CI checks, merge PR, sync main; reassess Alpaca Paper hardening before returning to Phase 4.9/4.10 |
+| 2026-10-18 | Phase 10.13 Alpaca Paper protection readiness / operator disclosure | Assess Paper market-order protection gap by asset class, warn in Trade setup only when an Alpaca row is configured, clarify documentation and require supervised Paper experiments | ✅ 2/2 focused UI source regression + complete backend/frontend canonical validation (707 modules) + clean worktree/diff on `b285087`; PR #119 CI #518 green; operator browser snapshots confirmed no warning for cTrader-only rows and legible Alpaca protection warning with Paper auto-trade unchecked | PR #119 / `b285087` | Verify final docs-only head/CI, merge and sync local main, then scope broker-side Paper protection implementation separately before unattended execution |
+| 2026-10-18 | Phase 10.14 Alpaca Paper protected-entry fail-closed foundation | Block new unprotected autonomous Alpaca Paper entries after shared risk checks; preserve trusted exits and operator Paper APIs; introduce a non-submitting, strictly validated US-equity bracket request builder, plus explicit UI/README warning | ✅ Local focused 27/27 and broker/cTrader safety 49/49; frontend disclosure 2/2; canonical backend and 707-module frontend build passed; clean git/diff; GitHub Actions #521 passed on `e78bc84` | PR #120 / `e78bc84` | Final docs-only head local/CI review; merge and sync main; then implement separate broker-backed equity bracket parent/legs, recovery and safe flatten lifecycle; crypto auto entries remain blocked |
+| 2026-10-18 | Phase 10.15 Alpaca Paper read-only bracket parent/leg broker truth | Preserve exact Alpaca broker parent/leg identifiers, order classes, exit price and optional grouping/replacement metadata; add explicit nested lookups and strict fail-closed proof requiring independently verified open equity position | ✅ 52/52 focused bracket/protected-entry tests + 57/57 Alpaca/cTrader safety regressions; full canonical backend and frontend (707 modules), clean git/diff; PR #121 implementation-head CI #524 green on `94b9fcc`; mocked provider payloads only | PR #121 / `94b9fcc` | Final docs-head local/CI validation, merge and main sync; next separately governed durable bracket submission, leg lifecycle, restart and safe flatten; crypto auto entry stays blocked |
+| 2026-10-18 | Phase 10.16 Alpaca Paper durable read-only bracket observations | Add append-only intent-scoped historical snapshots for independently checked Alpaca Paper US-equity bracket parent, stop and target legs; fail closed on unavailable broker truth, never treat old proof as current, and preserve auto-entry lockout | ✅ Local focused 66/66, Alpaca/cTrader safety 57/57, full canonical backend+707-module frontend build twice, clean git/diff; PR #122 exact implementation-head CI #527 green on `9f0c52e`; mocked broker reads, no order mutation | PR #122 / `9f0c52e` | Validate final docs-only PR head local/CI, merge, synchronize main, then separately implement durable protected bracket submission/reconciliation plus safe exit/cancel/restart lifecycle |
+| 2026-10-18 | Phase 10.17 Alpaca Paper bracket reservation and one-shot claim | Store validated native US-equity bracket request and globally unique client identity atomically before any mutation; reject same-symbol reservations, mark one-shot claim durably, exclude bracket intents from simple-order reconciliation | ✅ 84/84 focused and 57/57 Alpaca/cTrader safety tests; full backend plus frontend 707-module build; clean git/diff; exact implementation-head CI #530 successful on `a1e6f34`; mock-only, no broker mutations | PR #123 / `a1e6f34` | Final docs-head validation, merge and clean main sync, then separately govern supervised native bracket POST, ambiguous recovery, live leg verification and safe cancel/flatten |
+| 2026-10-21 | Phase 10.18 supervised single-use Alpaca Paper equity bracket POST | Add private operator-confirmed Paper-only native bracket POST guarded by durable single-use dispatch, ambiguous-submission no-retry recovery, request-preserving SQLite numeric validation and read-only historic broker proof; no automatic entry integration | ✅ Corrected implementation `08c9c73`: local focused 109/109 + Alpaca/cTrader 57/57, canonical full backend tests and 707-module frontend build, clean git/diff; exact-head GitHub CI #534 passed. Earlier mismatch on `9ceb0ab` caused ten failures / CI #533 failed and was corrected. Mock broker tests, zero live/Paper orders | PR #124 / `08c9c73` | Final docs-only head validation and CI; merge, clean sync main; next separately reconcile actual active parent/SL/TP broker protection and safe close/cancel/restart/partial fills before any automatic Paper entry |
+| 2026-10-21 | Phase 10.19 Alpaca Paper read-only bracket lifecycle reconciliation and leg ID continuity | Add on-demand exact nested parent/stop/target + separate position truth, classify unknown/partial/missing exits as unresolved and prevent silently accepting changed broker protective-leg identities after restart | ✅ Local focused 135/135 twice and Alpaca/cTrader safety 57/57; full canonical backend and frontend 707-module build, clean git/diff; exact implementation-head CI #537 successful on `a947cd2`; mocked reads, zero broker mutation | PR #125 / `a947cd2` | Validate docs-only final PR head local/CI, merge and clean main sync, then separately govern exit/cancel/OCO, partial-fill and safe flatten/orphan handling prior to automatic Paper entries |
+| 2026-10-22 | Phase 10.20 supervised Alpaca Paper bracket cancel/exit Codex handoff (WIP) | Preserve local Codex implementation with one-shot durable cancellation/close claims, pure partial-fill/OCO accounting, inventory/capacity guards and operator runbook; fix CI test isolation | 🧪 Local 188/188 focused, 57/57 broker safety, full backend + 707-module frontend build and clean diff; corrected implementation CI #541 green at `a68f044`; initial #540 failed two missing broker inventory mocks. Mock-only with **no broker mutations** | Draft PR #126 / `a68f044` | Safety review and **explicit merge approval** outstanding; Paper field observations separately unauthorized; cancellation-to-close can expose a position; do not mark phase verified or enable automation |
+| 2026-10-23 | Phase 10.20 supervised-only bracket lifecycle merge approval (no broker authorization) | Operator approved proceeding with internal supervised-only code after exact-head local/CI validation; cancellation-to-close exposure, non-reduce-only close, field evidence and unattended readiness explicitly deferred | ✅ Mock local focused 188/188; full backend + frontend 707 modules; clean worktree/diff at `be880c9`; CI #541 and #543 successful. No live/Paper order transmissions during validation | Draft PR #126 / `be880c9` | Docs-only head local + exact CI, merge and synchronize main; later monitoring/escalation, broker field validation and recovery remain separately gated |
+| 2026-10-23 | Phase 10.21 opt-in Paper protection observation and local incident monitoring (mock-verified) | Operator-started read-only monitor and exact Paper bracket inspection; durable incident dedupe, restart-gap warning, scope cap and monitor severity serialization fix (`critical` → valid incident level `error`, preserving `monitor_severity`) | ✅ Local focused monitor/bracket suite, broker safety **57/57**, full backend and frontend 707-module build, clean worktree/diff; CI **#550** green on implementation `a4dff23`. No Paper broker reads/orders | Draft PR #128, branch `phase-10/alpaca-paper-protection-monitor` | Final docs-only head local/CI checks and merge outstanding; field evidence, unattended watchdog/push escalation, account-wide orphan discovery and recovery remain separate; no Alpaca auto-trading |
+| 2026-10-24 | Phase 10.22 offline Paper monitor watchdog (mock-verified, merge pending) | Explicit SQLite-only watchdog with stale/missing/invalid/unsafe heartbeat states, persisted deduplicated operator incidents, review-on-recovery and nonzero CLI exit; no Alpaca client/network/broker mutation | ✅ Windows focused mock tests, **57/57** broker safety, full backend and frontend **707-module** build, clean tree/diff; implementation-head CI **#553** backend/frontend green at `ee8ea09` | Draft PR #129 / `ee8ea09` | Final docs-only head local/CI check and merge; OS-independent alert delivery, unattended liveness, account-wide orphan audit and field evidence remain blocked |
+| 2026-10-24 | Alpaca integration fixed five-gate scope review — mock/code scope unchanged | Verified local `main` synced at `c41109b`; documentation maps research and supervised Paper to an available product path, sets autonomous US-equity Paper B1–B5 acceptance packages, leaves autonomous crypto and Live separately blocked | ✅ Windows local full backend + 707-module Vite build, clean docs-only diff/tree on `56fa702`; GitHub Actions **#556** green on same head. Final evidence-docs-head sync/CI pending; **no broker field queries, orders or activation** | Draft PR #130 / `56fa702` | Merge verified docs after final-head checks; explicitly choose A or B before more implementation, do not invent further phases |
+| 2026-10-25 | Option A read-only Alpaca SPY/QQQ D1 trusted-strategy baseline | Add manually invoked read-only six-case trusted-strategy research script and mocked tests, 70/30 development/OOS, bounded costs | ✅ Windows focused 16/16; full backend regression, frontend 707-module build; CI #559/#560/#561 all passed. PR #131 squash-merged `88a38d6` and operator-local main clean. Original mock-only validation had no real provider field data | PR #131 merged / `88a38d6` | Real historical study observed 2026-10-25; separate field-evidence report PR before methodological fixes |
+| 2026-10-25 | Option A Alpaca IEX historical SPY/QQQ first field evidence (docs review) | Review 84-KB operator JSON, 500 D1 bars each SPY/QQQ, six trusted strategies and development/OOS/regime/cost sensitivities; record SHA-256 and non-executable fill-model limits. Document deferred old-repo-first private ChatGPT plugin architecture in issue #133 | ✅ **Research evidence verified, not profitability:** Windows focused **16/16**, full backend and 707-module frontend passed on docs head `bae2362`; whitespace issue repaired at `767dc04`; Windows clean diff/worktree and CI #565 on `ddffd97`; **final study/report head `fdc7ade` Windows exact-head docs-only diff/tree and CI #566 (both jobs) passed**. No Paper/Live orders; no strategy promoted | Draft PR #132 / `fdc7ade` | Final status-docs head Windows/CI, merge PR #132 and sync local main; then separate daily `pct_change` fix; plugin issue #133 stays deferred |
+| 2026-10-25 | Option A deterministic observed-session Sharpe/avg daily returns | Correct `studio_backtests._daily_metrics` (shared with runtime auditor) to discard unobserved UTC market-calendar dates before explicit `pct_change(fill_method=None)`, with focused no-warning, weekend/intraday and sparse-series regression tests | ✅ Implementation code-head verified `a7e2bc6`: operator Windows focused **25/25** and full backend regression + 707-module frontend build passed; diff/worktree clean, GitHub exact-head CI **#569** backend/frontend green. Previous Alpaca study JSON unchanged; execution fills remain unvalidated. Final release head `be1e13c` passed Windows exact-head/docs-only diff, clean tree and GitHub CI **#571**; PR #134 merged as `6e2965c`, operator main clean and synchronized | Merged PR #134 / `6e2965c` | Next independent runtime OHLC stop/target and adverse-gap fill audit; no trades |
+| 2026-10-25 | Option A trusted runtime protective OHLC and gap-fill audit | Check standing SL/TP at each observed bar open (including no_trade), then high/low after next-open signals; stop-first ambiguous candles, gap stops at worse open, favorable gap target at limit | ✅ Windows focused **28/28**, full regression and Vite **707 modules** on `c6d7e1a`, CI #573; final Windows docs-only SHA `ae949bb` clean and CI #574 green. Historical research model only | Merged PR #135 / `ce3524e5b69f3e9a1de9df7ce75db4d5fe4617d6` | Operator local `main` matches `origin/main` clean. Next distinct OHLC data-integrity task |
+| 2026-10-26 | Option A malformed historical OHLC price-bar rejection | Reuse `assess_market_bar_snapshot(check_extreme_range=False)` in shared Studio/runtime research input validation on all historical bars | ✅ Windows focused **49/49**, full backend/frontend regression and GitHub CI #576 on `bcf8aeb5`; final docs-only SHA `8d42483` Windows/CI **#577** verified; no execution or profitability claim | Merged PR #136 / `9384ab1567ea105008f0848d067a8a2afc698015` | Operator local `main` equals `origin/main` at merge SHA, worktree clean; next isolated intraday timestamp validity item |
+| 2026-10-26 | Option A intraday research timestamp overlap guard | Reject overlapping M1/M5/M15/M30/H1 observed research candles without inventing missing data or rejecting H4/D1 session variations | ✅ Windows focused 58/58 warning-targeted tests and full 707-module frontend/backend regression at `2d6d24a`, exact CI #584; final Windows docs-only SHA `c7ab4c2` and CI #586 verified | Merged PR #137 / `a573cea3c81f143a99a66555e5beeef17dad60dc` | Operator local `main` matches `origin/main` with clean working tree; next distinct D1 Alpaca time-label research item |
+| 2026-10-26 | Option A Alpaca US-equity D1 session-start label integrity | Validate midnight America/New_York weekdays and DST-aware UTC 04:00/05:00 labels before read-only StrategyV2 audits | ✅ Operator Windows 61/61 focused, full backend/frontend 707-module build at `46dfb9d`; exact CI #588 green; final docs-only `7607dac` Windows checked and exact CI #590 backend/frontend green | Merged PR #138 / `cca795d75ddb4ac1c9cf2feb01330d8770e4ce1e` | Operator clean local `main == origin/main` at merge SHA; next isolated exchange-calendar item |
+| 2026-10-27 | Option A Alpaca D1 observed-session exchange-calendar cross-check | Read-only paper GET `/v2/calendar` with bounded observed NY dates; fail closed on off-calendar D1 bars; report early-close observations and unobserved sessions without synthetic filling | ✅ Operator Windows **73/73** focused and full backend/frontend 707-module build at `b49be6e`, GitHub CI #594 passed. Final docs-only `0c8218e` passed Windows SHA/diff/worktree and CI #595 | Merged PR #139 / `a2efd26e47608b1aa503e7a524e94f3ec750e2fc` | Operator local main matches `origin/main`, worktree clean; next independent missing-session gate |
+| 2026-10-28 | Option A Alpaca D1 missing scheduled session integrity | Fail closed when scheduled in-range SPY/QQQ D1 exchange sessions have no observed candle; bounded date diagnostics, no synthetic bars or research report on failure | ✅ Windows **76/76** focused tests, full backend/707-module frontend build and CI #597 at `20c876d`. Final docs-only `a305573` passed Windows exact SHA/diff/worktree and CI #598 | Merged PR #140 / `d0b53a905aa358517b516a74a99882324e0e2650` | Operator local `main == origin/main` at merge SHA with clean worktree; next separate sample-depth provenance item |
+| 2026-11-01 | Option A Alpaca D1 historical sample-depth provenance | Disclose requested vs provider-returned vs retained completed SPY/QQQ D1 candle counts, conservative current-day exclusions and sample shortfalls without extra API calls or unearned independent feed-coverage claims | ✅ Windows **77/77** focused, full backend/707-module frontend regression and CI #600 at `ff7bf1e`. Final docs-only `84b72b7` passed Windows exact SHA/diff/worktree, CI #601 backend/frontend passed | Merged PR #141 / `defb14e4f16f3f53d098672814229b13cd78334d` | Operator local `main == origin/main` at merge SHA, worktree clean; begin separate read-only field revalidation |
+| 2026-11-01 | Option A SPY/QQQ read-only D1 field revalidation after data-integrity fixes | Stage repeatable GET-only manual historical research run, capture exact SHA, dataset/calendar provenance and report hash; review observed metrics or a fail-closed result before any evidence claim | ✅ Windows 77/77 focused and full backend/frontend 707-module build at `3316568`; exact-head CI #603 passed. Real read-only SPY/QQQ field run **exit 0**, JSON SHA-256 `5D722D66…9C67E7` independently matched, 500/500 provider-returned and retained candles for each symbol, 0 missing scheduled exchange sessions; 6 model output rows reviewed, NO STRATEGY APPROVED | Merged PR #142 / `b7056ddb8db4c8d015a73453e10105eb38103fd0` | Final docs SHA `67d638e` passed Windows SHA/diff/worktree and CI #605; operator `main == origin/main`, worktree clean; next separate opt-in breakout stop-trace audit |
+| 2026-11-01 | Option A breakout OOS simulated protective-stop trace | Opt-in modeled OOS breakout stop/update provenance, unchanged aggregate scoring and no broker orders | ✅ Windows **80/80** focused, full backend/707-module frontend build, CI #609; final docs `47daa5e` Windows/CI #610 verified | Merged PR #143 / `03d48a0d0d11a34fc1ae14572588cbfb27deb974` | Operator local main clean; separate research field rerun deferred in favor of application acceptance |
+| 2026-11-02–05 | Product acceptance: unmatched cTrader broker-backed tracker | Active incident for persisted unmatched cTrader ID; unverified broker-backed P&L; prevent pure-paper reconciliation of broker-backed trackers when auto-trade disabled | ✅ Windows 79 extended focused tests; canonical full backend/707-module frontend build; authorized Demo 44089601 / 6472 symbols / `id_not_found`; browser Trade unverified P&L and System active warning; implementation CI #613 and final docs-only SHA `4c617ff` Windows focused/full and exact-head CI #614 both jobs green | ✅ Squash merged PR #144 / `d304f544b678222601df0b475d08410d5c6ebb25` | Operator local `main == origin/main`, clean 2026-11-05. Broker closed-deal history for tracker #177 is separately pending; no broker or ledger writes. |
+| 2026-11-05 | Strategy Studio EMA 20/50 fallback defect | Exact-parameter EMA crossover; held targets; fail-closed unsupported requests; truthful fallback reasons | ✅ Implementation acceptance: Windows 42/42 focused tests, full backend and 707-module frontend validation, clean SHA `2aa0c6f`; exact-head CI #621 Python/Node green. Operator supplied corrected EMA 20/50 source after restarting the old backend; no SMA 50/200 fallback. | PR #145 draft; docs-only final SHA gate and merge pending | Research only; no broker orders; save/backtest workflow after release. |
+
+---
+
+| 2026-11-06 | Strategy Studio latest result heading mislabels completed data and rewrites original run metadata | Completed-report requested/fetched/tested labels, stable successful-run metadata, and Git-ignored local research exports | ✅ Verified: Windows exact PR implementation `fc15fa6` and final release-check head `92604a3` each passed focused Studio UI 5/5 and full backend + 707-module frontend; clean tree/diff; exact-head GitHub CI #626 and #627 both green. Research file preserved. | PR #146 approved for squash merge after final documentation-only CI | No broker/orders/ledger changes; EMA failed research gates preserved; visual browser smoke to follow release. |
+
+## 14. Phase 10 — cTrader multi-account architecture
+
+### 10.1 Authorized account discovery foundation
+**Priority:** P0
+**Status:** ✅
+
+**Target behavior**
+- [x] Retain every cTrader account returned for the configured access token instead of discarding all but the fixed account ID.
+- [x] Normalize broker-reported account type as `demo` or `live`.
+- [x] Identify which account is currently selected.
+- [x] Expose the authorized account directory through `GET /api/broker/accounts`.
+- [x] Add the typed frontend API contract needed by the upcoming account selector.
+- [x] Add focused regression coverage for mixed Demo/Live account discovery.
+- [x] Local focused tests: 20 passed.
+- [x] Full backend regression suite passed.
+- [x] Frontend production build passed (701 modules).
+- [x] GitHub CI #264 and final functional-head CI #265 passed.
+
+**Verification**
+- Local functional validation on `419ab23`: focused account-directory + account-safety suite 20/20, full backend suite, and frontend production build all passed with a clean working tree.
+- `git diff --check` exposed one roadmap-only trailing-space issue; docs-only commit `46fdf75` corrected it, after which local `git status --short` and `git diff --check origin/main...HEAD` were both clean.
+- PR #90 CI #264 passed the implementation head and CI #265 passed the corrected final functional head.
+
+**Scope boundary**
+This item does not yet change the active account, reconnect transports, or route orders differently. It establishes broker-truth account discovery so account selection can be implemented without environment-variable assumptions.
+
+### 10.2 Dashboard account selector and persisted active account
+**Status:** ✅
+
+**Target behavior**
+- [x] Persist the explicitly selected cTrader account ID in the existing SQLite-backed engine configuration.
+- [x] Keep broker truth explicit by distinguishing the saved `selected` account from the currently authenticated `active` transport account.
+- [x] Validate account selection against the authorized account directory before saving it.
+- [x] Expose an explicit `POST /api/broker/accounts/select` operation without reconnecting or mutating broker execution state.
+- [x] Add a cTrader-style account selector to the System dashboard with broker title, automatic Demo/Live label, and the trader login/account number shown in cTrader.
+- [x] Show the active authenticated account separately and disclose when a saved selection is pending a transport switch.
+- [x] Persist the selected account through the existing config serializer without a database schema migration.
+- [x] Local focused backend tests: 28 passed.
+- [x] Local full backend regression suite passed.
+- [x] Local frontend production build passed (701 modules).
+- [x] GitHub CI #274 passed on the final functional head.
+
+**Verification**
+- Local final-head validation on `c3b79ff`: focused account-selection/persistence/account-safety suite 28/28, full backend suite, and frontend production build all passed.
+- `git status --short` and `git diff --check origin/main...HEAD` were clean before and after the test/build run.
+- The selector presents broker title + Demo/Live + trader login/account number while keeping internal cTrader account IDs for API routing and persistence.
+- PR #91 CI #274 passed the final functional head.
+
+**Scope boundary**
+This item stores operator intent and presents it truthfully in the dashboard. It does not reconnect the cTrader client, change the active host/account, or alter order routing; those remain Phase 10.3 and 10.4.
+
+### 10.3 Account-aware transport switching
+**Status:** ✅
+
+**Target behavior**
+- [x] Persist the selected account's broker-reported Demo/Live type alongside its internal cTrader account ID.
+- [x] Apply a persisted account ID/type before the cTrader transport thread starts so restarts can boot directly on the correct host.
+- [x] Preserve a one-time migration path for Phase 10.2 selections that stored an account ID before account type was persisted.
+- [x] Re-authenticate Demo→Demo or Live→Live account changes on the existing cTrader client without restarting Twisted's reactor.
+- [x] Replace only the cTrader `ClientService` for Demo↔Live host changes; keep the existing Twisted reactor running.
+- [x] Ignore stale connection/auth callbacks from the previous cTrader client after a host switch.
+- [x] Separate desired account state from authenticated active-account state; execution/readiness fail closed while a switch is incomplete.
+- [x] Clear symbol, asset, monetary, conversion, and adapter caches before changing account context.
+- [x] Expose switch-in-progress, target-account, active-host, and last-switch-error state through broker status/UI.
+- [x] Permit a Live account to authenticate for broker truth/market data while keeping the existing demo-only order-submission guard unchanged until Phase 10.4.
+- [x] Reject account switching while the engine is active without the kill switch or while TradeAgent tracks an open broker-backed position.
+- [x] Poll account-directory truth during the transition so the System page automatically converges from selected→active.
+- [x] Local focused account-switching/safety tests: 59 passed.
+- [x] Local full backend regression suite passed.
+- [x] Local frontend production build passed (701 modules).
+- [x] GitHub CI #287 passed on the final functional head.
+
+**Verification**
+- Local final-head validation on `451c5d3`: focused account-switching/directory/account-safety/broker-adapter/persistence/symbol-metadata suite 59/59, full backend suite, and frontend production build all passed.
+- `git status --short` and `git diff --check origin/main...HEAD` were clean before and after validation.
+- Same-host re-authentication, Demo↔Live client replacement, persisted startup targeting, stale-callback suppression, switch-state truthfulness, and safety-gate rejection are covered by focused regression tests.
+- PR #92 CI #287 passed the final functional head.
+
+**Scope boundary**
+Phase 10.3 changes account/transport activation only. Demo-specific execution APIs, `demo_autotrade`, `allow_live` rejection, and the final live-order guard remain unchanged until Phase 10.4.
+
+### 10.4 Account-neutral execution path
+**Status:** ✅
+
+**Target behavior**
+- [x] Replace the active execution configuration flag with account-neutral `ctrader_autotrade`.
+- [x] Migrate persisted legacy `demo_autotrade` state into `ctrader_autotrade` and discard the obsolete `allow_live` bypass flag.
+- [x] Replace runtime broker operations with generic `symbol_execution_readiness`, `place_market_order`, `sync_position_targets`, and `close_position` semantics.
+- [x] Treat the explicitly selected authenticated Demo or Live account as confirmed broker truth through `account_verified`.
+- [x] Require the same verified account currency/equity, symbol contract metadata, quantity/risk, protective-stop, position-limit, reconciliation, recovery, and audit controls for Demo and Live.
+- [x] Permit the config API and execution engine to use a selected Live account without a second `allow_live` permission switch.
+- [x] Preserve backward-compatible read/wrapper aliases where needed for persisted state and older focused tests without using demo-only names in the active runtime path.
+- [x] Update System/Trade settings to label Live execution explicitly and warn that Live auto-trade can place real-money orders.
+- [x] Add focused regression coverage for legacy config migration, verified Live readiness, generic Live market-order routing, Live status mode, and config acceptance.
+- [x] Local focused account-neutral execution/safety tests passed.
+- [x] Local full backend regression suite passed.
+- [x] Local frontend production build passed (701 modules).
+- [x] GitHub CI #320 passed on the repaired final functional head.
+
+**Verification**
+- Initial local regression on the first 10.4 head exposed stale demo-only test hooks plus one real runtime gap: low-level cTrader monetary snapshots still required demo confirmation.
+- Repaired final functional head `a6941c0` uses generic active-account confirmation for Demo or Live monetary truth, updates runtime/audit identifiers for new account-neutral activity while retaining legacy-history readability, and aligns resilience/regression fixtures with `ctrader_autotrade`.
+- Final local validation on `a6941c0`: focused Phase 10.4 regression suite passed, full backend suite passed, frontend production build passed, and both `git status --short` and `git diff --check origin/main...HEAD` were clean.
+- PR #93 CI #320 passed on the same final functional head.
+
+**Scope boundary**
+This item changes the execution contract from Demo-specific to account-neutral while preserving all existing safety gates. Historical persisted audit/event identifiers are not rewritten in place. Final operator-facing documentation, environment examples, screenshots, and risk/disclaimer cleanup remain Phase 10.5.
+
+### 10.5 Documentation and operator disclaimer
+**Status:** ✅
+
+**Target behavior**
+- [x] Update README product/runtime wording from Demo-only to the single account-neutral cTrader architecture.
+- [x] Document automatic authorized-account discovery from the cTrader access token and persisted System-dashboard account selection.
+- [x] Clarify that `CTRADER_HOST_TYPE` / `CTRADER_ACCOUNT_ID` are bootstrap/fallback settings, not a manual account directory.
+- [x] Update architecture and architecture-diagram wording for selected Demo/Live execution through the same guarded path.
+- [x] Update operations guidance with account-switching behavior, selected-versus-active truth, and fail-closed readiness.
+- [x] Update generated-strategy security wording so the trust boundary is independent of broker account type.
+- [x] Remove current operator-facing claims that Live execution is permanently blocked.
+- [x] Recommend Demo for development/testing and clearly warn that an authenticated selected Live account can place real-money orders when cTrader/per-symbol auto-trade and safety gates permit execution.
+- [x] Review current screenshot captions/UI wording; no separate Demo/Live product architecture is described.
+- [x] Local documentation consistency checks pass.
+- [x] Full backend regression suite passes.
+- [x] Frontend production build passes.
+- [x] GitHub CI passes on the final implementation head.
+
+**Verification**
+- Local validation on implementation head `257e90b` used the actual `phase-10/ctrader-account-neutral-docs` branch with a clean working tree and clean `git diff --check origin/main...HEAD`.
+- Documentation consistency checks found no stale current Live-blocked wording and confirmed the required access-token discovery, bootstrap/fallback, Demo recommendation, generated-strategy boundary, and real-money Live warning text.
+- The full backend regression suite passed locally on `257e90b`.
+- The frontend production build passed locally on `257e90b` with Vite transforming 701 modules.
+- PR #94 CI #323 passed backend and frontend validation on the same implementation head.
+
+**Scope boundary**
+This phase changes documentation and operator guidance only. It does not alter runtime execution policy, risk parameters, account selection state, broker credentials, or the global 0.60 signal-strength threshold.
+
+### 10.6 Trade-dashboard cTrader account selector
+**Status:** ✅
+
+**Trigger**
+A real operator review on 2026-10-05 confirmed that the verified cTrader account selector was only exposed on System, not on the main Trade dashboard. After the selector was added to Trade, the cTrader platform showed more accounts than the current Open API token returned. Field testing and Spotware's official multi-environment sample clarified the correct boundary: the token-granted account directory is obtained through the Demo client, each returned account carries its broker-reported `isLive` flag, and that flag determines whether Demo or Live must be used later for account authorization/trading. OAuth was then re-authorized with the intended accounts and the Demo-sourced directory returned all seven accounts, including FP Trading Live trader login `2123962`. A subsequent real switch attempt was correctly blocked because TradeAgent still tracked open broker-backed XAUUSD position `57748750`. After that position closed, a real Demo→Live smoke attempt reached the Live selection state but the cTrader authentication request hit the SDK's 5-second response timeout; TradeAgent failed closed with no active account and Live Trading remained disarmed, while the Live→Demo recovery succeeded. A second field attempt with an explicit 15-second auth timeout failed the same way, so further blind timeout increases are not accepted as a fix. Stage-labelled field diagnostics then proved that Live application authentication succeeds and the timeout occurs specifically on Live account authentication for account `48922568`. Spotware's official OpenApiPy sample handles `ProtoOAAccountAuthRes` from the incoming message stream, so TradeAgent accepts that broker event as authoritative while retaining the request Deferred as a timeout/error fallback. A subsequent field run still timed out at Live account auth and also showed the concurrent Demo-directory probe timing out at application auth; the only broker error surfaced in that window was `ALREADY_LOGGED_IN` ("Open API application is already authorized"), while no `CONNECTIONS_LIMIT_EXCEEDED` or account-not-authorized error appeared. To reduce cross-host auth concurrency and make any remaining error attributable, TradeAgent now serializes the sequence: complete Live account authorization first, then start the Demo-only directory refresh, with safe per-request correlation IDs in diagnostics. Field validation on that serialized path successfully authenticated and verified Live account `48922568` / trader login `2123962` while the engine stayed off and Live Trading stayed disarmed, then returned cleanly to Demo account `44089601` / trader login `4206993`. The remaining issue was a Demo-directory probe warning whose broker error carried a different client message ID from the outstanding probe request; TradeAgent had incorrectly attributed that connection-level error to the probe stage. The probe now ignores uncorrelated broker errors and only fails on an error correlated to its outstanding request. Final diagnostics then showed the probe's application-auth response appearing on the active Live callback; forwarding that response allowed the probe to advance, but the correlated token account-list request was then rejected with `UNSUPPORTED_MESSAGE Trading account is not authorized`. Inspection of the upstream OpenApiPy transport revealed the root cause: `TcpProtocol._send_queue`, `_send_task`, and `_lastSendMessageTime` are class-level attributes, so concurrent Demo and Live protocol instances can share outbound transport state. TradeAgent now uses a small protocol subclass that shadows those fields per instance, keeping the Live trading socket and short-lived Demo directory socket truly isolated instead of routing responses across clients. That field evidence also exposed that broker event logging must redact access/refresh tokens and client secrets.
+
+**Target behavior**
+- [x] Reuse the existing authorized cTrader account directory on the Trade dashboard.
+- [x] Show broker title, broker-reported Demo/Live type, and trader login/account number in the Trade toolbar.
+- [x] Show saved selection and currently authenticated active-account truth distinctly on the Trade toolbar.
+- [x] Mark the currently authenticated account as Active.
+- [x] Use the existing `POST /api/broker/accounts/select` path and existing transport-switching/safety guards rather than creating a second account-selection mechanism.
+- [x] Disable the selector while an account switch is in progress and surface account-directory/selection failures on the Trade page.
+- [x] Show an explicit LIVE MONEY warning when the selected account is Live.
+- [x] Treat the Demo endpoint as the authoritative source for the token-granted account directory, matching Spotware's multi-environment sample.
+- [x] Preserve each broker-reported `isLive` value and use it to route later account authorization/trading to the correct Demo or Live host.
+- [x] Reuse the active Demo trading connection for directory discovery when Demo is selected.
+- [x] When Live is selected, authenticate/trade on the Live connection while refreshing the directory through a short-lived Demo-only discovery connection.
+- [x] Do not query the Live endpoint for `ProtoOAGetAccountListByAccessTokenReq`.
+- [x] Preserve the authorization boundary: accounts visible in the cTrader platform but not granted to the current access token are not invented or exposed by TradeAgent.
+- [x] Add focused regression coverage for mixed Demo/Live rows returned from the Demo directory source and for Live transport + Demo directory separation.
+- [x] Require an explicitly selected cTrader account before cTrader auto-trade can be enabled.
+- [x] Keep bootstrap-active transport truth distinct from persisted operator selection; if no account is explicitly selected, the UI must show no selected account rather than silently treating the active fallback account as selected.
+- [x] Keep Live accounts visible/selectable for broker truth, but default new real-money entry submission to disarmed.
+- [x] Use an explicit 15-second response timeout for cTrader application/account authentication instead of the SDK's 5-second default; authentication failure still clears active-account truth and fails closed. Field validation proved that timeout length alone is not the Live-switch fix.
+- [x] Add stage-labeled application/account-auth failure diagnostics; field validation identified the failing stage as Live account authentication for account `48922568`, not application authentication.
+- [x] Accept matching `ProtoOAAccountAuthRes` from the active client's incoming broker message stream as successful account authorization, matching Spotware's OpenApiPy sample behavior; keep the handler idempotent in case the SDK Deferred also resolves.
+- [x] Serialize cross-host Live authentication before starting the Demo-only directory refresh; field evidence showed the concurrent Live account-auth + Demo probe path timing out on both sides and surfacing `ALREADY_LOGGED_IN`, so the directory probe is deferred until Live account authorization succeeds.
+- [x] Attach safe client message correlation IDs to application/account-auth and Demo-directory requests so any remaining broker error can be attributed to the exact request stage without exposing credentials.
+- [x] Ignore Demo-directory broker errors whose client message ID does not match the outstanding probe request; field evidence showed an uncorrelated `INVALID_REQUEST Trading account is not authorized` event being misattributed to probe application auth after the Live account itself had already authenticated successfully.
+- [x] Isolate OpenApiPy TCP send queues/tasks per protocol instance so simultaneous Live trading and Demo directory clients cannot share outbound transport state; field evidence plus upstream source inspection showed the library's class-level send queue could put Demo-probe requests onto the Live socket.
+- [x] Redact cTrader access tokens, refresh tokens, authorization codes, and client secrets before broker payloads are written to logs.
+- [x] Add a runtime-only, account-bound Live Trading arm; it is not persisted across backend restart.
+- [x] Automatically disarm Live Trading on account changes and engine restart.
+- [x] Require the selected account to be the authenticated active Live account before arming.
+- [x] Require the engine to be stopped before arming Live Trading.
+- [x] Require Live Trading to be armed before an engine start can proceed with cTrader auto-trade on a Live account.
+- [x] Gate new Live entry submission on the arm while preserving protection, reconciliation, and verified-close handling for already-open broker-backed positions.
+- [x] Surface armed/disarmed Live state in System, Trade setup, status/readiness, incidents, and the Trade toolbar.
+- [x] Local frontend production build passed on the Phase 10.6 frontend implementation (701 modules).
+- [x] Local browser verification confirmed the selector is visible directly on the Trade dashboard.
+- [x] GitHub CI #338 passed on the pre-simplification implementation head; final-head CI remains required.
+- [x] Re-authorize the cTrader Open API token with the intended FP Trading Demo/Live accounts and confirm the Demo-sourced directory returns all seven intended accounts.
+- [x] Local Demo/Live selection smoke check confirms selected-versus-active truth and existing switching guards remain intact.
+- [x] Full backend regression passes on the final simplified implementation head.
+- [x] GitHub CI passes on the final simplified implementation head.
+
+**Verification**
+- Final local validation on implementation head `91cdf9e` passed the focused cTrader account-switching/directory/demo-safety/Live-arm/status suite, the full backend regression suite, clean working-tree checks, and `git diff --check origin/main...HEAD`.
+- Final real broker smoke started from Demo account `44089601` / trader login `4206993` with the engine stopped, account verified, Live Trading disarmed, and zero broker-backed open positions.
+- Demo→Live switched to account `48922568` / trader login `2123962`; selected and active truth matched, application/account authorization succeeded, account verification stayed true, no switch error was present, Live Trading remained disarmed, and the authorized directory contained all seven accounts.
+- With per-connection OpenApiPy transport state isolated, the post-Live Demo directory probe authenticated on its own socket and returned all seven token-granted accounts without `ALREADY_LOGGED_IN`, `UNSUPPORTED_MESSAGE`, or timeout failure.
+- Live→Demo returned cleanly to account `44089601` / trader login `4206993` with selected/active/verified Demo truth restored, no switch error, and Live Trading still disarmed.
+- PR #96 CI #388 passed the backend suite and frontend restart/Journal acceptance plus production build on `91cdf9e`.
+
+**Scope boundary**
+This item changes account-directory refresh behavior, Trade/System UX, and the fail-closed eligibility gate for new Live entries. It does not change persisted account selection, Demo↔Live transport replacement, broker credentials, existing position protection/reconciliation/close safety, sizing/risk limits, or the global 0.60 signal-strength threshold. The account directory reflects only accounts granted to the current cTrader Open API access token. Live arming is deliberately runtime-only and account-bound; it must not silently persist through backend restart or account changes.
+
+### 10.7 Windows Credential Manager for cTrader secrets
+**Status:** ✅
+
+**Trigger**
+The operator explicitly requested stronger local protection after Live-account support was enabled. The current ignored `backend/.env` prevents normal Git commits but still leaves the cTrader client secret/access token in a plaintext project file.
+
+**Target behavior**
+- [x] On Windows, read `CTRADER_CLIENT_ID`, `CTRADER_CLIENT_SECRET`, and `CTRADER_ACCESS_TOKEN` from Windows Credential Manager before environment-variable fallback.
+- [x] Keep environment-variable credentials available for non-Windows/CI compatibility.
+- [x] Keep `CTRADER_HOST_TYPE` and `CTRADER_ACCOUNT_ID` as non-secret bootstrap/fallback configuration; normal selected account ID/type remains persisted in local SQLite.
+- [x] Add a local credential-management CLI that never prints secret values.
+- [x] Support secure interactive credential entry for a fresh Windows setup.
+- [x] Support migration from an existing ignored `.env`, verify every Credential Manager write by reading it back, and only then optionally scrub the three plaintext secret assignments.
+- [x] Roll back prior Credential Manager values if migration fails before completion.
+- [x] Provide an explicit emergency `restore-env` path without changing normal runtime precedence.
+- [x] Update the environment template and local-run/README guidance so Windows users do not treat plaintext `.env` secrets as the preferred configuration.
+- [x] Preserve the existing `*.env` Git ignore rule; no credential value is introduced into tracked source, SQLite, logs, or API responses.
+
+**Verification**
+- [x] Focused credential-store/migration tests pass locally on Windows: 8/8.
+- [x] Focused cTrader account/auth safety regression passes locally: 56/56.
+- [x] Full backend regression suite passes locally.
+- [x] Real Windows migration copied the three current cTrader credentials into Credential Manager, verified every write/read round trip, and reported manager precedence without displaying values.
+- [x] After verified migration, `backend/.env` contains no `CTRADER_CLIENT_ID`, `CTRADER_CLIENT_SECRET`, or `CTRADER_ACCESS_TOKEN` assignment while retaining bootstrap/runtime settings.
+- [x] Backend restart with the engine disabled authenticated Demo account `44089601` using Credential Manager only: socket connected, account type `demo`, account verified, execution ready, and the authorized account directory still returned all 7 accounts including the granted Live account.
+- [x] `git check-ignore backend/.env`, scope/whitespace checks, and clean working-tree checks pass.
+- [x] GitHub CI #409 passed on implementation head `9e1b716`.
+
+**Verification evidence**
+- Stage 1 local validation on `9e1b716`: exact branch/head confirmed, nine-file implementation scope, clean `git diff --check`, ignored/untracked real `backend/.env`, 8 credential tests, 56 focused cTrader safety tests, full backend suite, and clean worktree.
+- Stage 2 copied the existing three cTrader secrets into Windows Credential Manager without scrubbing the fallback file; status reported `windows_credential_manager=present`, `env_file=present`, and `effective_source=windows_credential_manager` for all three.
+- Stage 3 restarted the normal local stack while the engine remained disabled and the plaintext fallback was still present; Demo `44089601` authenticated/verified/execution-ready and all seven authorized accounts were discoverable.
+- Stage 4 stopped the local stack, re-verified the Credential Manager values, scrubbed only the three cTrader secret assignments from `backend/.env`, confirmed each assignment absent, restarted the normal stack, and again verified Demo `44089601` connected/verified/execution-ready with all seven accounts discovered. Final credential status reported `env_file=absent` and `effective_source=windows_credential_manager` for all three.
+- The local `backend/.env` remains present for non-secret bootstrap/runtime settings and remains ignored by Git. No credential value was printed, committed, stored in SQLite, or exposed through the API.
+
+**Scope boundary**
+This item changes only local secret storage/loading and operator tooling/documentation. It does not rotate/re-authorize the cTrader token, alter authorized accounts, change account selection, arm Live Trading, route orders, change risk/sizing/protection/reconciliation behavior, or modify the global 60% signal-strength threshold.
+
+### 10.8 Alpaca Paper read-only broker foundation
+**Priority:** P1
+**Status:** ✅ Verified
+
+Add Alpaca as a second broker boundary without changing the existing cTrader execution path. This first item is intentionally read-only and paper-only: establish secure credentials plus authoritative account/position/order reads before any Alpaca order submission is allowed.
+
+**Target behavior**
+- [x] Read Alpaca Paper API key ID and secret key from Windows Credential Manager before environment fallback.
+- [x] Provide a local credential CLI that can set, report presence/source metadata, and delete the Alpaca key pair without printing secret values.
+- [x] Use Alpaca's official paper Trading API host by default: `https://paper-api.alpaca.markets`.
+- [x] Authenticate with `APCA-API-KEY-ID` and `APCA-API-SECRET-KEY` headers.
+- [x] Add read-only account, open-position, and order retrieval through a dedicated Alpaca Paper service.
+- [x] Expose read-only `/api/alpaca/paper/account`, `/positions`, and `/orders` endpoints.
+- [x] Normalize only the fields TradeAgent needs and never forward arbitrary broker payload fields.
+- [x] Fail closed with explicit 503 errors when Alpaca credentials or broker reads are unavailable.
+- [x] Keep Alpaca completely separate from cTrader engine routing, risk gates, account selection, and Live Trading arm in this item.
+- [x] Add focused coverage for credential precedence, paper host/header usage, normalized account/position/order payloads, endpoint delegation, and fail-closed behavior.
+
+**Acceptance**
+- [x] Focused Alpaca Paper integration + existing Windows credential tests pass locally: 17/17.
+- [x] Existing Windows credential tests remain green.
+- [x] Full canonical validation passes locally, including the 707-module frontend production build.
+- [x] Real read-only smoke against the operator's Alpaca Paper account confirms account + positions + orders endpoints without placing/canceling any order.
+- [x] GitHub CI #495 passes on exact implementation head `e562a91a5087f63eda5964e7f328a6826f6c80f6`.
+
+**Verification evidence**
+- Local exact-head validation on `e562a91` passed 17/17 focused Alpaca/Windows-credential tests.
+- `python scripts\\validate.py` passed the complete backend suite plus the 707-module frontend production build.
+- `git diff --check origin/main...HEAD` and `git status --short` were clean.
+- Windows Credential Manager stored and verified the Alpaca Paper API key pair; status reported both values present from `windows_credential_manager` with no environment fallback.
+- A backend restart from the Alpaca branch with cTrader/Ollama/event startup disabled returned HTTP 200 for read-only account, positions, and orders endpoints.
+- The real Paper smoke returned an ACTIVE account, four open positions, and nineteen recent orders while placing, canceling, replacing, or closing nothing.
+
+**Scope boundary**
+No Alpaca order placement, cancellation, replacement, position close, streaming trade updates, market-data routing, strategy selection, or Live Alpaca execution is introduced here. The connected ChatGPT Alpaca Paper plugin and the local TradeAgent Alpaca API credentials are separate trust boundaries; ChatGPT connector credentials are never copied into the repository or local runtime automatically.
+
+### 10.9 Alpaca Paper execution and reconciliation
+**Priority:** P1
+**Status:** ✅
+
+Add idempotent paper order submission with TradeAgent client order IDs, order/fill reconciliation, position truth, explicit close semantics, restart recovery, and audit evidence. Keep this paper-only until field validation proves the same fail-closed standard used by cTrader.
+
+**Target behavior**
+- [x] Restrict the mutation path to the configured Alpaca Paper host/account; no Alpaca Live endpoint is introduced.
+- [x] Reserve and durably persist a unique `tradeagent-alpaca-...` client order ID before every explicit market-order submission.
+- [x] Support explicit US-equity and crypto Paper market orders with exactly one of quantity or notional sizing; keep venue/asset class explicit rather than inferred from the symbol.
+- [x] Persist broker acknowledgements/fills into the existing order-intent transition log and immutable trade-audit stream.
+- [x] Block duplicate submission for a symbol while an Alpaca Paper intent remains unresolved.
+- [x] Reconcile ambiguous submissions by exact client order ID and never automatically resubmit an uncertain order.
+- [x] Reconcile non-terminal orders after restart from durable intent/client-order identity.
+- [x] Implement an explicit full-position-to-flat close path using broker position truth; already-flat is a no-op.
+- [x] Keep ambiguous closes unresolved and block repeat-close mutation until broker order/position truth resolves them.
+- [x] Reconcile broker-generated close orders by client order ID or broker order ID when available, otherwise by the requested position's exact flat/open truth.
+- [x] Expose explicit Paper-only market-order, full-close, and reconciliation endpoints without wiring Alpaca into the autonomous engine or Strategy Studio selector.
+
+**Acceptance**
+- [x] Focused Alpaca Paper execution/reconciliation tests pass locally.
+- [x] Existing Phase 10.8 Alpaca read-only/credential tests remain green.
+- [x] Existing cTrader execution/safety regression remains green.
+- [x] Full canonical validation passes locally, including frontend production build.
+- [x] Real Paper field test places one deliberately tiny order through TradeAgent, reconciles it by exact intent/client-order identity, then returns the test position to flat without duplicate submission.
+- [x] Restart/reconcile field observation confirms a non-terminal durable intent can be recovered without automatic resubmission.
+- [x] GitHub CI passes on the exact implementation head.
+
+**Verification**
+- Exact implementation-head local validation on `5c1263093304870878154a86e0cb0b4f4dbd215f`: focused Alpaca execution + Phase 10.8 credential/read-only coverage 35/35, cTrader/execution-safety regression 45/45, full canonical `python scripts\validate.py`, 707-module frontend production build, clean `git diff --check origin/main...HEAD`, and clean worktree.
+- GitHub CI #505 passed on that same exact implementation head.
+- Live Paper rejection evidence first exercised the fail-closed path: a $2 SOL/USD request became durable intent 4738, Alpaca returned code `40310000` with the sanitized message `cost basis must be >= minimal amount of order 10`, reconciliation resolved the rejection, and `automatic_retry=false`.
+- The valid $10 SOL/USD entry became durable intent 4739 with client order ID `tradeagent-alpaca-4739-37e9dac4c0f7498f`; the initial broker response was non-terminal `pending_new`. After backend restart, manual reconciliation recovered the exact broker order `f897b65f-8e89-49e8-b90c-a165e3fb8ad7`, transitioned the intent to executed/filled, set `reconciliation_resolved=true`, and reported `automatic_resubmission=false`.
+- Field testing exposed and fixed Alpaca crypto position-key semantics: order symbols use `SOL/USD`, while position lookup/close requires `SOLUSD`; the adapter now normalizes the position key with focused regression coverage.
+- Full-close intent 4740 reserved explicit `full_position_to_flat` semantics, broker order `b0d4039e-f35a-47b9-8369-4a157abc4076` filled the entire `0.093149674` SOL position at average price `103.829`, reconciliation transitioned the intent to executed with `reconciliation_resolved=true` and `automatic_retry=false`, and final broker truth reported zero Alpaca Paper positions.
+
+**Scope boundary**
+This item is still Alpaca **Paper only** and exposes explicit operator/API mutation endpoints for field validation. It does not add Alpaca to the per-symbol runtime broker selector, does not route autonomous Strategy Studio signals to Alpaca, does not add Alpaca Live trading, and does not weaken the existing cTrader/live-arm/risk/protection/reconciliation gates.
+
+### 10.10 Broker venue selection
+**Priority:** P1
+**Status:** ✅
+
+Add an explicit broker/venue dimension so each enabled symbol-strategy row carries operator-selected cTrader or Alpaca routing identity without inferring venue from the symbol. Preserve the existing common lifecycle/risk/audit policy and fail closed anywhere a selected venue is not yet acceptance-tested for autonomous execution.
+
+**Target behavior**
+- [x] Add an explicit per-row `venue` value with supported values `ctrader` and `alpaca`; legacy rows default to cTrader.
+- [x] Require an explicit Alpaca asset class (`us_equity` or `crypto`) for Alpaca rows and reject contradictory cTrader rows carrying Alpaca-only metadata.
+- [x] Persist venue and asset-class selection through the existing EngineConfig/SQLite serialization path without a schema migration.
+- [x] Expose venue and Alpaca asset class in the frontend API contract and Trade setup editor.
+- [x] Keep cTrader lot sizing and automatic-order permission specific to cTrader rows.
+- [x] Permit an explicit Alpaca symbol to be entered without relying on the cTrader symbol directory.
+- [x] Prevent Alpaca rows from falling through cTrader market-data, protection, broker-order, or local-paper autotrade paths.
+- [x] Make Dashboard manual orders fail closed when the configured row is assigned to Alpaca rather than silently using the cTrader/local-paper execution path.
+- [x] Keep the existing cTrader runtime strategy-matrix verifier scoped only to cTrader venue rows.
+- [x] Carry selected venue evidence into the shared risk decision path; do not infer venue from symbol text.
+
+**Acceptance**
+- [x] Focused venue/model/persistence/risk/API/engine tests pass locally.
+- [x] Existing Phase 10.9 Alpaca Paper execution/reconciliation tests remain green.
+- [x] Existing cTrader execution/safety regression remains green.
+- [x] Frontend production build passes with the explicit venue editor.
+- [x] Full canonical validation passes locally with a clean diff/worktree.
+- [x] GitHub CI passes on the exact implementation head.
+
+**Verification**
+- Exact implementation-head local validation on `8aca54a18d287663e151d22ae29322683b38fc2b`: Phase 10.10 focused suite 47/47, Phase 10.9 Alpaca regression 35/35, cTrader execution/recovery regression 57/57, full canonical `python scripts\validate.py`, 707-module frontend production build, clean `git diff --check origin/main...HEAD`, and clean worktree.
+- GitHub CI #508 passed on that same exact implementation head.
+- Legacy watchlist rows retain explicit cTrader behavior by default; Alpaca rows require explicit `us_equity` or `crypto` metadata and survive EngineConfig/SQLite persistence.
+- Trade setup exposes per-row cTrader or Alpaca Paper selection, explicit Alpaca asset class, and direct Alpaca symbol entry while keeping cTrader lot sizing/automatic-order controls venue-specific.
+- Alpaca-selected rows fail closed from cTrader market data, cTrader broker mutation, local-paper autotrade fallback, Dashboard manual-order routing, and cTrader-only runtime verification until the governed runtime adapter is acceptance-tested.
+
+**Scope boundary**
+This item establishes the explicit persisted broker-routing identity and prevents wrong-broker fallback. It does **not** itself enable Alpaca market data or autonomous Alpaca execution from watchlist rows. cTrader execution behavior remains unchanged for rows whose venue is cTrader.
+
+### 10.11 Alpaca runtime market-data shadow
+**Priority:** P1
+**Status:** ✅
+
+Allow trusted runtime strategies to consume Alpaca stock/ETF and crypto bars for rows explicitly assigned to Alpaca, while keeping the entire broker-mutation side disabled. This closes the first real runtime gap after venue selection without mixing Alpaca data into cTrader caches or pretending that Strategy Studio generated code is required for basic Alpaca integration.
+
+**Target behavior**
+- [x] Add a dedicated Alpaca Market Data adapter using the existing secure Alpaca credential source and `https://data.alpaca.markets` by default.
+- [x] Support the current TradeAgent runtime timeframes `M1/M5/M15/M30/H1/H4/D1/W1` with explicit Alpaca timeframe mapping.
+- [x] Support explicit `us_equity` and `crypto` market-data routes without inferring asset class from the symbol.
+- [x] Default stock/ETF data to IEX while allowing an explicit `ALPACA_STOCK_DATA_FEED` override.
+- [x] Follow Alpaca pagination, normalize OHLCV bars into the shared DataFrame contract, and fail closed on malformed/non-JSON/error responses.
+- [x] Keep Alpaca in-memory bar cache keys provider/asset-class scoped and do not read/write the cTrader-only persistent market-bar cache.
+- [x] Route engine bar retrieval through the explicit watchlist venue and asset class.
+- [x] Generate and persist trusted-strategy analysis for Alpaca rows with venue evidence in analysis context.
+- [x] Suppress order intents, local-paper fallback, cTrader position maintenance, and all broker mutation for Alpaca rows in this phase.
+- [x] Preserve the ChatGPT Alpaca connector as a separate account interface; TradeAgent continues to own its own API credentials/state.
+
+**Acceptance**
+- [x] Focused Alpaca market-data/shared-routing/engine shadow tests pass locally.
+- [x] Existing Phase 10.9 Alpaca Paper execution/reconciliation regression remains green.
+- [x] Existing Phase 10.10 venue-selection and cTrader execution/safety regressions remain green.
+- [x] Real read-only field smoke retrieves current SPY stock bars and BTC/USD crypto bars through the local TradeAgent Alpaca market-data adapter with no broker mutation.
+- [x] Full canonical validation passes locally, including frontend production build and clean diff/worktree.
+- [x] GitHub CI passes on the exact implementation head.
+
+**Verification**
+- Exact implementation-head local validation on `d279e41f75e42ba78a2e5c3718de774afa50e897`: 45/45 focused Phase 10.11 tests, 35/35 Phase 10.9 Alpaca regression, 66/66 venue/cTrader safety regression, full canonical `python scripts\validate.py`, 707-module frontend production build, clean `git diff --check origin/main...HEAD`, and clean worktree.
+- Real local read-only field smoke returned 20 SPY M5 bars through the explicit `us_equity`/IEX route and 20 BTC/USD M5 bars through the explicit `crypto` route, proving that TradeAgent itself can consume live Alpaca market data without broker mutation.
+- SPY field sample covered 2026-10-16 18:25–20:45 UTC with last close 763.31; BTC/USD field sample covered 2026-10-17 15:00–16:35 UTC with last close 81162.934.
+- GitHub CI #511 passed on the same exact implementation head.
+- Alpaca rows now produce persisted trusted-strategy analyses with explicit venue/asset-class evidence while order-intent creation and automatic broker mutation remain suppressed.
+
+**Scope boundary**
+This item is read-only with respect to Alpaca broker state. It may generate normal analysis records from Alpaca market data, but it must not create Alpaca order intents or call the Phase 10.9 mutation adapter automatically. Autonomous Alpaca Paper execution is reserved for Phase 10.12.
+
+### 10.12 Alpaca Paper trusted-runtime execution routing
+**Priority:** P1
+**Status:** ✅
+
+Connect existing trusted runtime strategies to the already-verified Phase 10.9 Alpaca Paper mutation/reconciliation adapter. Add explicit Alpaca quantity/notional sizing semantics rather than reusing cTrader lots, preserve the common lifecycle/risk/audit gates, map long/short/flat safely for supported asset classes, reconcile non-terminal orders, and remain Paper-only. This item is for existing trusted strategies; Strategy Studio generated-source runtime work remains separately governed by Phase 4.9/4.10.
+
+**Target behavior**
+- [x] Add explicit per-row Alpaca sizing mode (`qty` or `notional`) and positive size value; legacy shadow-only Alpaca rows can remain unsized until Paper auto-trade is explicitly enabled.
+- [x] Expose Alpaca Paper sizing plus an explicit per-row `Paper auto-trade` switch in Trade setup without reusing cTrader lot semantics or the cTrader global auto-trade toggle.
+- [x] Route enabled trusted-strategy Alpaca rows from Phase 10.11 market data into the existing Phase 10.9 durable Paper execution/reconciliation adapter.
+- [x] Use Alpaca Paper account currency/equity as the verified monetary basis while preserving shared lifecycle, kill-switch, session, confidence, market freshness, protective-level, daily-loss, trade-count, max-position, per-symbol, and cooldown gates.
+- [x] Build the shared risk portfolio snapshot from local/cTrader positions plus Alpaca broker position truth and Alpaca durable execution/audit evidence.
+- [x] Preserve durable client-order identity, ambiguous-submit handling, duplicate blocking, exact-order reconciliation, and no automatic resubmission from Phase 10.9.
+- [x] Reconcile non-terminal Alpaca Paper intents during normal engine cycles and again on engine startup/restart.
+- [x] Treat same-direction broker positions as hold/no add-on; an opposing trusted signal flattens the existing position only and never reverses in the same cycle.
+- [x] Map flat to explicit full-position close, long to buy, equity short to sell only with quantity sizing, and reject crypto short entry or notional short equity before broker submission.
+- [x] Carry trusted runtime risk/sizing/signal evidence into Alpaca order intents and immutable trade audit; estimate full-close realized P/L from broker entry truth plus filled close price for the shared Paper daily-loss ledger.
+- [x] Keep all runtime broker mutation restricted to Alpaca Paper; no Alpaca Live endpoint or credential path is introduced.
+- [x] Preserve cTrader execution behavior and keep generated Strategy Studio source outside this runtime route until Phase 4.9/4.10.
+
+**Acceptance**
+- [x] Focused Alpaca trusted-runtime routing, sizing, common-risk, engine handoff, restart reconciliation, and P/L-audit tests pass locally.
+- [x] Existing Phase 10.9 Alpaca execution/reconciliation and Phase 10.11 market-data suites remain green.
+- [x] Existing Phase 10.10 venue-selection plus cTrader execution/safety regressions remain green.
+- [x] Frontend production build passes with explicit Alpaca Paper size/enablement controls.
+- [x] Full canonical validation passes locally with clean diff/worktree.
+- [x] Controlled real Alpaca Paper field test uses one deliberately tiny trusted-strategy entry, exact intent/order reconciliation, then an explicit trusted-strategy flatten with final broker position truth flat and no duplicate/resubmission.
+- [x] Restart/reconcile field observation confirms a non-terminal runtime-created Alpaca intent can be recovered without repeating the broker mutation.
+- [x] GitHub CI passes on the exact implementation head.
+
+**Verification**
+- Implementation-head local validation on `acd29f0`: 67/67 focused Alpaca trusted-runtime/execution tests, 66/66 cTrader/venue safety regression, Phase 10.9/10.11 regression coverage, repeated full canonical `python scripts\validate.py` (backend tests and 707-module Vite production build), clean working tree and diff check. GitHub CI #514 passed on the same implementation SHA.
+- 2026-10-18 real Alpaca **Paper-only** field cycle using the existing trusted `sma_cross` strategy: SOL/USD M15 0.85-strength long entered with explicit USD 10 notional through one `/api/engine/scan` (`processed=1 actions=1`), durable intent **4741** `open/executed`, `runtime_execution.source=trusted_strategy_auto_loop`; one Alpaca broker position observed and reconciled.
+- The genuine opposing SOL/USD M5 0.85-strength short signal drove a second trusted-runtime scan (`processed=1 actions=1`) that flattened the long **without entering a crypto short**: durable intent **4742** `close/executed`, same trusted-runtime provenance. Final Alpaca broker truth: **0 positions, 0 open orders**; original disabled-engine/kill-switch-safe cTrader configuration restored. No duplicate or automatic resubmission observed.
+- 2026-10-18 broker-backed **isolated restart-recovery replay**: SQLite online-backup snapshot stored outside the repository; the authentic already-filled runtime-created Alpaca intents **4741/4742** were set to `accepted` / `reconciliation_resolved=false` **only in the clone**. Engine `start()` and `restart()` reconciled both from real Alpaca Paper client-order-ID broker lookups to `executed` / `reconciliation_resolved=true`; patched broker `submit_market_order` and `close_position` were called **0** times. The original runtime database and broker orders were not modified. **Qualification:** this verifies deterministic recovery of recreated non-terminal records against real broker truth; it is **not** a naturally observed pending broker order.
+- Paper-only scope retained. Strategy SL/TP is validated/persisted but **not broker-native attached Alpaca protection**; Alpaca Live and generated Strategy Studio runtime execution remain out of scope.
+
+**Scope boundary**
+This item makes Alpaca a real second **Paper** execution venue for existing trusted runtime strategies only. Stop-loss/take-profit levels remain required/validated by the common strategy risk gate when configured, and are preserved in durable runtime evidence, but this item does not claim broker-native attached Alpaca protection orders. Alpaca Live remains unavailable; broker-native Alpaca protection/live-readiness is a separate future hardening step before any consideration of real-money Alpaca execution.
+
+### 10.13 Alpaca Paper protection-readiness assessment and operator disclosure
+**Priority:** P0
+**Status:** ✅
+
+Reassess Phase 10.12's proven trusted-runtime Paper entry/flatten route before claiming unattended strategy safety. The current Alpaca adapter submits simple market entries without broker-native protective exits; storing strategy stop-loss/take-profit prices in durable evidence is not the same as a broker-side stop. This is a **readiness/disclosure checkpoint**, not an implementation of broker protection.
+
+**Architecture and provider evidence**
+- [x] The current `backend/services/alpaca_paper.py` `submit_market_order` sends `type=market` plus `qty` or `notional`, but no `order_class`, `take_profit`, or `stop_loss`; `alpaca_execution.py` preserves levels in the local order intent without attaching them at the broker.
+- [x] The Alpaca trusted runtime closes existing positions when a subsequent trusted signal opposes the broker position, but this is **not** continuous price-trigger protection. An engine outage, stale bars, missing signal, or failed close can leave a Paper position exposed.
+- [x] Alpaca's documented Trading API order classes allow `bracket`/`oto`/`oco` for US equity; crypto supports **simple** order class only, although crypto `stop_limit` orders exist. A crypto stop-limit is not a guaranteed stop-market exit and cannot be represented as an attached OCO bracket.
+- [x] Show a prominent, Alpaca-venue-specific warning in Trade setup and a supervised-experiment disclaimer alongside the `Paper auto-trade` control, without changing cTrader controls or existing Paper order semantics.
+- [x] Document the difference between strategy-level SL/TP evidence and actual broker-enforced exit orders for both asset classes.
+
+**Acceptance**
+- [x] Focused frontend disclosure regression passes, including conditional Alpaca-only rendering and the automatic-trading tooltip.
+- [x] Frontend TypeScript/Vite production build passes and the full canonical backend/frontend validation stays green.
+- [x] Local working tree and `git diff --check origin/main...HEAD` are clean; exact PR-head GitHub CI passes.
+- [x] Operator confirms Trade setup correctly warns on Alpaca rows and the normal cTrader Trade setup remains unchanged.
+
+**Follow-on protection decision**
+- **Protection hardening is required before calling Alpaca Paper unattended-ready.** Scope the next focused implementation around US-equity broker-native protective orders (validating quantity/fractional semantics, bracket leg truth, cancellation/close interplay, restart recovery, and absence of orphaned exits).
+- Handle crypto separately: broker order class is simple-only, so do not assert attached bracket/OCO protection. Evaluate a supervised stop-limit strategy and its fill/cancellation risks or keep unattended crypto Paper entries disarmed; reject any design that silently substitutes an unprotected market entry.
+- Do not introduce Alpaca Live or generated Strategy Studio runtime entry changes in this checkpoint. Continue toward Phase 4.9/4.10 only after the follow-on Paper safety boundary is explicitly settled.
+
+**Provider references**
+- Alpaca Trading API order-class matrix: https://docs.alpaca.markets/us/reference/postorder
+- Alpaca bracket/OTO/OCO behavior: https://docs.alpaca.markets/us/docs/orders-at-alpaca
+
+**Verification**
+- 2026-10-18 operator Windows PowerShell on implementation head `b2850876ac5617d5babd5bb36032fed16abbe7b6`: `node --experimental-strip-types --test frontend/tests/alpaca-protection-disclosure.test.ts` **2/2 passed**; `python scripts\\validate.py` passed canonical backend regression and TypeScript/Vite frontend production build (**707 modules**); `git status --short` and `git diff --check origin/main...HEAD` clean.
+- GitHub PR #119 implementation-head CI **#518 successful** on `b285087`.
+- Real browser visual acceptance: Trade setup with only cTrader watchlist rows displayed **no Alpaca protection warning**; changing one row's venue temporarily to Alpaca Paper immediately displayed the legible red **Alpaca Paper protection gap** warning above the watchlist. The warning accurately states that strategy SL/TP prices are risk evidence, **not broker-native protective orders**, and that Paper auto-trade requires supervision. The screenshot also showed `Paper auto-trade` **unchecked** and another cTrader row retaining its normal controls. The operator was instructed to select **Cancel**, not Save, because the temporary NAS100 label is a cTrader index rather than a valid Alpaca US equity symbol.
+- No broker orders, risk-gate changes, cTrader transport changes, or Alpaca Live support were introduced in this disclosure-only item. Broker-native order protection remains **not implemented** and requires a separate roadmap PR.
+
+**Scope boundary**
+This item changes only operator-facing disclosure and roadmap decisions. It adds no broker mutation, no order-type changes, and no claim of broker-native SL/TP enforcement. Paper experiments remain supervised and cTrader behavior unchanged.
+
+### 10.14 Alpaca Paper protected-entry prerequisite (fail-closed foundation)
+**Priority:** P0
+**Status:** ✅
+
+The first coherent safety gate following the Phase 10.13 assessment: **stop creating new automatically managed, unprotected Alpaca Paper positions**, while preparing a strictly validated native US-equity bracket request for later end-to-end durable execution. A bracket payload is **not protection** until its parent fill and stop/target leg truth are broker-confirmed. Activation and automatic bracket-aware closing require a separate item, and crypto cannot use equity brackets.
+
+**Target behavior**
+- [x] Reject new trusted-runtime Alpaca Paper entries (US equity or crypto) after shared risk checks **before** creating a durable order intent or calling the existing simple market-order adapter. Record an explicit audit reason.
+- [x] Keep existing Paper positions eligible for trusted signal-based close/hold, preserving the risk-reducing exit path; preserve existing Phase 10.9 explicit operator-only Paper market order/close APIs.
+- [x] Implement a **pure, non-submitting** request builder for Alpaca US-equity `order_class=bracket` with actual `take_profit.limit_price` and `stop_loss.stop_price`, GTC TIF, mandatory durable client order ID, positive whole-share quantity, strictly ordered protective prices, and Alpaca-compatible tick precision.
+- [x] Fail closed for crypto pair symbols, fractional/notional-size equivalents, non-finite numbers, unrounded invalid price increments, and price orientation mistakes; never convert a rejected bracket into an unprotected simple market order.
+- [x] Expose the temporary automatic entry pause accurately in Trade setup and README without altering cTrader routing, execution permissions, or Live-arm controls.
+
+**Acceptance**
+- [x] Focused bracket request-builder and runtime fail-closed/close-preservation tests pass locally.
+- [x] Phase 10.9 Alpaca operator-order reconciliation and Phase 10.11 venue/market-data, cTrader execution/safety regressions remain green.
+- [x] Focused frontend warning tests plus frontend production build pass.
+- [x] Full canonical `python scripts\validate.py` and clean branch/whitespace checks pass locally.
+- [x] GitHub PR CI passes on the exact implementation head.
+
+**Verification**
+- 2026-10-18 operator Windows PowerShell on implementation head `e78bc84a8ea5b7dc25624450204c2e05decc7eef`: **27/27** focused bracket request-builder and trusted Alpaca runtime tests passed; **49/49** Phase 10.9 Paper execution, cTrader Demo execution, and common safety regressions passed; **2/2** frontend Alpaca protection disclosure tests passed.
+- The exact-head canonical `python scripts\\validate.py` reported **all backend tests green** and the frontend TypeScript/Vite production build passed (**707 modules**). Clean `git status --short` and `git diff --check origin/main...HEAD` were recorded.
+- GitHub Actions **#521 successful** on the exact implementation SHA `e78bc84`; no unresolved PR review threads observed.
+- **Boundary:** all validation was local/mock or CI: the new US-equity bracket request builder is **pure and non-submitting**. There was **no real Alpaca Paper protective order** placed or independently verified; all automatic new Alpaca Paper entries are paused while trusted holds and risk-reducing closes remain eligible. Phase 10.9 operator-only Paper APIs and cTrader execution semantics are unchanged.
+
+**Next governed implementation**
+- Wire the equity bracket order into the **durable Paper order-intent adapter** only after exact parent+stop+take-profit broker identity, active leg truth, restart reconciliation, and bracket-safe close/cleanup are tested. Treat ambiguous submission and any missing leg as a **protection incident**, not a successful protected entry.
+- Handle crypto separately: Alpaca crypto supports simple orders but not the equity bracket class. Remain fail-closed for automated crypto entries until a separately reviewed, realistically safe stop/exit design is approved; a crypto stop-limit does **not** guarantee a stop fill.
+- Do not enable Alpaca Live or generated Strategy Studio source in this item. No autonomous Alpaca entry is claimed to be broker-protected by this PR.
+
+**Scope boundary**
+This PR is deliberately a **fail-closed prerequisite**, not production bracket execution. The validated broker-native request body is never automatically submitted; no new broker mutations, live trading, or cTrader behavior changes are introduced.
+
+### 10.15 Alpaca Paper equity bracket lifecycle — read-only parent/leg broker-truth groundwork
+**Priority:** P0
+**Status:** ✅
+
+The first coherent slice of the Phase 10.15 native-protection lifecycle. Before wiring broker-side bracket submission, retain and verify the **real nested broker order identities**: one filled parent, two active and unfilled protective legs, and an independently matching open position. This item is read-only; protected automatic entry remains blocked.
+
+**Target behavior**
+- [x] Preserve Alpaca order class, group/group-role identity, stop/limit prices, replacement lineage, and single-level nested legs rather than dropping them during order response normalization.
+- [x] Add opt-in `nested=true` to exact order-ID and exact client-order-ID reads; legacy simple-order lookup defaults remain unchanged.
+- [x] Fail closed on malformed nested responses and expose a pure, conservative protection-truth assessment requiring exact parent client ID, fully filled equity entry, matching broker position, and two unique correctly oriented, priced, unfilled active stop/target orders.
+- [x] Keep ambiguous, missing, held, canceled/pending-cancel, replaced, partially filled, duplicate, mismatched-group, or otherwise unsupported bracket states **unverified**. Broker `group_id` / `group_role` are optional in older payloads; require equality when present, never infer protection from group metadata alone.
+- [x] Preserve Phase 10.14's automatic Alpaca Paper entry block, manual Paper APIs, trusted risk-reducing closes, and every cTrader safety gate. No new broker mutation is introduced.
+
+**Acceptance**
+- [x] Focused nested-order normalization, opt-in broker read, protection-truth fail-closed and legacy lookup regression tests pass locally.
+- [x] Alpaca Paper execution/reconciliation, Phase 10.14 automatic entry block, and cTrader execution/safety regression tests pass locally.
+- [x] Full canonical backend/frontend validation passes, working tree is clean, and branch diff has no whitespace errors.
+- [x] Exact implementation-head GitHub CI passes; read-only bracket protection remains isolated from runtime execution.
+
+**Provider evidence**
+- Alpaca Trading API `GET /v2/orders/{order_id}` supports `nested=true` for bracket parent legs.
+- Alpaca nested bracket legs activate only after the entry is **completely filled**. A filled parent alone does not prove that both broker-side exits are live.
+- Optional Alpaca `group_id` and `group_role` fields were introduced on 2026-10-08; never depend exclusively on their presence.
+- References: https://docs.alpaca.markets/us/reference/getorderbyorderid-1 ; https://docs.alpaca.markets/us/docs/orders-at-alpaca ; https://docs.alpaca.markets/us/changelog/2026-10-08-order-group-db02af7
+
+**Verification**
+- 2026-10-18 operator local PowerShell on PR #121 exact implementation head `94b9fcc0b77a1c1f4a75a24887b478be1f6e483d`: **52/52** focused read-only bracket-truth and Phase 10.14 protected-entry prerequisite tests passed, **57/57** Alpaca Paper execution/runtime and cTrader Demo/safety regression tests passed.
+- `python scripts\\validate.py` passed the complete backend suite and TypeScript/Vite production build (**707 modules**); `git status --short` was clean and `git diff --check origin/main...HEAD` reported no errors.
+- GitHub Actions PR #121 CI **#524 completed successfully** on `94b9fcc`, with zero unresolved PR review threads at the evidence check.
+- **Qualification:** tests exercise mock broker responses and a pure validator; there was **no real Alpaca Paper nested-bracket broker-truth field test** and **no actual bracket submission, cancellation, or protective-order verification**. This checkpoint preserves read-only order identity and fail-closed checking only. New Alpaca automatic entries remain blocked; Alpaca Live and cTrader execution remain unchanged.
+
+**Next governed slice**
+- Implement durable protected-order **parent/stop/target** intent/reservation and verified nested broker-truth reconciliation before permitting any bracket entry. Handle ambiguous POST, nonterminal legs, broker-side cancellation/replacement, restart recovery and flattening safely; never mark a parent `filled` as an automatically protected entry without verified active exits.
+- Crypto Paper auto entry remains fail-closed; no bracket class is available for crypto. Alpaca Live and generated Strategy Studio runtime are not part of this item.
+
+**Scope boundary**
+This item neither submits nor cancels broker orders. It does **not** claim completed native broker protection or unattended trading readiness.
+
+### 10.16 Alpaca Paper durable bracket protection observations (read-only)
+**Priority:** P0
+**Status:** ✅
+
+After Phase 10.15's exact nested broker-truth validator, persist **append-only evidence** of independently observed US-equity bracket parent/stop/target and open-position truth against an explicitly reserved Alpaca Paper bracket intent. Historical evidence can never be treated as current protection or permission to trade; **automatic Alpaca entries remain blocked**.
+
+**Target behavior**
+- [x] Add a SQLite `alpaca_bracket_observations` table with append-only, indexed intent-scoped snapshots, exact broker parent/stop/target IDs only on proven observations, and explicit observation timestamp / reason.
+- [x] Add a narrowly scoped read-only service for intents with `broker_provider=alpaca`, `broker_environment=paper`, `protection_mode=equity_bracket`, `asset_class=us_equity`, and a pre-reserved client order ID. Reject cross-venue, crypto, manual simple-order, or unreserved intents before broker reads.
+- [x] Request exact nested client-order truth and separate position truth, reuse Phase 10.15's strict proof and append observation + audit evidence. A missing/ambiguous broker lookup or lost protection is unverified, **never assumed absent or retried as an order**.
+- [x] Keep already recorded verified evidence **historical only**: reading a snapshot explicitly returns `current_protection_verified=False`; repeat observations append new records, and failed observations never inherit old exit IDs.
+- [x] Preserve all existing Alpaca/cTrader order mutation semantics, Phase 10.14's automatic entry lockout, and Alpaca Live prohibition. No bracket submission/close/cancel or automatic calls into this service.
+
+**Acceptance**
+- [x] Focused durable observer + prior Phase 10.15/10.14 protections tests pass locally.
+- [x] Alpaca Paper execution/reconciliation and cTrader safety regression remain green.
+- [x] Full canonical backend/frontend validation, clean worktree and whitespace checks pass locally.
+- [x] Exact PR implementation-head GitHub CI passes; no broker mutation is needed to test this item.
+
+**Verification**
+- 2026-10-18 operator Windows PowerShell on implementation SHA `9f0c52e3a3b1bea088e4feefb0707e355a704133`: **66/66** focused durable-observation, nested bracket-truth, and Phase 10.14 prerequisite tests passed; **57/57** Alpaca Paper execution/runtime and cTrader Demo/safety regression tests passed (the broker regression was also repeated successfully).
+- `python scripts/validate.py` passed the complete backend suite and TypeScript/Vite production build (**707 modules**; canonical validation also ran successfully twice). `git status --short` clean and `git diff --check origin/main...HEAD` clean.
+- GitHub Actions **#527** completed successfully on exact implementation head `9f0c52e`; zero unresolved PR review threads at verification.
+- **Qualification:** No live or Paper orders were submitted. The observations use mocked broker reads in isolated test databases and record **historical** bracket evidence; they do not prove currently active protection, place/cancel stop orders, or re-enable automatic Alpaca entries.
+
+**Next governed slice**
+- Integrate broker-native bracket POST only behind durable reserved parent identity with explicit submission-ambiguity safeguards, actual fill+child-leg broker reconciliation, and safe exit cancellation/flatten/restart recovery. An old successful observation must never imply current protection or authorize a new trade.
+- Alpaca Paper crypto automatic entries remain fail-closed, and Alpaca Live / generated Strategy Studio execution remain excluded.
+
+**Scope boundary**
+This item only appends auditable broker-observation evidence. It does **not** submit protective orders, alter live broker positions, or claim unattended trading readiness.
+
+### 10.17 Alpaca Paper durable bracket reservation and single-use dispatch claim
+**Priority:** P0
+**Status:** ✅
+
+The next smallest coherent part of the **equity bracket order-submission lifecycle** is safely reserving exact broker parent identity **before any POST**. This PR adds the durable, single-use identity/claim protocol with no broker mutation. Existing intent reconciliation and automatic Alpaca entries remain unchanged and fail-closed; an unclaimed reservation is **not an order**.
+
+**Target behavior**
+- [x] Prevalidate a US-equity whole-share bracket request with Phase 10.14's strict stop/target builder, generating one globally unique, Alpaca-length-compliant client order ID and storing the full proposed payload.
+- [x] Require ACTIVE, unblocked Alpaca **Paper** account plus read-only open broker position/order checks; reject same-symbol open broker positions/orders, shorts without account permission, crypto, invalid sizing/SL/TP, and broker-unavailable states.
+- [x] Reserve under one immediate SQLite transaction with a same-symbol outstanding Alpaca Paper intent check, append its initial status transition and audit atomically, without any broker mutation.
+- [x] Provide a separate, **single-use, durable transactionally claimed** dispatch token. Claims record a distinct nonterminal/unknown state; duplicate claims, wrong-provenance intents, and restart replays fail closed and cannot cause a second claim. There is **no sender** attached yet.
+- [x] Preserve Phase 10.14's autonomous-entry lockout, cTrader/Live gates, and Phase 10.16's read-only historical bracket observations.
+- [x] Exclude accepted bracket reservations from legacy simple-order reconciliation, so engine startup/cycles cannot misclassify an unsent reservation or a filled parent as an executed/protected order.
+
+**Acceptance**
+- [x] Focused reservation/claim and simple-reconciler exclusion tests, Phase 10.14–10.16 protective-order truth regressions pass locally.
+- [x] Alpaca Paper execution/reconciliation and cTrader safety regressions remain green.
+- [x] Full backend tests and frontend build pass; git worktree clean and diff whitespace valid.
+- [x] GitHub CI passes on exact implementation head before roadmap verification and merge.
+
+**Verification**
+- 2026-10-18 operator Windows PowerShell on exact PR #123 implementation SHA `a1e6f34267ab4e7c81ba6b04571fcaa57b49944d`: **84/84** focused bracket reservation/one-shot dispatch, legacy simple-order reconciler exclusion, Phase 10.14–10.16 bracket truth and durable observations tests passed; **57/57** Alpaca Paper execution/runtime and cTrader Demo/common safety tests passed.
+- Canonical `python scripts/validate.py` passed all backend tests and the TypeScript/Vite frontend production build (**707 modules**); `git status --short` empty and `git diff --check origin/main...HEAD` empty.
+- GitHub Actions PR #123 **#530 success** on the exact implementation SHA `a1e6f34`. No unresolved review threads.
+- **Safety qualification:** these are mock-broker and isolated persistence tests; they submit **zero** live/Paper orders. A reserved or claimed bracket is a *prospective* order only; there is no connected sender, no verified broker-native SL/TP activation and no permission to unblock automatic Alpaca Paper entries.
+
+**Safety boundary**
+The reservation records a **proposal**, not a broker order or verified protective stop. The single-use claim records an intent to dispatch **but never transmits an order**. No HTTP POST, live/Paper order mutation or automatic engine routing is introduced. A future separately governed PR must gate actual bracket broker POST behind this durable claim, recover ambiguous POST outcomes by exact ID **without repeating submission**, validate live protective legs/position and handle cancellation/flattening before enabling unattended execution. Crypto Paper auto entries remain disabled; Alpaca Live and generated Studio source runtime are out of scope.
+
+### 10.18 Alpaca Paper supervised one-shot bracket POST and fail-closed acknowledgement
+**Priority:** P0
+**Status:** ✅
+
+Consume Phase 10.17's durable reservation exactly once to send a **supervised-only** broker-native US-equity bracket parent. A POST acknowledgement is not protective-order activation. Every filled/pending/ambiguous/negative response remains unresolved until independent broker position and both SL/TP leg truth are verified. Automatic entry stays disabled.
+
+**Target behavior**
+- [x] Provide a strictly scoped native Alpaca **Paper HTTPS** US-equity bracket mutation adapter that independently reconstructs and checks stop/TP payload and rejects malformed/mismatched broker acknowledgement as ambiguous.
+- [x] Add a private supervised dispatcher requiring exact operator confirmation, matching reserved client order ID, operator reason, kill switch OFF, ACTIVE Paper account, short permission as appropriate, current position/open-order preflight, and immutable proposed payload before consuming one durable claim.
+- [x] Preserve exact reserved bracket payload across SQLite numeric serialization (`99` versus `99.0`) while independently validating quantity/stop/target numeric equality to the stored intent; reject altered payload keys, price, sizing, client identity or order structure before any claim/POST.
+- [x] AFTER the single-use durable claim commits, perform exact nested client-ID lookup, then send at most one `POST /v2/orders` if no existing order appears; never retry POST on any outcome, including lookup error, 404 after ambiguous POST, process restart, or explicit 4xx rejection.
+- [x] Persist bracket outcome/audit as accepted and reconciliation-required with `broker_native_protection_verified=False` even if the parent fills. Acknowledged parent triggers an independent read-only historical bracket/position observation; any apparent protection remains historical, not a runtime authorization.
+- [x] No API/dashboard/engine/scheduler route to new dispatcher. Phase 10.14 Alpaca Paper auto-entry remains blocked; cTrader, Alpaca Live and legacy operator simple-order APIs are unchanged.
+
+**Local validation blocker (2026-10-21, implementation head `9ceb0ab`):** The operator's first Phase 10.18 tests exposed 10 failures due to comparing reserved integer-form price/qty strings directly with SQLite float-form strings (e.g. `99` versus `99.0`). GitHub CI #533 also failed. Corrected on the implementation branch; focused, canonical and exact new-head CI must be repeated before verification. The existing 57 broker/cTrader safety regression tests passed. No order mutations occurred during testing.
+
+**Acceptance**
+- [x] Focused native Paper bracket payload, one-shot supervised dispatch, ambiguous/dropped-ack/restart, Paper-only/kill-switch and prior protection regressions pass locally.
+- [x] Existing Alpaca/cTrader broker safety tests remain green with no actual broker mutations.
+- [x] Canonical full backend/frontend tests and clean-worktree/whitespace validation pass.
+- [x] Exact implementation-head CI is green before marking verified and merging.
+
+**Verification (2026-10-21)**
+- User ran Windows PowerShell tests on corrected PR #124 exact implementation SHA `08c9c73084107a54a3ac63fc1e6a0143aefee904`: **109/109** focused supervised bracket, durable reservation, observation, broker-truth and safety prerequisite tests passed; **57/57** Alpaca Paper execution/runtime and cTrader Demo/safety regressions passed.
+- `python scripts/validate.py` passed the complete backend test suite and TypeScript/Vite frontend production build (**707 modules**); `git status --short` and `git diff --check origin/main...HEAD` were clean.
+- GitHub Actions **#534** succeeded on exact corrected implementation commit `08c9c73`, with zero unresolved PR review threads.
+- The initial numeric-string mismatch caused 10 failures on `9ceb0ab` (CI #533 failed); the corrected code preserved the exact reserved request and validated numerical equivalence without weakening identity/safety checks. Independent local and CI tests confirmed the repair.
+- **Safety qualification:** broker POSTs and Paper account responses were mocked in tests. The new supervised dispatcher is internal-only and capable of a real **Paper** POST only when deliberately called; it has **no** UI, API, engine or scheduler connection. A broker parent acknowledgement never establishes live protective legs. Alpaca Paper autonomous entries remain blocked and Alpaca Live is still disabled.
+
+**Scope boundary**
+This phase introduces a **callable internal supervised Paper POST**, not a UI or automated trading feature. It does not guarantee live stop-loss protection, synchronize active legs continuously, automatically close positions, or cancel orphaned orders. Remaining supervised lifecycle work must reconcile full fills/active stop/TP legs and handle restarts, cancellation, OCO expiry, partial fills and safe flattening before automatic entries may be considered. Crypto Paper auto entries and Alpaca Live remain disabled.
+
+### 10.19 Alpaca Paper dispatched-bracket read-only lifecycle reconciliation and ID continuity
+**Priority:** P0
+**Status:** ✅
+
+Following Phase 10.18's explicitly supervised one-shot Paper bracket POST, independently re-read the **exact dispatched US-equity bracket parent and nested stop/target legs plus separate broker position** on each operator-triggered reconciliation. Store a new historical observation, classify incomplete/partial/terminal states fail-closed, and reject unexplained parent or exit-leg identity drift after a previous verified observation. This is not an automatic trading risk gate.
+
+**Target behavior**
+- [x] Require an accepted, **already claimed/dispatched** Alpaca **Paper US-equity** bracket intent with exact client order ID; never interpret `bracket_reserved_not_submitted` or an unrelated intent as broker exposure. Reject wrong provider, environment, asset, protection mode, or unknown outcome states before broker reads.
+- [x] Pin new reconciliation reads to the official HTTPS Paper endpoint, never Live or a different configured host.
+- [x] Fetch fresh nested parent/leg and independently fetched position truth via the Phase 10.16 observer and strict Phase 10.15 proof, storing each observation and audit. Report `complete_bracket_verified_at_observation_only` only for a fully filled parent with two correctly sized active unfired exits and matching actual position.
+- [x] Maintain the first verified **historical broker parent/stop/target identities** as a continuity baseline; if a later broker snapshot changes any ID, record the new observation as **unverified** (no accepted IDs) until a separately supervised replacement lifecycle exists. Changed IDs cannot silently become an accepted new baseline after restart.
+- [x] Classify unavailable/missing parent, partial fill, filled parent with unavailable/mismatched exits or position, rejected/terminal parent, and pending/unknown parent as unresolved; never convert accepted intents into executed or assert `current_protection_verified=True`.
+- [x] Preserve historical-only proof, durable single-use POST lockout, `automatic_retry=False`, no backend/UI/engine auto routing, Alpaca Live/crypto automatic entry prohibitions, and cTrader safety. No broker POST/cancel/flatten is introduced.
+
+**Acceptance**
+- [x] Focused dispatched-bracket reconciliation, continuity/restart, partial/unknown states, prior reservation/POST and broker-truth tests pass on Windows.
+- [x] Alpaca Paper runtime and cTrader broker safety regressions pass locally with zero actual broker mutations.
+- [x] Full canonical backend suite and frontend build, clean worktree, git diff whitespace checks pass.
+- [x] Exact implementation-head GitHub CI succeeds before verification/merge.
+
+**Verification (2026-10-21)**
+- Operator Windows PowerShell on PR #125 exact implementation SHA `a947cd24e470291709ce1c1406859cead377ba06`: **135/135** focused bracket read-only reconciliation, durable reservation, supervised POST, broker observations, and protective prerequisite tests passed **twice**; **57/57** Alpaca Paper runtime/execution and cTrader Demo/safety regression tests passed.
+- `python scripts/validate.py` passed the complete backend test suite and TypeScript/Vite production frontend build (**707 modules**); `git status --short` empty and `git diff --check origin/main...HEAD` clean.
+- GitHub Actions **#537** completed successfully on exact implementation head `a947cd2`; zero unresolved PR review threads.
+- **Safety qualification:** tests use mocked broker reads and isolated databases, with no actual broker mutation. Complete parent/SL/TP/position identity is **verified only at observation**, not continuous protection. Old observation IDs cannot authorize autonomous trading; Paper auto entries stay blocked.
+
+**Safety boundary**
+Even a successful proof is only *verified at observation*, not a continuous position-protection guarantee or an order-entry enablement signal. The implemented reconciler is a private, explicit read-only function. **Remaining lifecycle work:** authenticated broker-side exit/cancel and OCO reconciliation, actual partial-fill sizing management, safe flatten/orphan cleanup and restart monitoring before considering autonomous Alpaca Paper entries. Crypto Paper auto entry, Alpaca Live, generated Studio source execution and Phase 2.11 remain deferred.
+
+---
+
+### 10.20 Alpaca Paper supervised cancel/exit recovery and partial-fill accounting
+**Priority:** P0
+**Status:** ✅ Supervised-only implementation locally/CI validated and merge-approved; **NOT broker field-verified or automatic-trading ready**
+
+Phase 10.19 is merged in PR #125 (`b29151c`); local `main` was fetched and confirmed synchronized on 2026-10-21. Its completed read-only reconciliation is retained.
+
+**Implemented for local validation**
+- Pure cumulative entry/stop/target/close fill accounting against independently read signed broker position quantities. Partial entries remain unprotected; partial take-profit protection is recognized only when both remaining exit quantities actually match. Replaced/missing/unknown orders, overfills and unexpected external position changes fail closed.
+- Private, explicitly confirmed cancel-and-flatten steps for exact dispatched Paper equity brackets. Each call performs at most one mutation, commits a durable claim first, and requires fresh broker reads on the next call. Cancellation acknowledgement is never terminal-order proof.
+- Native group cancellation and orphan cleanup use exact owned order IDs. A separate quantity-limited market exit is eligible only after the parent and both legs are terminal, inventory is complete, and position quantity matches cumulative fills. It uses its own durable client ID for recovery; no blind POST retries.
+- SQLite exit sessions pin account, parent/SL/TP identities and request values. Close IDs are pinned on observation. Crashed/ambiguous claims remain consumed across restart, and partial closes remain unresolved until exact order/position truth agrees.
+- Supervised entry dispatch enforces configured position capacity, same-symbol exclusion, kill switch and mandatory bracket stops. Pending claims consume capacity under the same SQLite transaction as dispatch. The legacy duplicate guard no longer loses old unresolved intents behind a 200-row display limit.
+- Runtime audit includes a non-overridable readiness report. No UI, API, scheduler or engine route invokes the new exit mutation service. Paper automatic entries, crypto automatic entries and Alpaca Live remain disabled.
+
+**Supervised-only implementation acceptance (mock validation; broker field evidence separately outstanding)**
+- [x] Final focused mock lifecycle/risk/restart/concurrency tests and existing broker regressions.
+- [x] Full canonical backend regression and frontend production build on final implementation.
+- [x] CI passed on exact corrected implementation head **#541** (`a68f044`) and documentation head **#543** (`be880c9`); supervised-only operator merge approval given 2026-10-23. Final roadmap-docs head must pass local checks and CI before merging.
+- [ ] **Deferred external provider validation, not a prerequisite for merging private supervised-only implementation:** separately authorized Paper broker field evidence. No Paper/Live orders were placed in these tests; this evidence is mandatory before unattended/automatic trading or declaring broker lifecycle field verified.
+
+**Local and CI checkpoint (2026-10-22; not an authorization to merge or trade):**
+- Exact branch commit `a68f0440c3008b45b8b52dab93f6f767bfa05d7c`, Windows `tradeagent-v2`: **188/188** focused bracket lifecycle, supervised dispatch, cancellation/close, restart/concurrency/reconciliation/protection tests passed; **57/57** Alpaca and cTrader broker safety regressions passed.
+- `python scripts/validate.py`: full backend suite passed; TypeScript/Vite frontend production build successful (**707 modules**). `git status --short` blank and `git diff --check origin/main...HEAD` clean.
+- CI **#540** on initial handoff SHA `0f8ce39` failed two old supervised tests because the new full-position preflight wasn't mocked. CI **#541** on corrected `a68f044` passed **both backend and frontend jobs**; the fix was a test-isolation-only change.
+- Reviewed cancellation-to-market-close vulnerability: cancelling protective exits can create an **unprotected exposure window**; the exit POST is **not reduce-only**. Durable claims prevent blind resubmission but are **not** unattended-safe recovery. No actual broker orders were placed during the local tests.
+- **Approval boundary (2026-10-23):** operator said "ok let contine" in response to a request for permission to merge this **internal supervised-only capability** with automatic Paper and Live trading disabled. This is **not** broker-order authorization, field-test authorization, account exclusivity assurance, or automatic-entry activation. Those require separate explicit approvals. Broker field evidence, monitoring/escalation, orphan and consumed-claim recovery, and completion accounting remain pending.
+
+**Final exact-head checkpoint (2026-10-23):**
+- Windows `tradeagent-v2` at documentation head `be880c9c2c117773bc04a1ee1b994e26d970640c`: **188/188** focused tests passed, full backend regression passed, TypeScript/Vite build **707 modules**, clean worktree and whitespace diff. Previously **57/57** broker safety regressions passed on the implementation head; no subsequent implementation code edits were made.
+- GitHub Actions **#543** completed successfully for exact `be880c9` head. No unresolved PR review threads. Supervised-only merge approved by operator; no authorization to execute actual Paper/Live orders or enable automation.
+- **Final documentation-only review/head must also pass local validation and GitHub CI prior to merge.** No Phase 10.20 claims of real broker field verification or continuously protected positions are made.
+
+**Remaining dependencies before automatic readiness**
+- [ ] Continuous observation/restart monitoring with bounded response and operator escalation when protection disappears. The current callable inspector does not run in the background.
+- [ ] A separately governed recovery procedure for missing/replaced legs, rejected closes, or consumed claims whose broker outcome remains unknown. Do not synthesize replacement orders or reset claims automatically.
+- [ ] Validate native partial-fill/SL resizing and OCO/cancel timing with authorized Paper observations. Local tests do not prove actual provider behavior.
+- [ ] Establish exclusive account control and an approved response to failure during cancellation-to-close. Cancellation can leave a position unprotected; the new workflow does not promise atomic flattening or uninterrupted protection. Equity exit POSTs are not broker-enforced reduce-only orders.
+- [ ] Journal realized-fill accounting and explicit lifecycle completion policy before releasing unresolved entry reservations for reuse. Snapshot-flat evidence deliberately does not mark an opening intent executed/resolved.
+- [ ] Explicit user approval of a separately reviewed activation change, after all prerequisites pass. No configuration flag or historical snapshot can activate this implementation.
+
+**Provider basis:** [Alpaca order lifecycle documentation](https://docs.alpaca.markets/us/docs/orders-at-alpaca), consulted 2026-10-21. Bracket exits activate only after complete entry fill; group cancellation and OCO cancellation are asynchronous; both exits can fill during a fast-market race; native take-profit partial fills adjust the stop quantity. These behaviors are checked conservatively, not assumed successful.
+
+**Other existing roadmap items remain untouched:** Phase 2.2 calibration evidence; Phase 2.6 natural-position chart field observation; Phase 2.11 account-scoped Journal history; Phase 4.9/4.10 generated-strategy runtime; Phase 5.3 evidence-dependent threshold research; Phase 7 protected-position disconnect field observation; the overall protection acceptance criterion.
+
+
+### 10.21 Alpaca Paper protection monitoring and operator incident escalation — opt-in read-only foundation
+**Priority:** P0
+**Status:** ✅ Internal read-only monitoring foundation mock-verified at implementation head; **NOT provider field-verified, unattended, or activated**
+
+After Phase 10.20's supervised-only merge (PR #126; `11f37f5`), introduce the **smallest independent monitoring slice** without creating another path to submit, cancel or close orders.
+
+**Implemented for validation**
+- [x] Operator-started only: explicit one-shot/interval poller, with separate acknowledgement of read-only Paper field queries. Import, engine boot, UI and scheduler do not automatically start monitoring.
+- [x] Scope accepted Alpaca Paper **US-equity bracket** intents without a 200-record blind spot; skip never-dispatched reservations, escalate unexpected outcome states and fail closed when more than the configured maximum intents require inspection.
+- [x] Reuse fresh Phase 10.20 exact-account/parent/stop/target/position inspection. Classify missing/changed/partial/unprotected exposure, failed or slow reads as unresolved; historical protected/flat snapshots never become continuous protection or an order-entry gate.
+- [x] Durably deduplicate unsafe-status incidents, retain previous incident records when a later snapshot improves, and store last completed poll to identify startup/restart observation gaps at the next sweep.
+- [x] Prevent all broker mutations, retries, automatic recovery, automatic Paper/crypto entry and Alpaca Live routing; preserve cTrader behavior.
+
+**Internal mock-validation acceptance (broker field and unattended operation separately blocked)**
+- [x] Windows focused mock monitor coverage (restart, missing SL, failure, partial/flat, false-clear, unknown state, scope cap, CLI permissions) passed; previous broker safety regression **57/57** passed.
+- [x] Full canonical backend regression and frontend production build (**707 Vite modules**), clean worktree and whitespace diff checks passed locally.
+- [x] GitHub CI **#550** succeeded on exact corrected implementation head `a4dff2359aae657a0e0e384bbfec768865bb071d` (backend and frontend jobs), after first CI #548 and Windows focused tests exposed invalid incident level `critical`; mapping corrected to model-valid `error` with original severity preserved in incident details. Final roadmap-only head must also pass local validation and exact-head CI before merge.
+
+**Local/CI evidence — 2026-10-23:** Operator fetched corrected head `a4dff23` with no local changes; focused bracket monitor + exit/lifecycle/reconcile/supervised tests all passed; Alpaca/cTrader broker-safety suite passed **57/57**; `python scripts/validate.py` passed full backend plus `tsc -b && vite build` (**707 transformed modules**). `git status --short` and `git diff --check origin/main...HEAD` were clean. GitHub Actions #550 backend and frontend both passed on the same implementation commit. No broker field reads or mutations were conducted.
+
+**Remaining operational safety gates — explicitly NOT complete**
+- [ ] No unattended liveness guarantee: process must be started manually; a stopped/crashed monitor cannot raise new incidents until restarted. A missed heartbeat is detected only when another sweep runs. No external watchdog or push alerts.
+- [ ] No account-wide orphan position survey, broker-specific network hard deadline, or proof of response/escalation latency under real provider load. A slow aggregate sweep raises a local incident only after the read returns.
+- [ ] Paper broker field observations need separate explicit authorization; tests use mocks, no actual order submissions, cancels or closes.
+- [ ] Phase 10.20's cancellation-to-close unprotected interval, broker-native partial/OCO field verification, failed-mutation recovery, journal realization and completion accounting all remain unresolved before automatic trading can even be proposed.
+
+This is an **operator-owned monitoring foundation**, not continuously guaranteed protection. Never switch on automatic Paper or Live entries based on these snapshots.
+
+---
+
+
+### 10.22 Independent local Paper bracket monitor watchdog — no broker access
+**Priority:** P0
+**Status:** ✅ Mock-verified **offline, opt-in watchdog foundation**, PR #129 merged as `c41109b` and local `main` synced 2026-10-24; **NOT unattended or externally alerting**
+
+Phase 10.21 is merged in PR #128 (`c456982`) and local main was synchronized with a clean worktree on 2026-10-24. Its opt-in read-only broker snapshot monitor and durable incident log are retained without activation.
+
+**Smallest coherent next slice for local validation**
+- [x] A separate **explicitly operator-started** local SQLite-only watchdog evaluates the timestamp and outcome of completed Phase 10.21 sweeps. It never opens Alpaca connections, modifies orders, or starts a monitor/engine/service automatically.
+- [x] Missing, stale, future, corrupt or unsafe monitor heartbeat yields critical operator attention. A recent safe-status heartbeat remains **historical completed-sweep evidence only** and never proves broker protection.
+- [x] Durable, transactional incident state deduplicates unchanged critical conditions across restarts; later apparent recovery adds a review-required warning without acknowledging the previous incident.
+- [x] A one-shot CLI emits JSON + actionable local console error, with exit **2** on alert and **3** on failed local DB check. Separate opt-in looping mode can re-check intervals. No push/email/webhook or OS job is installed.
+
+**Internal mock-verification acceptance — all passed (final docs-head CI/local gate still pending)**
+- [x] Windows focused mocked watchdog and Phase 10.21 monitor + bracket lifecycle tests passed, including restart, invalid/future timestamps, unsafe heartbeat, alert rearming, CLI codes and no broker calls.
+- [x] Alpaca/cTrader broker safety regression **57/57** passed; `python scripts/validate.py` full backend suite and TypeScript/Vite production build (**707 modules**) passed; local worktree and whitespace diff clean.
+- [x] GitHub Actions **#553** passed backend and frontend jobs on exact implementation head `ee8ea0988e1dbaa687d92640da5ba7a435e53946`; local evidence reviewed. **Final roadmap-only head `eccd45f` also passed local focused/full validation and GitHub CI #554 (backend/frontend); PR #129 merged as `c41109b`, local main synced cleanly.**
+
+**Local/CI verification — 2026-10-24:** Operator switched to `phase-10/alpaca-monitor-watchdog` at `ee8ea09` with clean worktree; all focused watchdog/monitor/bracket tests passed; broker safety **57/57** passed. `python scripts/validate.py` passed full backend regression and `tsc -b && vite build` (**707 modules**). `git status --short` and `git diff --check origin/main...HEAD` were clean. GitHub CI **#553** completed successfully with backend and frontend jobs. Entire validation was local/mocked; no Alpaca broker field calls or trading orders.
+
+**Not delivered by this slice**
+- [ ] Actual independent **unattended** liveness: neither a manually started watchdog nor a stopped monitor can generate timely incidents while the relevant processes are down; no OS-managed service or external notifications.
+- [ ] Account-wide orphan position discovery, broker response deadlines, multi-account supervision, field validation or delivery acknowledgment/escalation SLA.
+- [ ] Resolving the Phase 10.20 cancellation-to-close protection gap, non-reduce-only close, OCO timing/recovery, journal accounting, or permitting Alpaca automatic Paper/crypto or Live trading.
+
+The watchdog's purpose is **local detection when explicitly run**, not an unattended trading safety system.
+
+---
+
+### Alpaca integration closeout — fixed end states and finite safety gates (review PR)
+
+**Priority:** P0 decision and scope control
+**Status:** ✅ Scope review verified and merged as PR #130 (`85ebd76`) on 2026-10-24. Local `main` synchronized cleanly; **no broker activation or field test**.
+
+**Canonical review:** [Alpaca completion review](operations/alpaca-integration-closeout.md). It reconciles roadmap Phases 10.9–10.22 without rewriting their historical acceptance evidence.
+
+- [x] Distinguish **already delivered research** (read-only data and existing trusted-strategy evaluation), **existing supervised simple Paper experiments**, **mock-only protected equity bracket foundations**, and **not-yet-available automatic protected Paper/crypto/Live**.
+- [x] Freeze the **US-equity Paper autonomous** requirements at five finite packages: **B1 account-wide truth/ownership**, **B2 broker failure/protected-close recovery**, **B3 separately authorized real Paper equity bracket field evidence**, **B4 realized-fill ledger and reservation completion**, **B5 independent liveness/escalation plus final protected Paper acceptance**.
+- [x] Require an explicit product-path decision: **A: stop infrastructure expansion and use research/supervised analysis** (no extra deployment), or **B: begin B1 under separate governance** (no automatic entries until B1–B5 and a new authorization/activation PR pass). Crypto and Live remain separate, disabled.
+- [x] Local validation on `56fa702`: clean working tree, docs-only diff (`docs/TRADEAGENT_ROADMAP.md` and `docs/operations/alpaca-integration-closeout.md`), clean `git diff --check origin/main...HEAD`, full `python scripts/validate.py` backend suite and frontend TypeScript/Vite build (707 modules). Exact-head GitHub CI **#556** completed successfully (backend and frontend). Final evidence head `cbaecb6` passed Windows branch/diff checks and exact-head CI **#557** (backend/frontend); PR #130 merged as `85ebd76`, and local `main` matched `origin/main` with an empty working tree.
+
+**Non-negotiable:** Existing Phase 10.20–10.22 mock evidence is not continuous broker protection. No Alpaca orders, Paper field reads, activation, or Windows services are performed by this review.
+
+---
+
+### Option A — initial Alpaca SPY/QQQ strategy-research baseline (2026-10-25)
+
+**Status:** ✅ Read-only SPY/QQQ research script mock-verified and **merged as PR #131** (`88a38d6`) with CI #559/#560/#561 green and operator-local `main` clean. The first **Alpaca historical-data field run was observed and reviewed** on 2026-10-25; the operator-local and GitHub CI acceptance checks for PR #132 passed on evidence head `fdc7ade` (**#566**, backend/frontend). The report-review item is ✅ **verified as research evidence**, and PR #132 was merged as `74887065eb922099a9bc2c7f0d47db5a4fd38f27` after Windows exact-head clean diff and GitHub CI #567 (backend/frontend) passed on `24abb3b`. Operator locally fast-forwarded `main` to the identical `origin/main` commit with an empty worktree. **No strategy profitability or execution realism verified.**
+
+**Operator decision:** Choose **Option A (daily research and explicitly supervised Paper experiments)** after the merged PR #130 closeout. Do **not** start optional autonomous Paper acceptance gates B1–B5 without a separate decision. Automatic Alpaca Paper/crypto entry and Live remain disabled.
+
+**First narrow research item:** Provide a repeatable, manually invoked, **read-only** comparison of the three existing trusted runtime strategies (`sma_cross`, `rsi_reversal`, `breakout`) on Alpaca **SPY/QQQ D1** historical stock bars. Reuse Phase 5.1's existing trusted runtime validation/accounting, 70/30 chronological split, next-bar-open fills, cost assumptions, regime and development-only sensitivity reporting; do not duplicate or modify the trade engine. This only provides a research baseline; no new strategy, optimization sweep, Strategy Studio runtime bridge, portfolio permissions, or broker mutations.
+
+- [x] Windows mocked focused suite **16/16** on `6edb3dc`: SPY/QQQ-only scope, 250–1000 requested daily bars, Alpaca read-only market-data calls, incomplete/current-day bar exclusion, correct strategy matrix, fail-closed no-data handling and explicit JSON output.
+- [x] Windows `python scripts/validate.py`: full backend regression passed and frontend TypeScript/Vite production build passed (**707 modules**); clean working tree and `git diff --check origin/main...HEAD` passed at `6edb3dc`.
+- [x] GitHub Actions **#559** successfully completed both Python backend tests and Node frontend production build at the exact implementation head `6edb3dc6b5121b42abed6009a6c7c52923367393`.
+- [x] Windows final evidence-only head `01473e9` fast-forwarded and checked: documentation-only commit (`docs/TRADEAGENT_ROADMAP.md`), `git diff --check origin/main...HEAD` passed and worktree empty; GitHub Actions **#560** completed successfully (Python backend and Node frontend) on exact `01473e93ede78f2fb59a00e950dc4fe7ec1f62b4`.
+- [x] Final verified-status docs-only head `9b3d11e`: Windows clean branch/diff and exact-head CI **#561** (backend/frontend) passed; PR #131 squash-merged as `88a38d6b095e9ff7b939cf7d534f0cc4eef6a51b`. Operator locally fast-forwarded `main` to identical `origin/main` with empty worktree.
+- [x] **Historical field study and review verified (no trading claim):** Alpaca IEX/raw SPY/QQQ D1 research report observed 2026-10-25, 500 completed bars per symbol, 350 development/150 OOS, with SHA-256 and methodology limitations recorded in [observed study report](research/alpaca-spy-qqq-baseline-2026-10-25.md). Operator locally passed focused **16/16**, complete backend regression and frontend **707-module** build at initial docs head `bae2362`. Three initial Markdown trailing-whitespace errors were fixed at `767dc04`; corrected `ddffd97` passed Windows diff/worktree and GitHub CI **#565** backend/frontend. **Final field-evidence head `fdc7ade792be72f639a00340f4407c0748cb61fa` passed Windows exact SHA, docs-only changed paths, `git diff --check`, and clean worktree, plus exact-head GitHub CI #566 (backend/frontend success)**. The report remains *unverified as profitable/executable strategy evidence*.
+- [x] **Field-study documentation release gate:** Final roadmap-only head `24abb3b19d8fab60ced3bd511f883310fb63f35d` passed Windows docs diff, clean worktree and exact-head GitHub CI #567 (backend/frontend). PR #132 squash-merged to `main` as `74887065eb922099a9bc2c7f0d47db5a4fd38f27`; operator's Windows local `main` equals `origin/main` at this SHA and worktree clean. No strategies or broker orders approved.
+
+**Initial assumptions/limitations:** fee 1 bps per side, slippage 1 bps per side and quoted spread 2 bps are **illustrative**, not provider-verified. The existing normalized percent-return/short-capable auditor is **not** a $500 fractional-share, borrow, split/dividend, order-fill or live-account simulation. Provider stock feed is recorded (default IEX, not consolidated SIP). No holdout-based tuning or strategy promotion.
+
+**Research invocation only after local validation:** `python -m scripts.research_alpaca_strategy_baseline --bars 500 --output "$env:TEMP\alpaca-spy-qqq-baseline.json"` (requires configured Alpaca market-data access; performs read-only historical bars queries only).
+
+---
+
+
+### Option A — observed-session daily performance statistics (2026-10-25)
+
+**Status:** ✅ Implementation verified at code/docs head `a7e2bc6c5c18c17dc736bd25868dd032f16bf3fd`: operator's Windows focused suite **25/25**, full backend regression and 707-module frontend production build passed; `git diff --check origin/main...HEAD` and worktree clean. Exact-head GitHub Actions **#569** backend/frontend both passed. **Final roadmap-status head `10aa119a376213f5dcdac26e69415a216851539b` also passed operator Windows exact-SHA and clean docs-only diff/tree checks and GitHub Actions #570 (both jobs green)**. Final release head `be1e13c2a05c9cab71e591a76f09187cf2f6bac3` passed operator Windows SHA/docs-only diff/worktree and exact-head GitHub CI #571 (backend/frontend). PR #134 squash-merged as `6e2965c3f1c0fc1e4adddcffa990f9a519800c9e` and operator fast-forwarded local `main` to identical `origin/main` with an empty worktree. Historical Alpaca IEX SPY/QQQ study surfaced repeated `FutureWarning` in `backend/services/studio_backtests.py::_daily_metrics` when pandas implicitly pads missing weekend/holiday equity dates before `pct_change()`.
+
+**Smallest change:** In the shared `_daily_metrics` helper used by Strategy Studio and the trusted runtime auditor, **discard unobserved UTC calendar dates after daily resampling** and call `pct_change(fill_method=None)` explicitly. Keep the initial daily return against normalized starting equity 1.0, existing `sqrt(252)` annualization, and current JSON reporting keys untouched. No OHLC protective-exit model, portfolio accounting, broker API, signal algorithm, or execution paths changed.
+
+- [x] Windows focused `backend/tests/test_backtest_realism.py` and `backend/tests/test_runtime_strategy_validation.py` **25/25 passed** at `a7e2bc6`, including Fri→Mon/holiday-gap, same-UTC-session intraday marks, missing/single-session and no-FutureWarning regression cases.
+- [x] Windows full `python scripts/validate.py` **passed** backend regression and frontend TypeScript/Vite production build (**707 modules**); `git diff --check origin/main...HEAD` passed and worktree clean at `a7e2bc6`.
+- [x] Exact implementation-head GitHub Actions CI **#569**, backend tests (Python 3.12) and frontend build (Node 22), completed successfully on `a7e2bc6c5c18c17dc736bd25868dd032f16bf3fd`.
+- [x] **Final status-head verification:** Windows operator fast-forwarded to `10aa119a376213f5dcdac26e69415a216851539b`, confirmed exact local/remote SHA and that the commit changed only `docs/TRADEAGENT_ROADMAP.md`, with clean `git diff --check origin/main...HEAD` and worktree. Exact-head GitHub Actions **#570** completed successfully (backend/frontend). Final release head `be1e13c` passed Windows clean diff/worktree and GitHub CI #571; PR #134 merged as `6e2965c`; Windows local `main` was synchronized to identical `origin/main` with a clean tree.
+- [x] **Item boundary:** The distinct OHLC intrabar SL/TP and gap-through fill-model audit was **not** bundled with the session-statistics fix. It is the next separate item below.
+
+**Interpretation:** The 2026-10-25 baseline JSON is historical evidence of the *previous* score calculation. Its Sharpe/average-daily-return columns must be regenerated before relying on revised statistics; this PR does not re-run Alpaca bars, alter the held-out strategy decision or claim profitability.
+
+---
+
+### Option A — trusted runtime protective exits on observed OHLC bars (2026-10-25)
+
+**Status:** ✅ Research-auditor implementation **locally verified** on Windows at code head `c6d7e1a8da6b6245b474d5cd0c2d58fb564a7d8c`: 28/28 focused runtime/Alpaca tests, complete backend regression, frontend TypeScript/Vite 707-module build, diff check and clean worktree. Exact-head GitHub Actions **#573 passed both backend and frontend**. Final documentation-only head `ae949bb79b52521eb0d63a1a140f759f4de27721` passed Windows exact-head verification/clean diff and GitHub CI **#574** (backend/frontend); PR #135 squash-merged as `ce3524e5b69f3e9a1de9df7ce75db4d5fe4617d6`, followed by the operator's clean synchronized local `main`. After PR #134 merged/synchronized, inspect the trusted StrategyV2 research auditor in `backend/services/runtime_strategy_validation.py`: the old protective-exit helper only checked price at the next open (under a non-zero pending signal) or at bar close, **missing intrabar high/low stop or target touches and open gaps under `no_trade`**, and sometimes filling stop gaps at an unattainable stop level.
+
+**Smallest scoped research fix:** Check **standing protection at every observed bar open**, before next-open signal processing, even under `no_trade`; fill an adverse gap through stop at the **observed open**, favorable gap through target **at the target price**, and suppress ambiguous same-open re-entry. After eligible next-open signal execution, check the bar's **OHLC range**, with conservative **stop-first** precedence if both levels were touched intrabar and their chronological order is unknown. Costs and portfolio accounting remain unchanged. Record explicit protective fill assumptions in the result payload; intrabar exit times are only estimated at candle completion.
+
+- [x] Operator Windows `python -m pytest backend/tests/test_runtime_strategy_validation.py backend/tests/test_alpaca_research_baseline.py -q` passed **28/28**, covering long/short intrabar stop/target, stop-first ambiguity, adverse stop gaps, favorable target gaps, `no_trade` protection and no same-bar duplicate re-entry on `c6d7e1a`.
+- [x] Operator Windows full `python scripts/validate.py` **passed** backend regression and frontend TypeScript/Vite production build (**707 modules**); exact branch SHA `c6d7e1a8da6b6245b474d5cd0c2d58fb564a7d8c`, `git diff --check origin/main...HEAD` and clean worktree verified.
+- [x] GitHub Actions **#573** on exact code/docs head `c6d7e1a8da6b6245b474d5cd0c2d58fb564a7d8c` completed **success**, backend Python 3.12 tests and frontend Node 22 production build.
+- [x] **Final release gate:** Windows verified documentation-only head `ae949bb79b52521eb0d63a1a140f759f4de27721`, branch/origin equality, `git diff --check` and clean worktree. Exact-head CI **#574** passed backend/frontend; PR #135 merged as `ce3524e5b69f3e9a1de9df7ce75db4d5fe4617d6`, and operator's Windows local `main` fast-forwarded to identical origin commit with empty worktree.
+- [x] **Separate follow-on boundary:** OHLC price-bar integrity was not included in PR #135; it is now the next isolated research-validity item below. Synthetic intrabar timestamps, broker-specific fills, spread/slippage calibration and rerunning Alpaca SPY/QQQ remain **deferred**. No automatic Paper B1–B5, crypto or Live enablement.
+
+**Limits:** This is deliberately a **historical research-accounting** change in the trusted runtime auditor, not a change to live broker stop placement or Strategy Studio generated-code backtests. OHLC does not reveal intrabar event order, gaps can have worse real fills than an observed open, and conservative stop-first does not prove execution realism. Previously recorded 2026-10-25 study statistics do not reflect this new model.
+
+---
+
+### Option A — historical OHLC data-integrity gate for research (2026-10-26)
+
+**Status:** ✅ Implementation verified on operator Windows at exact code/docs head `bcf8aeb5b7a2bfb93481af9b9ff02dd9010259f5`: focused **49/49**, full backend regression and frontend production build (**707 modules**), clean diff and working tree. Exact-head GitHub Actions **#576** passed both Python backend and Node frontend. **Final evidence head `8d424836120b125393aac2dc7d6ca2dcef47694d` passed operator Windows exact-SHA/docs-only diff/clean tree and GitHub CI #577 backend/frontend; PR #136 was squash-merged as `9384ab1567ea105008f0848d067a8a2afc698015`, with operator's Windows local `main == origin/main` and an empty worktree.** PR #135's historical protection now uses observed OHLC extremes; malformed historical candles can falsely trigger or suppress stops/targets. The shared research preparation function (`backend/services/studio_backtests.py::_prepare_market_frame`) checked numeric/positive OHLC values and timestamp ordering, but **not** whether highs contain both open/close and lows stay below them. This item proceeds only after the verified PR #135 merge and clean operator `main` sync.
+
+**Smallest change:** Reuse `backend.services.market_bar_validation.assess_market_bar_snapshot` (already used for live market-data integrity) on **every** observed research bar, with `check_extreme_range=False` to preserve legitimately volatile historical observations. Reject malformed high/low ordering or open/close outside range with an HTTP 400 identifying the offending zero-based bar position **before** Strategy Studio or trusted runtime auditor computes signals/fills; never silently repair synthetic extremes.
+
+- [x] Operator Windows focused `backend/tests/test_backtest_realism.py`, `backend/tests/test_runtime_strategy_validation.py` and `backend/tests/test_alpaca_research_baseline.py` **49/49 passed** at `bcf8aeb5`, covering malformed first/middle/last historical candles, rejection before strategy evaluation and valid wide-range bars.
+- [x] Operator Windows `python scripts/validate.py` **passed** complete backend regression and frontend TypeScript/Vite production build (**707 modules**). Confirmed exact branch SHA `bcf8aeb5b7a2bfb93481af9b9ff02dd9010259f5`, `git diff --check origin/main...HEAD` and clean worktree.
+- [x] Exact implementation-head GitHub Actions **#576** on `bcf8aeb5b7a2bfb93481af9b9ff02dd9010259f5` completed **success**, both backend Python 3.12 tests and frontend Node 22 production build.
+- [x] **Final release gate:** Operator Windows verified final docs-only head `8d424836120b125393aac2dc7d6ca2dcef47694d`, exact local/remote equality, single-file roadmap diff and clean worktree. Exact-head GitHub CI **#577** passed backend/frontend; PR #136 merged as `9384ab1567ea105008f0848d067a8a2afc698015`, and operator's local `main` fast-forwarded to identical `origin/main` with empty worktree.
+- [x] **Next-item boundary:** Historical research timestamp overlap checks were not bundled with the OHLC price-integrity fix; they are the next distinct, narrow item below. Broker-specific fills, slippage/spread assumptions, and read-only Alpaca SPY/QQQ rerun remain deferred. No autonomous order permission changes.
+
+**Limits:** This is input validation for offline research, not a claim that Alpaca/cTrader bars are comprehensive or provider-verified; no trading execution, API, signal strategy or profitability approval is changed. The existing 2026-10-25 study predates this check.
+
+---
+
+### Option A — reject overlapping intraday historical bar timestamps (2026-10-26)
+
+**Status:** ✅ Released and operator-clean-synchronized. Windows focused **58/58**, NumPy-specific warning check, full backend/frontend **707 modules** and exact implementation CI **#584** on `2d6d24a` passed. Final evidence-only head `c7ab4c21211081ba7bdcf0dac00686bcb470c365` was verified on Windows and exact-head CI **#586** (backend/frontend) passed; PR #137 merged as `a573cea3c81f143a99a66555e5beeef17dad60dc`, and operator local `main` matched `origin/main` with clean worktree. PR #136's OHLC consistency gate passed Windows tests and GitHub CI and was merged and cleanly synchronized before starting this item. The shared `studio_backtests._prepare_market_frame` normalized and sorted timestamped historical bars and rejected exact duplicates, but **allowed two different M5/H1 bar starts to be closer than one candle duration**, creating overlapping observed candles. This undermines the completed-bar / next-open timing premise of Strategy Studio and trusted runtime backtests.
+
+**Smallest scoped change:** Check strictly positive UTC start intervals against the **declared timeframe width** for M1, M5, M15, M30 and H1. Reject any two sequential starts less than one bar apart with HTTP 400 and their sorted positional indexes **before strategy signals or protective-exit research**. Preserve allowed longer weekend/holiday/missing-bar gaps; never forward-fill or invent observations. **Do not impose this guard on H4/D1:** market sessions, time zones and DST can shift these bar starts and require separate exchange-calendared evidence before stricter rules.
+
+- [x] Operator Windows focused 58/58 tests passed on `2d6d24a` with the new NumPy timedelta deprecation treated as an error. Covers all five intraday intervals, pre-analysis rejection, legitimate gaps and H4/D1 exemptions. The separate third-party Protobuf deprecation remains outside this PR.
+- [x] Operator Windows full `python scripts/validate.py` passed backend regression and frontend 707-module build on `2d6d24a`; local/tracking SHA matched; `git diff --check origin/main...HEAD` and worktree clean.
+- [x] Exact implementation-head GitHub Actions #584 at `2d6d24ab62ddfb19d6427d9f2261f83c43383e15` passed backend Python 3.12 and frontend Node 22.
+- [x] Final evidence-only docs head `c7ab4c21211081ba7bdcf0dac00686bcb470c365` passed Windows exact-SHA, docs-only diff and clean-worktree checks; GitHub CI **#586** passed backend/frontend; PR #137 merged at `a573cea3c81f143a99a66555e5beeef17dad60dc`; operator local `main` fast-forwarded to same remote SHA and worktree clean.
+- [x] Separate research scope identified below: Alpaca **D1 New York daily-bar session-start labels** are the next focused item, without touching H4 calendars, exact intrabar exit time, broker execution or future read-only SPY/QQQ rerun.
+
+**Scope:** Historical offline research input validation only. No mutation of cTrader/Alpaca broker order paths, StrategyV2 signal algorithms, risk permissions, price bars or prior research reports. This guard does not establish the source-feed trading calendar, precise intrabar fill time or profitability.
+
+---
+
+### Option A — Alpaca D1 New York session-label integrity (2026-10-26)
+
+**Status:** ✅ Released and operator-main-synchronized. Windows implementation focused **61/61**, full backend regression and **707-module** frontend build passed at `46dfb9d`. Final docs-only head `7607dac958df49d391ee79d3be16344c1f421cb7` passed operator Windows and exact-head GitHub Actions **#590** (Python/Node green). PR #138 squash-merged as `cca795d75ddb4ac1c9cf2feb01330d8770e4ce1e`; operator's local `main == origin/main`, worktree clean. The previous PR #137 historical intraday timestamp guard was merged and the operator's Windows local `main` was synchronized cleanly at `a573cea3c81f143a99a66555e5beeef17dad60dc`. This separate item follows the roadmap's remaining *D1/H4 exchange calendars and provider timestamp semantics* boundary, starting with **only the existing read-only Alpaca SPY/QQQ D1 baseline** in `scripts/research_alpaca_strategy_baseline.py`.
+
+**Observed issue:** The existing shared research frame validator checks timestamp ordering and intraday overlaps, but intentionally exempts D1/H4. The Alpaca baseline accepted **daily bars labeled at arbitrary UTC hours or on weekends** even though Alpaca historical US-stock daily aggregates are labeled by the **New York local trading date**, at **00:00 America/New_York** (04:00 or 05:00 UTC depending on DST). Such mislabeled bars can corrupt chronological split, eligibility and elapsed hold-time interpretation. No blanket 24-hour UTC separation is valid across daylight-saving changes.
+
+**Smallest research fix:** On D1 SPY/QQQ bars **retained after the existing conservative current-UTC-day exclusion**, require each returned bar start to convert to **local midnight America/New_York on a weekday**. Reject weekend or non-midnight session labels before calling the trusted runtime auditor, without rewriting timestamps, inventing calendar sessions or placing trades. Preserve legitimate 04:00/05:00 UTC alternation across DST. Record the label convention and explicitly report that **NYSE exchange holidays, early closes, real daily close time, broker fills and corporate-action adjustments remain unvalidated**. Existing date cutoff remains conservative; do not promote partial daily bars.
+
+- [x] Operator Windows focused `backend/tests/test_alpaca_research_baseline.py`, `backend/tests/test_backtest_realism.py`, `backend/tests/test_runtime_strategy_validation.py` passed **61/61** on `46dfb9d`, covering New York label DST, weekend, UTC-offset and pre-audit rejection.
+- [x] Operator Windows full `python scripts/validate.py` passed backend regression and frontend TypeScript/Vite production build (**707 modules**); local `HEAD == origin/fix/alpaca-d1-ny-session-stamps == 46dfb9dfb0b6995feacfb17be82d35af04e3e660`, `git diff --check origin/main...HEAD` passed and worktree clean.
+- [x] Exact implementation-head GitHub Actions **#588** on `46dfb9dfb0b6995feacfb17be82d35af04e3e660` completed **success**, backend Python 3.12 and frontend Node 22 both green.
+- [x] Final documentation-only head `7607dac958df49d391ee79d3be16344c1f421cb7` Windows SHA/changed-path/diff/worktree verified and GitHub Actions **#590** backend/frontend passed; PR #138 merged `cca795d75ddb4ac1c9cf2feb01330d8770e4ce1e`; operator local `main` fast-forwarded to matching `origin/main` cleanly.
+- [x] Exchange trading-day / holiday calendar and early-close truth scoped as the **next isolated read-only item** below. H4 provider timestamps, actual daily event-time assumptions, broker fills/slippage and read-only Alpaca SPY/QQQ experiment rerun remain later work.
+
+**Scope:** No live/Paper order placement, no strategy modifications, no calendar API/remote provider requests beyond existing read-only historical bars, no automatic strategy approval. The D1 label validation is **not** a full NYSE calendar validation.
+
+---
+
+### Option A — Alpaca D1 read-only exchange-session calendar cross-check (2026-10-27)
+
+**Status:** ✅ Released and operator-main-synchronized. Implementation SHA `b49be6e079434c3080690b8e77f0e67632ec27d9` passed Windows **73/73** focused, full backend regression, **707-module** frontend build and GitHub CI **#594**. Final docs-only head `0c8218e447b3901ae8da03a51b49333787323701` passed Windows exact-SHA/docs-only diff/worktree and CI **#595**. PR #139 squash-merged as `a2efd26e47608b1aa503e7a524e94f3ec750e2fc` and operator Windows local `main` matched `origin/main` cleanly. PR #138 NY-local D1 session labels was merged as `cca795d75ddb4ac1c9cf2feb01330d8770e4ce1e` and the operator confirmed clean, matching Windows local `main` / `origin/main`. The previous step validated only local-midnight and weekdays; a **weekday market holiday can still pass** without independent exchange-calendar evidence.
+
+**Smallest scoped fix:** For the read-only Alpaca SPY/QQQ D1 baseline only, request Alpaca's **Paper Trading API** `GET /v2/calendar` bounded by first/last observed `America/New_York` daily-bar dates. This endpoint reports actual exchange **trading dates** (missing holiday closures) and regular/early `open` / `close` hours. Validate the response shape, in-range unique dates and clock ordering; **reject any observed bar dated outside the returned exchange sessions before auditor evaluation**, rather than silently dropping or relabeling it. Record per-symbol observed-session count, early-close observations and unobserved exchange sessions as data provenance; do not invent missing candles or claim IEX/SIP completeness. Fail closed if the calendar API is unavailable or malformed. Use existing scoped Alpaca credential retrieval and **GET only** via the Paper API host; do not import order paths, add persistence or issue any account/order/position requests.
+
+- [x] Operator Windows **73/73** focused tests passed on `b49be6e` across `backend/tests/test_alpaca_market_data.py`, `backend/tests/test_alpaca_research_baseline.py`, `backend/tests/test_backtest_realism.py` and `backend/tests/test_runtime_strategy_validation.py`: mocked GET-only calendar, exchange-holiday rejection, early-close metadata, no fabricated bars.
+- [x] Operator Windows full `python scripts/validate.py` passed backend tests and TypeScript/Vite frontend **707-module** production build. Exact local/tracked branch SHA `b49be6e079434c3080690b8e77f0e67632ec27d9`, clean `git diff --check origin/main...HEAD`, and clean worktree were verified. A redundant second `git switch --track -c` failed because the local branch already existed; it did **not** invalidate the first successful run or either set of tests.
+- [x] Exact implementation-head GitHub Actions **#594** at `b49be6e079434c3080690b8e77f0e67632ec27d9` completed **success** (backend Python 3.12 and frontend Node 22).
+- [x] Final documentation-only head `0c8218e447b3901ae8da03a51b49333787323701` passed Windows exact SHA, docs-only changed path, diff and clean worktree, plus GitHub CI **#595** backend/frontend. PR #139 merged `a2efd26e47608b1aa503e7a524e94f3ec750e2fc`; operator `main == origin/main`, worktree clean.
+- [x] Separate follow-on **missing expected exchange-session gate** scoped below; H4 provider stamps, precise intrabar event/exit-time, broker-specific fills/slippage and read-only SPY/QQQ rerun remain separate.
+
+**Limits:** Alpaca calendar evidence is authoritative for the API response at research time, but it does **not** establish data-feed completeness, real execution prices, end-of-day bar timestamps or true strategy profitability. No broker order routing, cTrader behavior, autonomous Paper/crypto/Live trading, strategy selection or risk permissions changed. The API documents core session early-close times but they are **reported, not used as fills**.
+
+**Reference:** Alpaca documented trading calendar `GET https://paper-api.alpaca.markets/v2/calendar`, bounded `start/end` with `date_type=TRADING` and per-day `date/open/close` (including early closes).
+
+---
+
+### Option A — reject missing scheduled D1 trading sessions before Alpaca research (2026-10-28)
+
+**Status:** ✅ Released and clean operator-main synchronized. Implementation SHA `20c876dce612efe4242b5255b0bb79e2cc945a37` passed operator Windows **76/76** focused, full backend regression/707-module frontend, clean diff/worktree and exact-head GitHub CI **#597**. Final docs-only head `a30557336d84c270c06a724daf7308da39b0183a` passed Windows SHA/docs-only changed-file/diff/worktree verification and GitHub CI **#598** (Python backend and Node frontend). PR #140 squash-merged as `d0b53a905aa358517b516a74a99882324e0e2650`; operator Windows local `main` equals `origin/main` at this SHA, clean. PR #139's exchange-calendar observed-bar validation was merged as `a2efd26e47608b1aa503e7a524e94f3ec750e2fc`, and the operator confirmed a clean synchronized Windows `main`. PR #139 deliberately reported **unobserved expected exchange trading days** without synthetic prices. A missing scheduled weekday bar could still enter strategy scoring, so this next separate item closes that research-integrity gap.
+
+**Smallest research-only fix:** Reuse the previously fetched bounded Alpaca Paper `GET /v2/calendar` response for the observed `America/New_York` D1 date range. After verifying that **all observed bars are on calendar trading dates**, reject any **in-range scheduled trading date with no observed SPY/QQQ candle** before StrategyV2 auditing. Report symbol, missing count and at most three sorted ISO dates (plus ellipsis if needed); never invent/forward-fill candles, silently repair a series, or write a JSON report on CLI failure. Holidays, early closes and DST produce **no false missing dates** because the existing exchange calendar is the expected-date source. Only the period **bounded by first and last observed D1 bar** is checked; there is no claim about periods outside these bounds. A success documents that trading-session coverage was checked, **not** that IEX/SIP price provenance, corporate actions, true fills or profits are independently verified.
+
+- [x] Operator Windows focused **76/76** passed on implementation head `20c876d` across `backend/tests/test_alpaca_research_baseline.py`, `backend/tests/test_alpaca_market_data.py`, `backend/tests/test_backtest_realism.py`, and `backend/tests/test_runtime_strategy_validation.py`, including one/four missing exchange dates, bounded diagnostics, early-close success, pre-audit rejection, no synthetic candles or failed-run JSON.
+- [x] Operator Windows full `python scripts/validate.py` passed backend regression and TypeScript/Vite frontend (**707 modules**); exact SHA `20c876dce612efe4242b5255b0bb79e2cc945a37` matched the GitHub tracking feature branch; `git diff --check origin/main...HEAD` and worktree clean. A pasted PowerShell `else` token initially failed to switch branches and accidentally advanced local `main`; the operator then repaired it safely, confirming local `main == origin/main` at `a2efd26` and checked-out feature branch == remote `20c876d`, with clean diff/worktree. No regression rerun was needed after the no-code branch repair.
+- [x] Exact implementation-head GitHub Actions **#597** at `20c876dce612efe4242b5255b0bb79e2cc945a37` completed **success** (backend Python 3.12 and frontend Node 22).
+- [x] Final docs-only head `a30557336d84c270c06a724daf7308da39b0183a` operator Windows exact SHA, only-roadmap changes, diff and clean worktree passed; GitHub Actions **#598** backend/frontend succeeded; PR #140 squash-merged as `d0b53a905aa358517b516a74a99882324e0e2650`, and operator Windows local `main == origin/main`, clean.
+- [x] Identify **count-level requested/returned/retained D1 sample-depth provenance** as the next small independent work item below. Genuine external market-data completeness evidence, H4 provider timestamps, intrabar event-time, broker fills/slippage and read-only SPY/QQQ rerun remain later separate tasks; no strategy promotion.
+
+**Scope:** Research-only SPY/QQQ historical D1 data integrity. No additional API calls, broker orders, account actions, engine configuration, live/Paper order rights or automatic trading. Exchange calendar coverage is **not** strategy profitability evidence.
+
+---
+
+### Option A — Alpaca D1 requested-vs-retained sample-depth provenance (2026-11-01)
+
+**Status:** ✅ Released and clean operator-main synchronized. On code head `ff7bf1e52f3a1106436b9959e62db5b3278c31db`, Windows **77/77** focused tests, full backend regression, frontend **707-module** build, clean branch/diff/worktree and exact GitHub CI **#600** passed. Final documentation-only head `84b72b7639b60d9c78841f9d24d526f95437e0b1` passed Windows SHA/changed-path/diff/worktree verification and exact GitHub CI **#601** (backend/frontend). PR #141 squash-merged as `defb14e4f16f3f53d098672814229b13cd78334d`; operator Windows clean-fast-forwarded `main == origin/main` to this SHA. PR #140 missing-calendar-session fail-closed validation was merged as `d0b53a905aa358517b516a74a99882324e0e2650` after Windows focused **76/76**, full backend/frontend build, implementation CI #597 and final docs-only CI #598; operator Windows clean-synchronized `main` to that SHA. The read-only SPY/QQQ report currently prints `requested_bars_per_symbol` (e.g. 500) without making separately visible how many D1 bars the provider actually returned and how many remained after conservative removal of potentially incomplete current-UTC-day bars. A requested 500 with only 260 retained can still pass the pre-existing **minimum 250** guard; readers must **not** mistake the requested sample length for observed history.
+
+**Smallest scoped fix:** For each already authorized, read-only SPY/QQQ Alpaca `get_bars` call, record **requested**, **provider-returned**, **retained completed** and **conservatively excluded current-UTC-day** bar counts. Separately disclose provider request shortfall and retained-sample shortfall and whether the requested completed count was met. All accounting must use the **same returned source frame** and existing filtering rules; no extra provider requests, data fabrication, calendar changes, altered minimum sample gate, strategy scoring/selection modifications, broker/account writes or trade commands. Explicitly mark that even full numeric sample depth **does not independently verify IEX/SIP feed completeness, corporate-action treatment, timestamp authenticity, fills or a profitable strategy**.
+
+- [x] Operator Windows **77/77** focused tests passed at `ff7bf1e52f3a1106436b9959e62db5b3278c31db` across `backend/tests/test_alpaca_research_baseline.py`, `backend/tests/test_alpaca_market_data.py`, `backend/tests/test_backtest_realism.py` and `backend/tests/test_runtime_strategy_validation.py`: provider/retained shortfall, fulfilled request count, and conservative current UTC day exclusion.
+- [x] Operator Windows full `python scripts/validate.py` passed backend regression and frontend TypeScript/Vite **707-module** production build at `ff7bf1e`; local `HEAD == origin/research/alpaca-d1-sample-depth-provenance`, `git diff --check origin/main...HEAD` passed, and worktree clean. Local `main` and `origin/main` confirmed at prior merged PR #140 SHA `d0b53a905aa358517b516a74a99882324e0e2650`.
+- [x] Exact implementation-head GitHub Actions **#600** at `ff7bf1e52f3a1106436b9959e62db5b3278c31db` completed **success** (backend Python 3.12 and frontend Node 22).
+- [x] Final docs-only head `84b72b7639b60d9c78841f9d24d526f95437e0b1` passed Windows exact SHA, only-roadmap diff, clean PR diff/worktree and GitHub CI **#601** backend/frontend; PR #141 merged as `defb14e4f16f3f53d098672814229b13cd78334d`, operator local `main == origin/main` clean.
+- [x] Next distinct item is **a manually initiated, read-only SPY/QQQ D1 research revalidation** on the now-merged research-integrity gates (protocol below); any independently verified external feed/source completeness, H4 bar-start semantics, intrabar event timing and broker execution/cost realism remain separate. No automatic trading or strategy promotion.
+
+**Limit:** Counts are **provider/processing provenance**, not an exchange-signed audit. Numeric sample completeness is not proof of adjusted or actionable historical market data. A count shortfall remains visible without inventing a new cutoff policy in this item.
+
+---
+
+### Option A — supervised read-only SPY/QQQ D1 field revalidation (2026-11-01)
+
+**Status:** ✅ **Read-only study verification released, PR #142 merged and operator local `main` synchronized cleanly.** On exact PR head `33165685fc7af0d8ef2d9d00dbf7aff0389390f0` the Windows focused **77/77**, full backend regression and **707-module** frontend build passed; GitHub CI **#603** backend/frontend completed success. The operator's read-only SPY/QQQ study returned exit code 0, SHA-256 verified JSON and no Git changes or order requests. Full report was independently parsed and its six strategy rows reviewed in `docs/research/alpaca-spy-qqq-d1-revalidation-protocol.md`; **no strategy approved**. The original historical field report from 2026-10-25 predates separately merged corrections to daily-return statistics (#134), protective OHLC fill logic (#135), candle validity (#136), intraday timestamp overlaps (#137), Alpaca New York D1 labels (#138), dated exchange sessions (#139), missing expected daily sessions (#140), and historical sample-depth transparency (#141). PR #141 merged as `defb14e4f16f3f53d098672814229b13cd78334d` and the operator confirmed a clean synchronized Windows `main`. That read-only field observation is complete, checksum-matched and reviewed; the subsequent separate issue is the modeled breakout stop-exit chronology trace below, not another unverified feed or trading change.
+
+**Single item:** Prepare a bounded, reviewable and **GET-only** field rerun protocol at [`docs/research/alpaca-spy-qqq-d1-revalidation-protocol.md`](research/alpaca-spy-qqq-d1-revalidation-protocol.md). Invoke the **unchanged** `python -m scripts.research_alpaca_strategy_baseline --bars 500 --output <outside-repository file>` on an operator-controlled Windows environment only after clean branch/diff and relevant test validation. Disclose the UTC observation time, exact code SHA, report SHA-256, SPY/QQQ D1 sample counts/calendar-check provenance, costs and the six strategy research rows; **do not claim the old holdout remains independent, compare outcomes as causal improvements, promote a winner, or call order/account/position mutation tools**. A missing-session/credential/provider failure is an acceptable **fail-closed diagnostic outcome** and must be reviewed without bypassing guards or inventing bars. The original 2026-10-25 report remains immutable historical evidence.
+
+- [x] Windows exact branch `33165685fc7af0d8ef2d9d00dbf7aff0389390f0` matched tracked GitHub feature SHA; diff only two intended research/roadmap docs, `git diff --check origin/main...HEAD` passed, worktree clean; **77/77** focused Alpaca/research/runtime tests and full `python scripts/validate.py` backend regression/707-module frontend build passed.
+- [x] Operator's **2026-11-01 read-only field attempt** at UTC `2026-11-01T17:28:11.364126+00:00` returned **exit code 0**, `research_only=true` semantics, **0 broker order requests**, and an outside-repository 96,138-byte JSON with verified SHA-256 `5D722D667F9AAB412DBB1D6E5F0B261E0B8C01BBFB868ACC161F37A5BF9C67E7`. SPY/QQQ each: 500 requested/returned/retained D1 candles, 0 missing scheduled exchange days in observed range, 5 early-close observations, 0 shortfall. **Six model-output strategy rows have been reviewed**, including large old/new diagnostic divergence. No IEX/SIP feed completeness, adjusted-price/real fill validation or profitable edge claimed. See research protocol's observed-result section.
+- [x] GitHub Actions **#603** exact original PR head `33165685fc7af0d8ef2d9d00dbf7aff0389390f0` passed Python backend and Node frontend. Operator's uploaded JSON parsed and SHA-256 checked; research interpretation and limitations recorded in this section and separate study protocol. **Five of six full-window net returns were negative**, the only positive full result was QQQ RSI reversal (+6.941%) with negative reused OOS (-6.5688%), and OOS breakout positive SPY/QQQ (+5.6937%/+10.1691%) occurred on 9/11 trades and with 0 target exits; no winner promoted.
+- [x] Final documentation-only SHA `67d638e59c7d886108a4e4b4e0f12626c12ced39` Windows exact-SHA, changed-path, clean PR diff/worktree verification and GitHub CI **#605** Python backend/Node frontend passed. PR #142 squash-merged at `b7056ddb8db4c8d015a73453e10105eb38103fd0`. Operator Windows local `main == origin/main` at that SHA, clean worktree; exit status `## main...origin/main`.
+- [x] Next isolated research question is the **opt-in OOS breakout modeled stop/target-update and exit trace**, scoped below. Independent feed coverage, corporate actions, H4 timestamps, intrabar event-time truth, broker fill/cost realism and strategy promotion remain **later separate work**; no autonomous Paper/crypto/Live activation.
+
+**Scope:** GET-only market data and paper exchange calendar from existing scripts, local output only. This item neither changes production code nor authorizes trading, and its report by itself cannot establish profitability or live fill/borrow realism.
+
+---
+
+### Option A — breakout OOS simulated stop-update and exit-trace provenance (2026-11-01)
+
+**Status:** ✅ **Released.** PR #143 passed operator Windows focused/full and CI #609; final documentation SHA `47daa5e59f4d741d51940f02d2dd899e109658df` passed operator Windows and CI #610; squash-merged as `03d48a0d0d11a34fc1ae14572588cbfb27deb974` and operator local `main` synchronized cleanly. PR #142's 2026-11-01 read-only study is now merged as `b7056ddb8db4c8d015a73453e10105eb38103fd0`, and operator Windows `main == origin/main` at that SHA with clean worktree. The saved IEX raw D1 report (500 bars per SPY/QQQ) showed **positive reused OOS modeled returns** for breakout (SPY +5.6937% on 9 trades; QQQ +10.1691% on 11 trades), although **every one of those OOS exits was labeled `stop_loss`**, with no `take_profit` exits. Aggregate statistics cannot explain whether modeled profitable stop exits came from same-direction strategy protection updates; they do not prove exchange fills.
+
+**One small research-integrity change:** Preserve the trusted runtime's present decision/fill arithmetic and all aggregate metrics. Add an **opt-in, default-off** `_runtime_accounting(include_trade_trace=True)` diagnostic for an OOS slice, propagated by `_audit_on_frame(include_holdout_trade_trace=True)` and invoked only for the **SPY/QQQ breakout OOS** part of the existing manually run, read-only Alpaca report. Record one row per **modeled trade**: entry/exit bar and assumed time, direction, entry/exit modeled price, original/current stop and target, ordered same-direction stop/target update events applied at next opens, exit classification, modeled fill phase, marked-at-window-end status and net modeled trade return. Distinguish prior-position gap-open stop priority (before any same-bar signal/update), same-bar OHLC intrabar modeled exits, and non-executed final marks. The trace **is not** an independent broker fill/time/adjustment audit and must never be described as realized P&L. Keep ordinary Studio/runtime audit output unchanged unless opted in.
+
+- [x] Operator Windows focused `backend/tests/test_runtime_strategy_validation.py`, `backend/tests/test_alpaca_research_baseline.py`, `backend/tests/test_backtest_realism.py` and `backend/tests/test_alpaca_market_data.py`: **80/80 passed** at `0ed163d7f26cb2cf305199365157ede0801d029d`, covering deterministic profitable **stop-loss** after a same-direction next-open stop update, adverse open-gap stopping **before** update/re-entry, optional trace off by default, breakout-only research opt-in and existing no-order/test stability.
+- [x] Operator Windows full `python scripts/validate.py` **passed** complete backend regression and frontend TypeScript/Vite build (**707 modules**) at exact local/tracked feature SHA `0ed163d7f26cb2cf305199365157ede0801d029d`; `git diff --check origin/main...HEAD` passed and worktree remained clean. Exact code-head GitHub Actions **#609** succeeded for Python 3.12 backend tests and Node 22 frontend production build. No trading or provider field rerun was needed for deterministic trace arithmetic.
+- [x] Final documentation-only head `47daa5e59f4d741d51940f02d2dd899e109658df` passed operator Windows exact SHA/diff/worktree and GitHub CI #610 (Python and Node). PR #143 squash-merged as `03d48a0d0d11a34fc1ae14572588cbfb27deb974`; operator local `main == origin/main` clean. Next work redirected to real application acceptance.
+- [ ] **Later separate item** only: manually rerun read-only SPY/QQQ field research with new trace, review all 9+11 OOS simulated exits against their update chronology and checksum, and decide whether any code fault merits its **own PR**. Independent IEX/SIP feed accuracy, corporate actions, H4 bar time, true intrabar order and broker-specific borrowing/fill/costs remain separately unverified; **no strategy promotion**.
+
+**Scope:** Opt-in modeled research diagnostics only. No change to trading rules, P&L calculations, engine execution, endpoint permissions, account state, provider requests, autonomous paper/crypto/live trading, or strategy selection. The OOS window is already observed/consumed and **not a fresh holdout**.
+
+---
+
+### Deferred cross-project track — private ChatGPT trading assistant migration (planning only, 2026-10-25)
+
+**Status:** 📋 **Deferred, not started.** [GitHub issue #133](https://github.com/maghdam/GenAI-MultiAgent-TradingSystem/issues/133) records the corrected user-approved architecture and future acceptance gates. **TradeAgent draft PR #127 stays on hold, unmerged.** This work is **not** the current TradeAgent roadmap item.
+
+**Authoritative clarified decision:** The user supplied the full relevant ChatGPT-plugin planning discussion as an attached project-chat transcript. **First preserve and migrate the existing “SMC Swing Trading CTrader New version” Custom GPT to a PRIVATE plugin, working primarily in the existing `maghdam/chatgpt-trading-strategy-assistant` repository and its cTrader/SMC Render backend.** Keep `maghdam/GenAI-MultiAgent-TradingSystem` as a separate platform; its APIs are **optional later** extensions, *not* a dependency for the initial GPT migration. An optional public, account-free **research-only** edition comes last. The prior roadmap wording incorrectly made the TradeAgent MCP bridge the first required plugin dependency; this entry corrects that interpretation.
+
+**Future plugin-specific sequential milestones (distinct PRs in the owning repository after current TradeAgent tasks):**
+- **Plugin 1 — Existing GPT migration (old repository + ChatGPT UI):** Back up published GPT instructions, knowledge and Actions; verify the live configuration and migrate to a private plugin; disable/de-scope legacy `/place-order` and all mutating Actions in the initial research-only experience.
+- **Plugin 2 — Existing Render/cTrader backend:** Add an authenticated, TLS-protected, server-authorized **read-only** MCP interface for SMC `/analyze`, candles, data provenance and freshness. Research tools only; no open reverse proxy/tunnel, credential exposure, order execution or automatic startup.
+- **Plugin 3 — Private daily market research:** Macro/economic news, TradingView-supported chart context, SMC multi-timeframe analysis, EMA context, session rules, and explicit **NO TRADE** / discipline constraints (preapproved sizing, no duplicates, SL/TP proposed before hypothetical entries, no widened stops or recovery trades).
+- **Plugin 4 — Strategy research & plugin interfaces (old repository):** Add EMA 9/20/50/200, pullbacks and other experimentally validated methods while preserving SMC; synchronize machine-readable schema, backend and GPT instructions; distinguish analysis from orders.
+- **Plugin 5 — Alpaca ChatGPT Paper connector:** Test the **separate** Alpaca plugin for read-only US-stock/ETF research alongside cTrader for forex/gold/indices. No shared credentials/state assumptions or trading authorization.
+- **Plugin 6 — Optional future TradeAgent connection:** Only if needed, add narrowly scoped, separately validated private read-only backtesting/Strategy Studio analytics with strong cross-service authentication. **Draft PR #127** is a TradeAgent-local cTrader-candles MCP PoC, **not** the first migration step; revisit or close it *at this milestone*, not now.
+- **Plugin 7 — Optional public light edition:** Publish only after private-pilot validation, feed licensing, data privacy/security review and current ChatGPT plugin/app publication-policy review; **no accounts, personal journal, order/close/cancel tools or unattended execution.**
+
+**Safety/governance:** The two repos remain independent with separately tested PR/CI and clean local `main` sync. The connected ChatGPT Alpaca Paper plugin and TradeAgent Alpaca credentials are different systems; no automatic Paper B1–B5, crypto, Live or personal-account mutation is authorized. Issue #133 tracks the plugin effort; the **active** TradeAgent work is product-first Strategy Studio acceptance; SPY/QQQ stop trace was released with PR #143 and its optional read-only field rerun remains deferred. The earlier `pct_change(fill_method=None)` / observed-session metric fix was already verified and merged in PR #134.
+
+---
+
+## 15. Next item — product-first acceptance and broker-tracker truth
+
+**User-approved direction (2026-11-02):** Prioritize a usable, stable TradeAgent application over additional standalone SPY/QQQ strategy experiments. Run the actual Trade, Build & Test, and System workspaces; fix only confirmed workflow blockers, one scoped PR at a time. Preserve already-verified functionality and all trading/broker safety gates. Do not activate autonomous Alpaca Paper/crypto/Live or generated-strategy execution without their outstanding acceptance/authorization.
+
+**Verified baseline:** PR #143 merged to `main` at `03d48a0d0d11a34fc1ae14572588cbfb27deb974`; operator Windows `main == origin/main`, clean. Exact documentation-head GitHub CI #610 passed Python/Node.
+
+**First concrete product issue — released in PR #144 (`d304f544b678222601df0b475d08410d5c6ebb25`), operator main clean:** During the 2026-11-02 application smoke test, FastAPI and Vite both returned HTTP 200; selected cTrader Demo was connected, authorized, verified and execution-ready with 6466 symbols. Engine was intentionally disabled, cTrader auto-trade off and kill switch on (readiness 7/9 reflects those two intentional gates). The System workspace was eventually connected; its initial disconnected/0-of-0 screenshot was during loading. In the Trade workspace local tracker #177 for XAUUSD, cTrader broker position #58437535, remained flagged `open` with no broker Entry/SL/TP, `broker_sync_status=id_not_found`, and broker `GET /api/positions` showed no matching XAUUSD broker position. System nevertheless reported 0 active incidents and the UI displayed a positive locally tracked unrealized P&L. This is **not evidence of an open unprotected broker trade**, nor proof the tracked broker trade is safely closed: broker closed-deal history/account provenance must be checked independently.
+
+**Scoped remediation in draft PR:** (1) For verified broker snapshots, expose local broker-backed tracker `id_not_found`/`id_mismatch` as active operator incident; never claim missing when a broker read failed. (2) Show broker-backed P&L as unverified when broker ID is not matched, while retaining the local record for audit. (3) When cTrader auto-trade is off or the tracked row no longer has an enabled cTrader trading assignment, `reconcile_open_positions` must **skip** broker-backed trackers rather than applying pure-paper marking/stop exits. Do not automatically close, adopt, clear, reassign, or amend any broker position; no broker writes.
+
+**Acceptance evidence — completed 2026-11-05 on implementation head `657ef5a05dffbf5f0040869cd3a03c9f0b74e31f`:**
+- [x] Operator Windows branch matches remote at exact SHA, clean working tree, `git diff --check origin/main...HEAD` clean; 79 extended focused regression tests passed, including existing broker-resilience callers of the backward-compatible incident helper.
+- [x] Full `python scripts/validate.py` backend regression and TypeScript/Vite production build (707 modules) passed on Windows; exact implementation-head GitHub CI **#613** completed **success** for Python backend and Node frontend.
+- [x] Read-only operator cTrader Demo field evidence: after securely renewing the local access token and reauthorizing Demo account `44089601`, account verified and execution-ready, **6472 symbols** loaded, engine disabled, cTrader auto-trade off, kill switch active. An authorized `GET /api/positions` found no matching open XAUUSD/position `58437535`; repeated `GET /api/status` yielded local tracker **#177** `broker_sync_status=id_not_found`, broker protection unavailable, and active `ctrader_tracked_position_unmatched` warning.
+- [x] Operator **Trade** browser screenshot shows `P&L unverified` and `Local tracker only · broker position not verified` on XAUUSD tracker #177 (instead of locally calculated unrealized profit). Operator **System** browser screenshot shows **Incidents 1** and the actionable `CTrader Tracked Position Unmatched` warning with the exact local/broker position identity. Readiness **7/9** reflects intentionally disabled engine and active kill switch, not broker degradation.
+- [x] No broker orders, closures, amendments, account changes, or local ledger corrections performed by this acceptance task.
+
+**Final release — completed 2026-11-05:**
+- [x] Operator verified final docs-only SHA `4c617ff0bdf6fdf7baeff3cd2997826e376bcfc6` with focused 24/24 tests, full `python scripts/validate.py` backend and 707-module frontend build, clean `git diff --check` and worktree; exact-docs GitHub CI **#614** Python and frontend passed.
+- [x] PR #144 squash-merged to GitHub `main` at `d304f544b678222601df0b475d08410d5c6ebb25`; operator fetched/switch/pulled and verified local `main == origin/main` and clean worktree.
+
+**Unresolved broker history:** Broker absence in the current authorized open-position snapshot is **not** a broker closed-deal confirmation, exit price, or realized-P&L verification. Preserve tracker #177 and investigate the exact closed-deal history under a separately approved supervised item before any ledger mutation. After release, continue with a hands-on Strategy Studio draft/save/backtest smoke test, and assess Phase 4.9/4.10 only when the usability need is reproduced.
+
+**Deferred, not discarded:** The manual GET-only SPY/QQQ OOS stop trace field rerun from PR #143 is research follow-up, not a blocker for daily application use. Plugin issue #133/PR #127 and Alpaca autonomous B1–B5 remain on hold.
+
+---
+
+## 16. Completed — Strategy Studio EMA crossover draft fallback (product acceptance, 2026-11-05)
+
+**Observed on clean `main` `d304f544b678222601df0b475d08410d5c6ebb25`:** The operator used Build & Test → Strategy Assistant with a research-only request for an **XAUUSD M5 EMA 20 / EMA 50 crossover**, with +1 on confirmed upward cross, -1 on confirmed downward cross, close-only signals, and no broker execution. The selected local model did not return code before timeout, and the Studio silently populated the editable draft with the generic **SMA 50 / SMA 200** default. That template returns one-bar difference pulses, whereas Studio's historical backtester consumes persistent `{-1,0,+1}` *target positions*. The assistant did disclose that fallback was used, but the resulting runnable code did **not** implement the requested strategy. **Do not save or backtest that old draft as EMA 20/50.**
+
+**Scoped fix — released via PR #145:** In `backend/programmer_agent.py`, when a code-generation timeout triggers deterministic fallback for an explicitly specified two-period EMA crossover, construct **EMA fast/slow** from the two user periods, emit one confirmed-cross target (hold the resulting exposure until the opposite cross), use completed candle data only, and rely on the existing next-bar-open backtesting execution contract. If a requested EMA crossover omits/ambiguously supplies the two periods, fail closed with an actionable error instead of substituting an unrelated SMA strategy. Preserve the existing SMC/RSI/MACD/fallback paths and broker/execution safeguards. Add backend tests for exact parameters, both direction reversals, target persistence, history-prefix invariance, and an incomplete-period fail-closed case. No changes to trade/market/account state, lifecycle promotion, model selection, backtest accounting, or cTrader/Alpaca orders.
+
+**GitHub source-path investigation (2026-11-05):** This was **not** a fixed Strategy Assistant prompt or a model locked to SMA. `frontend/src/pages/StrategyStudio/index.tsx` sends the actual user goal to `POST /api/studio/tasks` and retains an editable draft in browser localStorage. `backend/services/studio_tasks.py` dynamically builds the LLM prompt from that goal/current draft and attempts `studio_llm.generate_text`. If generation fails, its broad exception path invokes `backend/programmer_agent.py`. The latter previously ended with **unconditional hard-coded SMA 50/200**, regardless of what strategy was requested, while `strategy_policy.validate_strategy_source` checks structural/sandbox safety rather than semantic fidelity to the request. The model failure cause was discarded and every template success said the model had timed out, even if its output was rejected for other reasons.
+
+The initial EMA-target fallback fix on PR #145 at `1df125b` passed 40 focused tests, the full backend/frontend validation and GitHub CI #617. The operator's subsequent browser screenshot still showed **exact old hard-coded SMA 50/200**. The branch code on GitHub cannot generate that output for the repeated plain EMA 20/50 prompt. `start-local.cmd` intentionally skips launching a backend when port 4000 already serves `/docs`; a stale process or unreplaced browser draft is therefore the leading **unconfirmed** explanation. Do not claim branch code loaded merely because Git checkout/tests passed or `start-local.cmd` reported ready. Verify exact local Python source and port-4000 process provenance before next UI acceptance.
+
+**Follow-up within this same PR:** Remove the unconditional unrelated SMA fallback entirely: when the selected model fails and there is no supported deterministic match for the user request, return an actionable error without creating a deceptive runnable draft. Return safe `fallback_reason` metadata (`timeout`, `invalid_code`, `model_error`) and a more accurate assistant message when a supported template is used; do not expose credential-bearing raw exceptions. Add regression tests for unsupported prompts failing closed and for distinct model-timeout vs invalid-output reports. No change to actual model selection, sandbox rules, backtest accounting, broker routing, or deployment.
+
+**Implementation and application acceptance passed (2026-11-05):** Operator Windows exact branch SHA `2aa0c6fd0f1f73e1f72564f2c6d3cba80a317c4c`, clean worktree, 42/42 focused Studio/sandbox tests and full backend/707-module frontend build passed; GitHub exact-head CI #621 backend/frontend passed. The direct API probe previously demonstrated a stale running backend that returned obsolete SMA50/200 code; after correcting the runtime, the operator's newly supplied generated code matches the requested XAUUSD M5 **EMA 20/50**: `.ewm(span=fast/slow)` with parameters 20 and 50, confirmed crossover checks against the prior bar, and persistent +1/-1 position targets with flat initial state. No old SMA default or broker actions appear in the generated code. This is a code-correctness check, not evidence of trading profitability.
+
+**Released 2026-11-05:** Final documentation-only PR SHA `2c3ab535e9bf64ca1fb8088d2969c000f4579c6c` passed operator Windows focused **42/42**, full backend suite and **707-module** frontend build; exact-head GitHub **CI #622** Python/Node passed. PR #145 squash-merged to `main` at `2f4b58b93cc9c057185c0d91b6a4b06c7bf64bea`; operator fetched, switched and pulled local `main == origin/main`, clean tree.
+
+**Product research workflow acceptance (2026-11-05):** Operator created and saved `ema20_50_xauusd_m5_research` as lifecycle v1 **draft** without deploying to runtime, wrote measurable hypothesis and ran two research-only XAUUSD M5 development backtests with costs. Requesting 1,500 bars fetched 1,368; 957 development bars, 11 trades, +5.461% return, −1.53% max drawdown; lifecycle failed the 30-trade gate. Requesting 5,000 fetched 4,089; 2,862 development bars, 59 trades, **−6.8671%** return, −7.76% max drawdown; lifecycle failed the positive-return gate. The windows differ; neither result validates profitability, and holdout must remain reserved. The research strategy remains a draft. **Confirmed UX defect:** The "Latest result" header uses *current editable symbol/timeframe/requested bar controls* rather than the immutable last-run metadata and actual fetched/selected bars. Editing requested 1,500 to 5,000 changed the heading before a new run was executed. On "Open results", the UI also overwrites stored metadata with current controls, potentially mislabeling old reports. Preserve the honest lifecycle outcome and fix this presentation/provenance bug as the next small item. Historical broker tracker #177 remains unresolved separately.
+
+---
+
+## 17. Verified — Build & Test completed-result identity and data-depth truth (2026-11-06)
+
+**Scope:** Fix the confirmed Strategy Studio *presentation/provenance* bug, not the strategy, broker data, cost model, lifecycle gates or runtime execution. On the main Build & Test page and separate Results page, show the **completed run's** strategy/symbol/timeframe and independently label bars **requested, fetched and tested**, when actually available. Never silently treat 5,000 requested as 5,000 returned. Editing current controls or opening a result must **not rewrite** metadata associated with an earlier completed run. Preserve compatible display for historical reports missing depth fields. Add focused Node tests of the label, then full frontend build and canonical regression. Draft PR must pass operator Windows exact-head validation and GitHub CI before verified/merge; return local main clean afterward.
+
+**Windows validation observation (2026-11-06):** Operator checked out exact PR head `7241ea0` and the focused frontend Studio suite passed **5/5**, `python scripts/validate.py` passed backend and 707-module frontend build, `git diff --check` passed; however `git status --porcelain` identified a **new untracked local Strategy Studio research export** at `backend/strategies_generated/ema20_50_xauusd_m5_research.py`, so the clean-tree gate legitimately failed. That local strategy was generated and saved through the approved research workflow, **not a code regression or file to delete**. `.gitignore` had no exception for local Strategy Studio exports. This same PR now ignores newly generated `backend/strategies_generated/*.py` files while preserving existing Git-tracked examples, so routine research saves do not dirty developer checkouts. **Operator rerun verified:** Exact final implementation HEAD `fc15fa68422445c974375914b9c0ac7c10665b41`, equal to origin branch; research source still exists locally and `git check-ignore -v` matches `.gitignore:18:backend/strategies_generated/*.py`. Focused `npm --prefix frontend run test:studio-ui` passed 5/5; `python scripts/validate.py` passed complete backend regression and 707-module production frontend build; `git diff --check` clean, and `git status --porcelain` empty. GitHub exact-head **CI #626** completed success on Python/Node. No broker/ledger changes.
+
+**Final acceptance verified (2026-11-06):** Operator fetched exact final release-check HEAD `92604a3f1a846597491b1fc27397ef6fe3a16b09` equal to the remote branch, reran Studio UI **5/5**, full `python scripts/validate.py` backend suite and **707-module** frontend production build, verified clean `git diff --check` and clean working tree; GitHub exact-head **CI #627** completed success (backend and frontend). The saved research source remains preserved and ignored. No trade orders, ledger changes, broker settings, lifecycle promotion or live-money execution were performed. **Verified code-level release criterion is met; manual browser after-merge smoke remains separate operational acceptance.** Record verified status, then squash-merge PR #146 after its final documentation-only head passes GitHub CI, and synchronize operator local `main` clean before continuing.
+
+**Near-term release objective:** Start and use the existing **localhost-only** application routinely once this UI honesty fix and product checks pass; collect real operator issues as separate smallest scoped PRs. **Do not conflate launching a usable local app with public deployment or enabling actual broker money execution.** Engine off, cTrader autotrade off, kill switch on remain the default safeguards; live-money, autonomous Alpaca, or publicly exposed access require separate explicitly authorized security, broker safety, and operations acceptance. Avoid feature expansion while stabilizing.
+
+---
+
+## 18. Opt-In Multi-Agent Trading Mode (2026-11-09)
+
+**Status:** In progress — implementation phases 1–8 complete; Phase 9.1, 9.2 and 9.5 verified locally; Phase 9.3 and 9.4 remain blocked on broker/operator validation.
+
+### Scope and activation
+
+- Opt-in only: a watchlist row activates the mode when `strategy = "multi_agent"` and `multi_agent_enabled=true`.
+- Existing single-strategy rows keep the existing runtime path and behavior.
+- Multi-agent v1 is cTrader-only. Alpaca multi-agent rows are deferred without broker mutation.
+- Demo remains the development path. Live entries still require the existing explicit Live arm and every existing safety gate.
+- Deterministic agents generate proposals; Jev scores; the Orchestrator selects; the global Risk Gate vetoes; the execution layer never chooses direction or prices.
+- One net position per symbol in multi-agent mode.
+- Jev is optional and advisory. It is TypeSafe's System One decision model, not a chat LLM; it returns typed Choice/Score/Noul answers and cannot generate or alter entry, stop, or take-profit prices. It remains advisory until an agent has at least 50 closed trades and a Brier score.
+- DeepSeek (`deepseek/deepseek-v4.1-flash-1017`) is the advisory **qualitative analyst** companion to Jev. It returns structured JSON only (summary, regime, conflict, risk flags, confidence, advisory recommendation, missing information), never order prices. In hybrid mode code composes deterministic + Jev + analyst; the analyst can only downgrade, and the Risk Gate stays the only hard veto. `AGENT_ANALYST_ENABLED=0` by default.
+
+### Implemented surfaces
+
+| Area | Evidence |
+|---|---|
+| Contracts and config | `backend/domain/agent_models.py`, multi-agent fields in `EngineConfig`, `backend/agents/snapshot.py`, `backend/agents/features.py` |
+| Agents | `backend/agents/scalper.py`, `day_trader.py`, `swing.py`, `base.py`; deterministic fixtures in `backend/tests/test_agents.py` |
+| Jev | `backend/agents/jev.py`, `jev_llm.py`; optional OpenRouter Jev Decisions API client (`typesafe/jev-1.14`), price-free state, typed signals, strict fallback |
+| Qualitative analyst | `backend/agents/llm_analyst.py`; optional OpenRouter chat-completions client (`deepseek/deepseek-v4.1-flash-1017`), strict JSON schema, price-free state, cache/rate-limit/circuit-breaker, downgrade-only composition |
+| Selection and safety | `backend/agents/orchestrator.py`, `backend/agents/risk_gate.py` |
+| Execution and runtime | `backend/agents/execution_bridge.py`, `runtime.py`; multi-agent branch in `backend/services/engine.py`; `quantity_multiplier` in `execution_engine.py` |
+| Persistence and feedback | agent proposal/decision/equity/performance tables and repositories; metrics and edge degradation |
+| API and UI | `backend/api/agent_schemas.py`, `/api/agents/*` routes, optional `x-api-key` guard, `frontend/src/components/AgentsPanel.tsx` |
+| Replay | `backend/agents/walk_forward.py`, `backend/tests/test_agent_walk_forward.py`, `scripts/replay_multi_agent_walk_forward.py`, `docs/research/multi_agent_walk_forward.json` |
+| Documentation | root `ARCHITECTURE.md` section **Opt-In Multi-Agent Trading Mode**, `docs/ARCHITECTURE.md` pointer, `docs/MULTI_AGENT_PLAN.md` section 16.3.1 |
+
+### Validation evidence
+
+- `python -m pytest backend/tests/test_agent_jev_llm.py backend/tests/test_agent_jev.py backend/tests/test_agent_runtime.py backend/tests/test_agent_config.py -q` — 39 passed after the Jev Decisions API correction.
+- OpenRouter Decisions API smoke test (non-trading): `POST https://openrouter.ai/api/alpha/decisions` returned `typesafe/jev-1.14-20261014` with typed Noul/Choice answers and usage/cost; no account data or prices were sent.
+- `python -m pytest backend/tests/test_agent_analyst.py -q` — 19 passed covering the DeepSeek analyst request shape (chat completions + JSON schema), price-free state, typed parsing, cache, rate limit, circuit breaker, fallback, and downgrade-only composition with Jev in hybrid mode.
+- `python -m pytest backend/tests/test_agent_walk_forward.py -q` — 6 passed.
+- `python scripts/replay_multi_agent_walk_forward.py` — deterministic walk-forward comparison completed and wrote `docs/research/multi_agent_walk_forward.json`.
+- `python -m pytest backend/tests -q --deselect backend/tests/test_persistence_acceptance.py::test_git_tracks_no_sqlite_runtime_state` — passed with no regressions.
+- `python -m pytest backend/tests/test_persistence_acceptance.py::test_git_tracks_no_sqlite_runtime_state -q` — environment-only failure: `git ls-files` exits 128 because this workspace is not a Git repository. No SQLite state is tracked; the check cannot run without a repository.
+- `npm --prefix frontend run build` — passed after the agent panel integration.
+- Walk-forward results are deterministic test-fixture results, not broker historical data and not evidence of profitability. Metrics and limitations are recorded in `docs/MULTI_AGENT_PLAN.md` section 16.3.1.
+
+### Blocked and next
+
+- **9.3 Paper validation:** requires broker/engine access with `multi_agent_enabled=true` and `ctrader_autotrade=false`; must verify one position per symbol, correct SL/TP, and complete audit. Paused for operator confirmation.
+- **9.4 cTrader Demo validation:** requires Demo account access and auto-trade active; must verify no duplicate orders, synchronized protection, and kill-switch behavior. Paused for operator confirmation.
+- **Rollback:** flatten any open `MULTI` position before setting `multi_agent_enabled=false`; disabling with an open `MULTI` position returns HTTP 409.
+- After 9.3/9.4 operator sign-off, archive the OpenSpec change and keep the multi-agent mode disabled by default.
