@@ -1,0 +1,368 @@
+openapi: 3.1.0
+info:
+  title: Lunar Eyes API
+  version: 0.1.0
+  description: |
+    API for the Lunar Eyes hackathon vertical slice.
+
+    All mission data currently returned by this API is synthetic. Responses are
+    explicitly marked MOCK and candidate; they are not NASA observations, a
+    validated scientific result, or an operational forecast.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development server
+tags:
+  - name: health
+  - name: missions
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Check API health
+      operationId: getHealth
+      responses:
+        '200':
+          description: API is running.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /missions:
+    get:
+      tags: [missions]
+      summary: List available missions
+      operationId: listMissions
+      responses:
+        '200':
+          description: The available candidate missions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionList'
+  /missions/{mission_id}/observations:
+    get:
+      tags: [missions]
+      summary: Get a monthly synthetic observation series
+      operationId: getObservations
+      parameters:
+        - $ref: '#/components/parameters/MissionId'
+        - $ref: '#/components/parameters/Region'
+        - $ref: '#/components/parameters/Variable'
+        - $ref: '#/components/parameters/StartMonth'
+        - $ref: '#/components/parameters/EndMonth'
+      responses:
+        '200':
+          description: A labelled mock monthly series. Missing values are null, never zero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationSeries'
+        '404':
+          $ref: '#/components/responses/DomainError'
+        '422':
+          $ref: '#/components/responses/DomainError'
+  /missions/{mission_id}/analysis:
+    get:
+      tags: [missions]
+      summary: Get provisional candidate analysis
+      operationId: getAnalysis
+      parameters:
+        - $ref: '#/components/parameters/MissionId'
+        - $ref: '#/components/parameters/Region'
+      responses:
+        '200':
+          description: A mock/provisional analysis, not a scientific finding.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '404':
+          $ref: '#/components/responses/DomainError'
+        '422':
+          $ref: '#/components/responses/DomainError'
+  /missions/{mission_id}/scenario:
+    get:
+      tags: [missions]
+      summary: Get an illustrative educational scenario
+      operationId: getScenario
+      parameters:
+        - $ref: '#/components/parameters/MissionId'
+        - $ref: '#/components/parameters/Region'
+        - name: scenario_id
+          in: query
+          required: true
+          schema:
+            type: string
+          example: rain-minus-30
+      responses:
+        '200':
+          description: A deterministic synthetic scenario; it is not a forecast.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scenario'
+        '404':
+          $ref: '#/components/responses/DomainError'
+        '422':
+          $ref: '#/components/responses/DomainError'
+  /missions/{mission_id}/explanation:
+    post:
+      tags: [missions]
+      summary: Explain evidence with a safe grounded fallback
+      operationId: explainEvidence
+      parameters:
+        - $ref: '#/components/parameters/MissionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplanationRequest'
+      responses:
+        '200':
+          description: Grounded explanation. The current provider is deterministic fallback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Explanation'
+        '404':
+          $ref: '#/components/responses/DomainError'
+        '422':
+          $ref: '#/components/responses/DomainError'
+components:
+  parameters:
+    MissionId:
+      name: mission_id
+      in: path
+      required: true
+      schema:
+        type: string
+      example: angola-southern-drought-candidate
+    Region:
+      name: region
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [Cunene, Huíla, Namibe]
+    Variable:
+      name: variable
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/Variable'
+    StartMonth:
+      name: start
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/YearMonth'
+    EndMonth:
+      name: end
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/YearMonth'
+  responses:
+    DomainError:
+      description: A safe public error response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            dataNotAvailable:
+              value:
+                error:
+                  code: DATA_NOT_AVAILABLE
+                  message: Não há dados disponíveis para esta região e variável.
+  schemas:
+    YearMonth:
+      type: string
+      pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      example: '2019-02'
+    Variable:
+      type: string
+      enum: [temperature, precipitation, soil_moisture, ndvi]
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status: {type: string, example: ok}
+        version: {type: string, example: 0.1.0}
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string, example: INVALID_QUERY}
+            message: {type: string, example: Parâmetros de pedido inválidos.}
+    Period:
+      type: object
+      required: [start, end]
+      properties:
+        start: {$ref: '#/components/schemas/YearMonth'}
+        end: {$ref: '#/components/schemas/YearMonth'}
+    Mission:
+      type: object
+      required: [id, title, status, regions, period]
+      properties:
+        id: {type: string, example: angola-southern-drought-candidate}
+        title: {type: string}
+        status: {type: string, enum: [candidate, validated], example: candidate}
+        regions:
+          type: array
+          minItems: 1
+          items: {type: string}
+        period: {$ref: '#/components/schemas/Period'}
+    MissionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Mission'}
+    Source:
+      type: object
+      required: [provider, product, parameter, version]
+      properties:
+        provider: {type: string}
+        product: {type: string}
+        parameter: {type: string}
+        version: {type: string, example: MOCK-synthetic-v0}
+    Observation:
+      type: object
+      required: [month, value, quality]
+      properties:
+        month: {$ref: '#/components/schemas/YearMonth'}
+        value: {type: [number, 'null']}
+        quality: {type: string, enum: [good, flagged, unknown, missing]}
+    ObservationSeries:
+      type: object
+      required: [mission_id, region, variable, unit, frequency, source, observations, metadata]
+      properties:
+        mission_id: {type: string}
+        region: {type: string}
+        variable: {$ref: '#/components/schemas/Variable'}
+        unit: {type: string}
+        frequency: {type: string, const: monthly}
+        source: {$ref: '#/components/schemas/Source'}
+        observations:
+          type: array
+          items: {$ref: '#/components/schemas/Observation'}
+        metadata:
+          type: object
+          required: [baseline, limitations]
+          properties:
+            baseline: {type: string}
+            limitations: {type: array, items: {type: string}}
+    Trend:
+      type: object
+      required: [method, slope, slope_unit, p_value, ci95]
+      properties:
+        method: {type: string}
+        slope: {type: [number, 'null']}
+        slope_unit: {type: string}
+        p_value: {type: [number, 'null']}
+        ci95:
+          oneOf:
+            - type: 'null'
+            - type: array
+              minItems: 2
+              maxItems: 2
+              items: {type: number}
+    VariableSummary:
+      type: object
+      required: [variable, unit, anomalies, trend, sample_count, missing_fraction]
+      properties:
+        variable: {$ref: '#/components/schemas/Variable'}
+        unit: {type: string}
+        anomalies:
+          type: array
+          items:
+            type: object
+            required: [month, value]
+            properties:
+              month: {$ref: '#/components/schemas/YearMonth'}
+              value: {type: [number, 'null']}
+        trend: {$ref: '#/components/schemas/Trend'}
+        sample_count: {type: integer, minimum: 0}
+        missing_fraction: {type: number, minimum: 0, maximum: 1}
+    Relationship:
+      type: object
+      required: [x, y, method, lag_months, sample_count, coefficient, p_value, caveat]
+      properties:
+        x: {$ref: '#/components/schemas/Variable'}
+        y: {$ref: '#/components/schemas/Variable'}
+        method: {type: string}
+        lag_months: {type: integer}
+        sample_count: {type: integer, minimum: 0}
+        coefficient: {type: [number, 'null']}
+        p_value: {type: [number, 'null']}
+        caveat: {type: string}
+    Analysis:
+      type: object
+      required: [region, period, variables, relationships, evidence_status, limitations]
+      properties:
+        region: {type: string}
+        period: {$ref: '#/components/schemas/Period'}
+        variables: {type: array, items: {$ref: '#/components/schemas/VariableSummary'}}
+        relationships: {type: array, items: {$ref: '#/components/schemas/Relationship'}}
+        evidence_status: {type: string, enum: [pending, partial, available]}
+        limitations: {type: array, items: {type: string}}
+    Scenario:
+      type: object
+      required: [scenario_id, region, title, kind, description, assumptions, limitations, series]
+      properties:
+        scenario_id: {type: string}
+        region: {type: string}
+        title: {type: string}
+        kind: {type: string, const: illustrative}
+        description: {type: string}
+        assumptions: {type: array, minItems: 1, items: {type: string}}
+        limitations: {type: array, minItems: 1, items: {type: string}}
+        series:
+          type: array
+          items:
+            type: object
+            required: [variable, unit, points]
+            properties:
+              variable: {$ref: '#/components/schemas/Variable'}
+              unit: {type: string}
+              points:
+                type: array
+                items:
+                  type: object
+                  required: [month, value]
+                  properties:
+                    month: {$ref: '#/components/schemas/YearMonth'}
+                    value: {type: [number, 'null']}
+    ExplanationRequest:
+      type: object
+      required: [region]
+      properties:
+        region: {type: string, enum: [Cunene, Huíla, Namibe]}
+        question: {type: string, maxLength: 500}
+        audience: {type: string, enum: [explorer, scientist], default: explorer}
+    EvidenceReference:
+      type: object
+      required: [id, label, value, unit, status]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        value: {type: [number, 'null']}
+        unit: {type: string}
+        status: {type: string, enum: [mock, observed, derived]}
+    Explanation:
+      type: object
+      required: [explanation, evidence, caveats, mode, provider, grounded]
+      properties:
+        explanation: {type: string}
+        evidence: {type: array, items: {$ref: '#/components/schemas/EvidenceReference'}}
+        caveats: {type: array, items: {type: string}}
+        mode: {type: string, enum: [fallback, llm]}
+        provider: {type: string, example: deterministic-safe-fallback}
+        grounded: {type: boolean, const: true}
