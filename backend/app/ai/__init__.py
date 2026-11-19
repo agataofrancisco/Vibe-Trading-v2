@@ -1,1 +1,0 @@
-"""Evidence-grounded explanation layer."""
