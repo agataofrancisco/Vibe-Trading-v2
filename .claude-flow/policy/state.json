@@ -2,7 +2,7 @@
   "version": 2,
   "mode": "legacy",
   "migratedFrom": "pre-ADR-324; capabilities=none-detected",
-  "migratedAt": 1794072344262,
+  "migratedAt": 1795101284232,
   "rules": [],
   "budgets": [],
   "usage": [],
