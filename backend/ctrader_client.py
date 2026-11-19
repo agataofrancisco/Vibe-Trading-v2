@@ -52,7 +52,16 @@ load_dotenv(dotenv_path)
 CLIENT_ID     = get_ctrader_secret("CTRADER_CLIENT_ID")
 CLIENT_SECRET = get_ctrader_secret("CTRADER_CLIENT_SECRET")
 ACCESS_TOKEN  = get_ctrader_secret("CTRADER_ACCESS_TOKEN")
-ACCOUNT_ID    = int(os.getenv("CTRADER_ACCOUNT_ID"))
+# Tolerate a missing/unset CTRADER_ACCOUNT_ID so the app can boot without
+# cTrader credentials (e.g. Railway/Linux, non-Windows CI). 0 is the safe,
+# non-executable placeholder documented in backend/.env.example; it never
+# selects a live trading account and existing code already treats it as
+# "no account configured".
+_raw_account_id = (os.getenv("CTRADER_ACCOUNT_ID") or "0").strip()
+try:
+    ACCOUNT_ID = int(_raw_account_id)
+except (TypeError, ValueError):
+    ACCOUNT_ID = 0
 HOST_TYPE     = (os.getenv("CTRADER_HOST_TYPE") or "demo").lower()
 if HOST_TYPE not in {"demo", "live"}:
     HOST_TYPE = "demo"
