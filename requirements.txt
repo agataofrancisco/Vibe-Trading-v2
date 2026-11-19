@@ -9,7 +9,7 @@ plotly
 ta
 python-multipart
 service_identity
-ctrader-open-api
+ctrader-open-api==0.9.2
 jinja2
 kaleido
 python-dotenv
