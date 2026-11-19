@@ -1,2 +1,8 @@
 {"v":1,"t":1795052692635,"kind":"notices","level":"ok","text":"band: ✓ Claude finished a turn · 7m 19s","src":"notices","s":"pyj3od"}
 {"v":1,"t":1795053136867,"kind":"notices","level":"ok","text":"band: ✓ Claude finished a turn · 7m 11s","src":"notices","s":"pyj3od"}
+{"v":1,"t":1795120841804,"kind":"mods","level":"info","text":"anthropic-skills loaded (anthropic-skills@inline)","s":"5hx5eb"}
+{"v":1,"t":1795120841837,"kind":"mods","level":"info","text":"unity loaded (unity@inline)","s":"5hx5eb"}
+{"v":1,"t":1795120841864,"kind":"mods","level":"info","text":"grill-me loaded (grill-me@inline)","s":"5hx5eb"}
+{"v":1,"t":1795120841911,"kind":"mods","level":"info","text":"meshy-3d-agent loaded (meshy-3d-agent@inline)","s":"5hx5eb"}
+{"v":1,"t":1795120841929,"kind":"mods","level":"info","text":"‹masked› loaded (‹masked›@inline)","s":"5hx5eb"}
+{"v":1,"t":1795120889528,"kind":"learning","level":"info","text":"router picked coder (30%)","s":"5hx5eb"}
