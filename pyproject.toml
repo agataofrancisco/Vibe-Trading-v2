@@ -13,6 +13,7 @@ dependencies = [
   "pandas>=2.2,<4",
   "numpy>=2,<3",
   "python-dotenv>=1,<2",
+  "cryptography>=42,<46",
   "requests>=2.31,<3",
   "httpx>=0.27,<1",
   "tenacity>=9,<10",

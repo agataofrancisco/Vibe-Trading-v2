@@ -4,11 +4,13 @@ import ctypes
 import json
 import os
 import re
+import tempfile
 from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
+from cryptography.fernet import Fernet, InvalidToken
 from dotenv import dotenv_values
 
 CRED_TYPE_GENERIC = 1
@@ -40,10 +42,90 @@ _SECRET_ASSIGNMENT_RE = re.compile(
     + "|".join(re.escape(name) for name in CTRADER_SECRET_ENV_NAMES)
     + r")\s*="
 )
+_CLOUD_TOKEN_ENV_NAMES = {"CTRADER_ACCESS_TOKEN", "CTRADER_REFRESH_TOKEN"}
 
 
 class CredentialStoreError(RuntimeError):
     """Raised when Windows Credential Manager cannot safely read/write a secret."""
+
+
+def _cloud_token_store_path() -> Path | None:
+    configured = (os.getenv("CTRADER_OAUTH_TOKEN_STORE_PATH") or "").strip()
+    return Path(configured).expanduser() if configured else None
+
+
+def _cloud_token_cipher() -> Fernet:
+    key = (os.getenv("CTRADER_OAUTH_TOKEN_ENCRYPTION_KEY") or "").strip().encode("ascii")
+    if not key:
+        raise CredentialStoreError(
+            "CTRADER_OAUTH_TOKEN_ENCRYPTION_KEY is required for cloud OAuth token storage."
+        )
+    try:
+        return Fernet(key)
+    except (ValueError, TypeError) as exc:
+        raise CredentialStoreError("CTRADER_OAUTH_TOKEN_ENCRYPTION_KEY is not a valid Fernet key.") from exc
+
+
+def _read_cloud_oauth_tokens() -> dict[str, str]:
+    path = _cloud_token_store_path()
+    if path is None or not path.exists():
+        return {}
+    try:
+        payload = _cloud_token_cipher().decrypt(path.read_bytes())
+        decoded = json.loads(payload.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, InvalidToken, CredentialStoreError):
+        return {}
+    if not isinstance(decoded, dict):
+        return {}
+    return {
+        "CTRADER_ACCESS_TOKEN": str(decoded.get("access_token") or ""),
+        "CTRADER_REFRESH_TOKEN": str(decoded.get("refresh_token") or ""),
+    }
+
+
+def store_ctrader_oauth_tokens(access_token: str, refresh_token: str) -> None:
+    """Persist tokens safely on Windows or a mounted cloud volume.
+
+    Railway's filesystem is ephemeral unless a Volume is attached. On Linux the
+    caller must therefore configure a mounted path and a Fernet encryption key.
+    """
+
+    if not access_token or not refresh_token:
+        raise CredentialStoreError("cTrader OAuth returned an empty access or refresh token.")
+    if _is_windows():
+        write_windows_credential("CTRADER_ACCESS_TOKEN", access_token)
+        write_windows_credential("CTRADER_REFRESH_TOKEN", refresh_token)
+        return
+
+    path = _cloud_token_store_path()
+    if path is None:
+        raise CredentialStoreError(
+            "CTRADER_OAUTH_TOKEN_STORE_PATH must point to a persistent mounted volume in cloud deployments."
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encrypted = _cloud_token_cipher().encrypt(
+        json.dumps(
+            {"access_token": access_token, "refresh_token": refresh_token},
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(encrypted)
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.chmod(temporary_name, 0o600)
+        except OSError:
+            pass
+        os.replace(temporary_name, path)
+    except Exception:
+        try:
+            os.unlink(temporary_name)
+        except OSError:
+            pass
+        raise
 
 
 @dataclass(frozen=True)
@@ -324,6 +406,11 @@ def get_ctrader_secret_with_source(
                 value=value,
                 source="windows_credential_manager",
             )
+
+    if not _is_windows() and env_name in _CLOUD_TOKEN_ENV_NAMES:
+        value = _read_cloud_oauth_tokens().get(env_name)
+        if value:
+            return SecretValue(value=value, source="encrypted_cloud_volume")
 
     source_env = os.environ if environ is None else environ
     value = source_env.get(env_name)

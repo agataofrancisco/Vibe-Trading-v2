@@ -8,11 +8,14 @@ browser or written to the database.
 
 from __future__ import annotations
 
-import asyncio
+import base64
+import binascii
+import hashlib
+import hmac
 import os
 import secrets
 from dataclasses import dataclass
-from time import monotonic
+from time import time
 from urllib.parse import urlencode
 
 import httpx
@@ -20,7 +23,7 @@ import httpx
 from backend.security.credential_store import (
     CredentialStoreError,
     get_ctrader_secret,
-    write_windows_credential,
+    store_ctrader_oauth_tokens,
 )
 
 
@@ -28,8 +31,6 @@ AUTHORIZE_URL = "https://id.ctrader.com/my/settings/openapi/grantingaccess/"
 TOKEN_URL = "https://openapi.ctrader.com/apps/token"
 CALLBACK_PATH = "/api/integrations/ctrader/oauth/callback"
 _STATE_TTL_SECONDS = 600.0
-_pending_states: dict[str, float] = {}
-_state_lock = asyncio.Lock()
 
 
 class CTraderOAuthError(RuntimeError):
@@ -65,20 +66,25 @@ def configured_redirect_uri() -> str:
     return value
 
 
+def _state_secret() -> bytes:
+    secret = (os.getenv("CTRADER_OAUTH_STATE_SECRET") or "").strip()
+    if len(secret) < 32:
+        raise CTraderOAuthError("CTRADER_OAUTH_STATE_SECRET must be configured with at least 32 random characters.")
+    return secret.encode("utf-8")
+
+
+def _new_signed_state() -> str:
+    payload = f"{int(time())}.{secrets.token_urlsafe(24)}".encode("ascii")
+    signature = hmac.new(_state_secret(), payload, hashlib.sha256).digest()
+    return f"{payload.decode('ascii')}.{base64.urlsafe_b64encode(signature).decode('ascii').rstrip('=')}"
+
+
 async def create_authorization_url() -> tuple[str, str]:
     client_id = get_ctrader_secret("CTRADER_CLIENT_ID")
     if not client_id:
         raise CTraderOAuthError("CTRADER_CLIENT_ID is not configured.")
 
-    state = secrets.token_urlsafe(32)
-    expires_at = monotonic() + _STATE_TTL_SECONDS
-    async with _state_lock:
-        now = monotonic()
-        _pending_states.clear() if len(_pending_states) > 100 else None
-        for key, expiry in list(_pending_states.items()):
-            if expiry <= now:
-                _pending_states.pop(key, None)
-        _pending_states[state] = expires_at
+    state = _new_signed_state()
 
     query = urlencode(
         {
@@ -94,9 +100,16 @@ async def create_authorization_url() -> tuple[str, str]:
 async def _consume_state(state: str | None) -> None:
     if not state:
         raise CTraderOAuthError("Missing OAuth state.")
-    async with _state_lock:
-        expires_at = _pending_states.pop(state, None)
-    if expires_at is None or expires_at <= monotonic():
+    try:
+        issued_at, nonce, signature = state.split(".", 2)
+        payload = f"{int(issued_at)}.{nonce}".encode("ascii")
+        expected = hmac.new(_state_secret(), payload, hashlib.sha256).digest()
+        supplied = base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4))
+        is_valid = hmac.compare_digest(expected, supplied)
+    except (ValueError, UnicodeEncodeError, binascii.Error):
+        is_valid = False
+        issued_at = "0"
+    if not is_valid or time() - int(issued_at) > _STATE_TTL_SECONDS or time() < int(issued_at) - 60:
         raise CTraderOAuthError("OAuth state is invalid or has expired. Start the connection again.")
 
 
@@ -131,8 +144,7 @@ async def exchange_authorization_code(code: str, state: str | None) -> CTraderTo
         raise CTraderOAuthError("cTrader did not return valid access and refresh tokens.")
 
     try:
-        write_windows_credential("CTRADER_ACCESS_TOKEN", access_token)
-        write_windows_credential("CTRADER_REFRESH_TOKEN", refresh_token)
+        store_ctrader_oauth_tokens(access_token, refresh_token)
     except (CredentialStoreError, OSError, ValueError) as exc:
         raise CTraderOAuthError("Unable to store cTrader tokens securely.") from exc
 
