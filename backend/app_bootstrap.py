@@ -15,6 +15,7 @@ from backend.services.market_data_monitor import market_data_probe_loop
 from backend.services.ctrader_oauth import CTraderOAuthError, refresh_access_token_if_available
 from backend.services.runtime_state import external_dependency_state
 from backend.domain.models import EngineConfig
+from backend.security.credential_store import get_ctrader_secret
 from backend.storage.repositories import load_engine_config, log_incident, save_engine_config
 
 
@@ -42,6 +43,11 @@ def _env_flag(name: str, default: bool = True) -> bool:
 
 def _boot_default() -> bool:
     return not bool(os.getenv("PYTEST_CURRENT_TEST"))
+
+
+def _missing_ctrader_boot_credentials() -> tuple[str, ...]:
+    required = ("CTRADER_CLIENT_ID", "CTRADER_CLIENT_SECRET", "CTRADER_ACCESS_TOKEN")
+    return tuple(name for name in required if not get_ctrader_secret(name))
 
 
 async def _event_intelligence_loop(interval_sec: int) -> None:
@@ -101,7 +107,9 @@ async def app_lifespan(_: FastAPI):
     except CTraderOAuthError as exc:
         external_dependency_state.notes.append(f"cTrader OAuth refresh deferred: {exc}")
 
-    if _env_flag("APP_START_CTRADER_ON_BOOT", _boot_default()):
+    boot_requested = _env_flag("APP_START_CTRADER_ON_BOOT", _boot_default())
+    missing_ctrader_credentials = _missing_ctrader_boot_credentials() if boot_requested else ()
+    if boot_requested and not missing_ctrader_credentials:
         selected_id = persisted_config.selected_ctrader_account_id
         selected_type = persisted_config.selected_ctrader_account_type
         bootstrap_type = selected_type
@@ -120,7 +128,13 @@ async def app_lifespan(_: FastAPI):
         external_dependency_state.ctrader_started = True
         external_dependency_state.ctrader_reason = "booted on startup" if did_start else "transport already running"
     else:
-        external_dependency_state.ctrader_reason = "startup disabled by APP_START_CTRADER_ON_BOOT"
+        if missing_ctrader_credentials:
+            external_dependency_state.ctrader_reason = (
+                "cTrader startup deferred until OAuth credentials are available: "
+                + ", ".join(missing_ctrader_credentials)
+            )
+        else:
+            external_dependency_state.ctrader_reason = "startup disabled by APP_START_CTRADER_ON_BOOT"
 
     # Generated Strategy Studio files are intentionally not imported into the
     # trusted API/runtime process. Research execution uses the isolated runner.

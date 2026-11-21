@@ -220,6 +220,7 @@ def test_app_bootstrap_uses_persisted_account_before_transport_start(monkeypatch
     monkeypatch.setenv("APP_START_CTRADER_ON_BOOT", "1")
     monkeypatch.setenv("APP_WARM_OLLAMA_ON_BOOT", "0")
     monkeypatch.setenv("APP_START_EVENT_INTELLIGENCE_ON_BOOT", "0")
+    monkeypatch.setattr(app_bootstrap, "_missing_ctrader_boot_credentials", lambda: ())
     monkeypatch.setattr(app_bootstrap, "load_engine_config", lambda defaults: config)
     monkeypatch.setattr(app_bootstrap, "configured_feed_urls", lambda: [])
     monkeypatch.setattr(
@@ -276,6 +277,7 @@ def test_app_bootstrap_legacy_id_only_selection_fails_closed_then_switches(monke
     monkeypatch.setenv("APP_WARM_OLLAMA_ON_BOOT", "0")
     monkeypatch.setenv("APP_START_EVENT_INTELLIGENCE_ON_BOOT", "0")
     monkeypatch.setenv("CTRADER_HOST_TYPE", "demo")
+    monkeypatch.setattr(app_bootstrap, "_missing_ctrader_boot_credentials", lambda: ())
     monkeypatch.setattr(app_bootstrap, "load_engine_config", lambda defaults: config)
     monkeypatch.setattr(app_bootstrap, "configured_feed_urls", lambda: [])
     monkeypatch.setattr(

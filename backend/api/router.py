@@ -205,9 +205,13 @@ async def ctrader_oauth_callback(
             "<h1>cTrader connection failed.</h1><p>Return to TradeAgent and start the connection again.</p>",
             status_code=400,
         )
-    response = HTMLResponse(
-        "<h1>cTrader connected.</h1><p>You can safely close this window and return to TradeAgent.</p>"
-    )
+    try:
+        if not broker_adapter.transport_started():
+            broker_adapter.start_transport()
+        message = "<h1>cTrader connected.</h1><p>Your account connection is starting. You can safely close this window and return to TradeAgent.</p>"
+    except Exception:
+        message = "<h1>cTrader authorised.</h1><p>Your tokens were saved. Restart the backend to establish the broker connection.</p>"
+    response = HTMLResponse(message)
     response.delete_cookie("ctrader_oauth_state", secure=True, samesite="lax")
     return response
 
