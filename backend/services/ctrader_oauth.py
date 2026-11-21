@@ -45,12 +45,18 @@ class CTraderTokenResponse:
 
 
 def _set_runtime_access_token(access_token: str) -> None:
-    """Update the already-imported cTrader client for the next connection."""
+    """Update and re-authorize the already-running cTrader transport."""
 
     from backend import ctrader_client
 
     ctrader_client.ACCESS_TOKEN = access_token
     ctrader_client.AUTHORIZED = False
+    account_id = getattr(ctrader_client, "ACCOUNT_ID", None)
+    host_type = getattr(ctrader_client, "HOST_TYPE", None)
+    if account_id and host_type and bool(getattr(ctrader_client.reactor, "running", False)):
+        # switch_account is thread-safe and sends a fresh account-auth request
+        # when its client is connected; otherwise it starts/reuses the service.
+        ctrader_client.switch_account(int(account_id), str(host_type))
 
 
 def configured_redirect_uri() -> str:
@@ -157,3 +163,44 @@ async def exchange_authorization_code(code: str, state: str | None) -> CTraderTo
         refresh_token=refresh_token,
         expires_in=int(expires) if isinstance(expires, (int, float, str)) and str(expires).isdigit() else None,
     )
+
+
+async def refresh_access_token_if_available() -> bool:
+    """Rotate cTrader OAuth tokens when a prior OAuth grant exists.
+
+    cTrader permits refresh before expiry. Calling this on boot and periodically
+    avoids a 30-day access-token expiry becoming a trading outage.
+    """
+
+    refresh_token = get_ctrader_secret("CTRADER_REFRESH_TOKEN")
+    if not refresh_token:
+        return False
+    client_id = get_ctrader_secret("CTRADER_CLIENT_ID")
+    client_secret = get_ctrader_secret("CTRADER_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        raise CTraderOAuthError("cTrader client credentials are not configured.")
+
+    params = {
+        "grant_type": "refresh_token",
+        "refresh_token": refresh_token,
+        "client_id": client_id,
+        "client_secret": client_secret,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.get(TOKEN_URL, params=params, headers={"Accept": "application/json"})
+            response.raise_for_status()
+            payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise CTraderOAuthError("Unable to refresh the cTrader access token.") from exc
+
+    access_token = str(payload.get("accessToken") or "").strip()
+    next_refresh_token = str(payload.get("refreshToken") or "").strip()
+    if not access_token or not next_refresh_token or payload.get("errorCode"):
+        raise CTraderOAuthError("cTrader did not return valid refreshed tokens.")
+    try:
+        store_ctrader_oauth_tokens(access_token, next_refresh_token)
+    except (CredentialStoreError, OSError, ValueError) as exc:
+        raise CTraderOAuthError("Unable to store refreshed cTrader tokens securely.") from exc
+    _set_runtime_access_token(access_token)
+    return True

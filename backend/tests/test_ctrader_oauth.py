@@ -80,3 +80,39 @@ def test_signed_state_expires(monkeypatch) -> None:
 
     with pytest.raises(oauth.CTraderOAuthError, match="expired"):
         asyncio.run(oauth._consume_state(state))
+
+
+def test_refresh_rotates_and_persists_both_tokens(monkeypatch) -> None:
+    class Response:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return {"accessToken": "new-access", "refreshToken": "new-refresh"}
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get(self, *_args, **_kwargs):
+            return Response()
+
+    saved: dict[str, str] = {}
+    monkeypatch.setattr(
+        oauth,
+        "get_ctrader_secret",
+        lambda name: {
+            "CTRADER_REFRESH_TOKEN": "old-refresh",
+            "CTRADER_CLIENT_ID": "id",
+            "CTRADER_CLIENT_SECRET": "secret",
+        }.get(name),
+    )
+    monkeypatch.setattr(oauth.httpx, "AsyncClient", lambda **_kwargs: Client())
+    monkeypatch.setattr(oauth, "store_ctrader_oauth_tokens", lambda access, refresh: saved.update(access=access, refresh=refresh))
+    monkeypatch.setattr(oauth, "_set_runtime_access_token", lambda _value: None)
+
+    assert asyncio.run(oauth.refresh_access_token_if_available()) is True
+    assert saved == {"access": "new-access", "refresh": "new-refresh"}

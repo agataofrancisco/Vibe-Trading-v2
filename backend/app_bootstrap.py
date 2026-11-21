@@ -12,6 +12,7 @@ from backend.services.engine import engine as tradeagent_engine
 from backend.services.event_calibration import calibrate_pending_event_outcomes
 from backend.services.event_intelligence import configured_feed_urls, refresh_configured_feeds
 from backend.services.market_data_monitor import market_data_probe_loop
+from backend.services.ctrader_oauth import CTraderOAuthError, refresh_access_token_if_available
 from backend.services.runtime_state import external_dependency_state
 from backend.domain.models import EngineConfig
 from backend.storage.repositories import load_engine_config, log_incident, save_engine_config
@@ -68,11 +69,24 @@ async def _event_intelligence_loop(interval_sec: int) -> None:
         await asyncio.sleep(interval_sec)
 
 
+async def _ctrader_token_refresh_loop(interval_sec: int) -> None:
+    while True:
+        await asyncio.sleep(interval_sec)
+        try:
+            if await refresh_access_token_if_available():
+                external_dependency_state.notes.append("cTrader OAuth token refreshed")
+        except asyncio.CancelledError:
+            raise
+        except CTraderOAuthError as exc:
+            external_dependency_state.notes.append(f"cTrader OAuth refresh failed: {exc}")
+
+
 @asynccontextmanager
 async def app_lifespan(_: FastAPI):
     engine_started = False
     event_task: asyncio.Task | None = None
     market_data_task: asyncio.Task | None = None
+    ctrader_token_task: asyncio.Task | None = None
     external_dependency_state.notes.clear()
     external_dependency_state.ctrader_started = False
     external_dependency_state.ctrader_reason = ""
@@ -80,6 +94,12 @@ async def app_lifespan(_: FastAPI):
     external_dependency_state.ollama_reason = ""
 
     persisted_config = await asyncio.to_thread(load_engine_config, EngineConfig())
+
+    try:
+        if await refresh_access_token_if_available():
+            external_dependency_state.notes.append("cTrader OAuth token refreshed on startup")
+    except CTraderOAuthError as exc:
+        external_dependency_state.notes.append(f"cTrader OAuth refresh deferred: {exc}")
 
     if _env_flag("APP_START_CTRADER_ON_BOOT", _boot_default()):
         selected_id = persisted_config.selected_ctrader_account_id
@@ -171,6 +191,13 @@ async def app_lifespan(_: FastAPI):
     else:
         external_dependency_state.notes.append("engine: autostart skipped because broker startup is disabled")
 
+    try:
+        refresh_interval = int(os.getenv("CTRADER_TOKEN_REFRESH_INTERVAL_SEC", "604800"))
+    except ValueError:
+        refresh_interval = 604800
+    refresh_interval = max(3600, min(2_592_000, refresh_interval))
+    ctrader_token_task = asyncio.create_task(_ctrader_token_refresh_loop(refresh_interval))
+
     feed_urls = configured_feed_urls()
     if feed_urls and _env_flag("APP_START_EVENT_INTELLIGENCE_ON_BOOT", _boot_default()):
         try:
@@ -190,6 +217,12 @@ async def app_lifespan(_: FastAPI):
     try:
         yield
     finally:
+        if ctrader_token_task:
+            ctrader_token_task.cancel()
+            try:
+                await ctrader_token_task
+            except asyncio.CancelledError:
+                pass
         if market_data_task:
             market_data_task.cancel()
             try:
