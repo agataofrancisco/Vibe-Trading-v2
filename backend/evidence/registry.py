@@ -179,16 +179,19 @@ class EvidenceRegistry:
                 # Hash the path AND content of every changed/untracked file so
                 # two different dirty states never share a fingerprint.
                 digest = hashlib.sha256()
+                included = 0
                 for line in sorted(status.stdout.splitlines()):
                     path = line[3:].strip().strip('"')
                     if " -> " in path:
                         path = path.split(" -> ", 1)[1]
                     if path.replace("\\", "/").startswith(_SNAPSHOT_EXCLUDED):
                         continue  # evidence/task bookkeeping must not stale itself
+                    included += 1
                     digest.update(line.encode("utf-8"))
                     if os.path.isfile(path):
                         digest.update(self._hash_file(path).encode("ascii"))
-                return digest.hexdigest()
+                # Only bookkeeping files changed: the code tree is clean.
+                return digest.hexdigest() if included else None
         except (FileNotFoundError, subprocess.TimeoutExpired):
             pass
         return None
