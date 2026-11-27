@@ -2,10 +2,10 @@
 
 ## 1. Ciclo de vida e idempotência
 
-- [x] 1.1 Formalizar estados e transições monotónicas; adicionar testes de transição inválida.
-- [x] 1.2 Persistir `order_intent` antes do envio com chave de idempotência durável e IDs broker-scoped.
+- [ ] 1.1 Formalizar estados e transições monotónicas; adicionar testes de transição inválida. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
+- [ ] 1.2 Persistir `order_intent` antes do envio com chave de idempotência durável e IDs broker-scoped. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
 - [ ] 1.3 Implementar dedup de eventos duplicados e reordenação; testar.
-- [x] 1.4 Garantir que ACK não é tratado como fill.
+- [ ] 1.4 Garantir que ACK não é tratado como fill. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
 
 ## 2. Proteção e recuperação
 

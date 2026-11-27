@@ -8,8 +8,8 @@
 
 ## 2. Outbox
 
-- [x] 2.1 Criar outbox SQLite com estados `PENDING/SENT/FAILED` e worker de replicação.
-- [x] 2.2 Implementar replay após outage e idempotência no PostgreSQL; testar Aiven indisponível.
+- [ ] 2.1 Criar outbox SQLite com estados `PENDING/SENT/FAILED` e worker de replicação. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
+- [ ] 2.2 Implementar replay após outage e idempotência no PostgreSQL; testar Aiven indisponível. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
 - [ ] 2.3 Isolar por ambiente, conta pseudonimizada, estratégia/agente/modelo/config e experimento.
 
 ## 3. Consulta causal
@@ -20,10 +20,10 @@
 
 ## 4. Calibração
 
-- [x] 4.1 Implementar labels de investigação e dataset point-in-time.
-- [x] 4.2 Implementar Platt/isotonic com validação temporal e regularização; testar insuficiência.
-- [x] 4.3 Reportar Brier, log loss, reliability, ECE e bins com n.
-- [x] 4.4 Gerar versão candidata e bloquear auto-promoção.
+- [ ] 4.1 Implementar labels de investigação e dataset point-in-time. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
+- [ ] 4.2 Implementar Platt/isotonic com validação temporal e regularização; testar insuficiência. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
+- [ ] 4.3 Reportar Brier, log loss, reliability, ECE e bins com n. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
+- [ ] 4.4 Gerar versão candidata e bloquear auto-promoção. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
 
 ## 5. Verificação e documentação
 

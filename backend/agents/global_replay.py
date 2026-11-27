@@ -378,7 +378,6 @@ class GlobalReplayEngine:
             if event.event_type == EventType.BAR_CLOSE:
                 self._handle_bar_close(event, equity_curve, last_equity_log)
                 last_equity_log = event.event_time
-
         metrics = self._compute_metrics()
         return {
             "equity_curve": equity_curve,
@@ -423,6 +422,18 @@ class GlobalReplayEngine:
         row = df.iloc[idx]
         ts = df.index[idx]
         ts_naive = ts.to_pydatetime().replace(tzinfo=None) if ts.tzinfo is not None else ts.to_pydatetime()
+
+        # Notify signal-available listeners (e.g. the agent pipeline driver) so
+        # proposals can be generated on this closed bar and filled on the next.
+        if self.on_signal_available is not None:
+            self.on_signal_available(
+                {
+                    "symbol": symbol,
+                    "timeframe": timeframe,
+                    "index": idx,
+                    "event_time": ts_naive.isoformat(),
+                }
+            )
 
         # 1. Resolve any open position for this symbol against this bar
         position = self._positions.get(symbol)
@@ -499,7 +510,13 @@ class GlobalReplayEngine:
     def _close_all_positions(self, when: datetime, reason: str) -> None:
         """Close all remaining open positions at the last available price."""
         for symbol, position in list(self._positions.items()):
-            df = self._data.get(symbol, {}).get(position.timeframe if hasattr(position, 'timeframe') else self.timeframes[0])
+            # Find any timeframe with data for this symbol.
+            df = None
+            for tf in self.timeframes:
+                candidate = self._data.get(symbol, {}).get(tf)
+                if candidate is not None and not candidate.empty:
+                    df = candidate
+                    break
             if df is None or df.empty:
                 # Cannot price; mark unresolved
                 self._unresolved.append(position)

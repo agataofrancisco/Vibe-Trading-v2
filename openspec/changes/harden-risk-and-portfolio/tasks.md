@@ -2,14 +2,14 @@
 
 ## 1. Contrato e reserva
 
-- [x] 1.1 Definir `RiskAuthorization` e `RiskReservation` com policy version, account, environment, symbol, snapshot, proposal, quantity, reservation ID, expiry e reason codes.
+- [ ] 1.1 Definir `RiskAuthorization` e `RiskReservation` com policy version, account, environment, symbol, snapshot, proposal, quantity, reservation ID, expiry e reason codes. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
 - [ ] 1.2 Criar tabela `risk_reservations` com estados `RESERVED`, `SETTLED`, `RELEASED`, `EXPIRED` e índices por conta/símbolo.
-- [x] 1.3 Implementar `reserve`, `settle` e `release` idempotentes; testar duplicação e restart.
-- [x] 1.4 Integrar a reserva no `runtime` antes do dispatch e no `execution_engine` após fill/reject.
+- [ ] 1.3 Implementar `reserve`, `settle` e `release` idempotentes; testar duplicação e restart. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
+- [ ] 1.4 Integrar a reserva no `runtime` antes do dispatch e no `execution_engine` após fill/reject. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
 
 ## 2. Sizing e fatores
 
-- [x] 2.1 Auditar `derive_auto_quantity` e `evaluate_order_quantity`; garantir `loss_per_unit` por instrumento, conversão de moeda, tick/step e round down.
+- [ ] 2.1 Auditar `derive_auto_quantity` e `evaluate_order_quantity`; garantir `loss_per_unit` por instrumento, conversão de moeda, tick/step e round down. — sem evidência reproduzível; código existente pode estar parcial. Concluir com evidence_id.
 - [ ] 2.2 Testar XAUUSD vs EURUSD vs índice com specs reais; testar min/max, step e volume protocol.
 - [ ] 2.3 Provar aplicação única do fator Jev e do Risk Gate; adicionar teste de monotonicidade e de fator duplicado.
 

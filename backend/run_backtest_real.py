@@ -2,12 +2,19 @@
 
 This runner loads the CSVs produced by
 :mod:`backend.fetch_ctrader_history` and replays the **full decision path**
-used at runtime:
+used at runtime through the :class:`backend.agents.global_replay.GlobalReplayEngine`:
 
     deterministic agents -> Jev -> orchestrator -> global Risk Gate -> trade
 
+Entry happens on the **next executable bar** after the signal bar closes (never
+at the signal close), satisfying the "No fill at signal close" requirement.
+
 Costs (spread, commission, slippage) and an adverse stop-gap fill are applied,
 so the reported R is net of modelled execution costs. No order is ever sent.
+
+Idempotency: no two trades are executed for the same ``proposal_id`` nor for the
+same ``symbol + agent + strategy_version + bar_close`` combination; duplicates
+are rejected and recorded.
 
 The portfolio figure is computed from a **$10.00 starting equity with 1% risk
 per trade** (i.e. $0.10 of risk per trade), as required by the acceptance
@@ -37,10 +44,9 @@ import pandas as pd
 # in-memory fallback and keeps the Aiven instance untouched.
 os.environ.pop("DATABASE_URL", None)
 
-from backend.agents.pipeline_replay import (  # noqa: E402
-    CostModel,
-    replay_pipeline_walk_forward,
-)
+from backend.agents.global_replay import GlobalReplayEngine  # noqa: E402
+from backend.agents.pipeline_replay import CostModel  # noqa: E402
+from backend.agents.replay_pipeline import ReplayPipelineDriver  # noqa: E402
 from backend.agents.day_trader import DayTraderAgent  # noqa: E402
 from backend.agents.scalper import ScalperAgent  # noqa: E402
 from backend.agents.swing import SwingAgent  # noqa: E402
@@ -92,6 +98,7 @@ def build_config(
     jev_min_probability: float | None = None,
     jev_cold_start: bool = True,
     enabled_agents: tuple[str, ...] = ("scalper", "day_trader", "swing"),
+    jev_mode: str = "deterministic",
 ) -> EngineConfig:
     enabled = {name: name in enabled_agents for name in AGENT_FACTORY}
     return EngineConfig(
@@ -112,7 +119,7 @@ def build_config(
         agent_max_trades_per_day={"scalper": 10, "day_trader": 5, "swing": 3},
         agent_max_concurrent={"scalper": 1, "day_trader": 1, "swing": 1},
         agent_max_consecutive_losses={"scalper": 5, "day_trader": 5, "swing": 5},
-        jev_mode="deterministic",
+        jev_mode=jev_mode,
         jev_min_probability=0.40 if jev_min_probability is None else jev_min_probability,
         jev_learning_min_probability=0.40,
         jev_cold_start_enabled=jev_cold_start,
@@ -123,103 +130,150 @@ def build_config(
     )
 
 
-def aggregate_trades(results: dict[str, Any], starting_equity: float) -> dict[str, Any]:
-    trades: list[dict[str, Any]] = []
-    unresolved_total = 0
-    for payload in results.values():
-        trades.extend(payload["trades"])
-        unresolved_total += int(payload.get("stats", {}).get("unresolved", 0))
-
-    trades.sort(key=lambda item: item["closed_at"] or "")
-    resolved = [t for t in trades if not t.get("unresolved", False)]
-    wins = [t for t in resolved if t["net_r"] > 0]
-    losses = [t for t in resolved if t["net_r"] < 0]
-    gross_profit = sum(max(0.0, t["net_r"]) for t in resolved)
-    gross_loss = abs(sum(min(0.0, t["net_r"]) for t in resolved))
-    net_r = sum(t["net_r"] for t in resolved)
-    pnl = sum(t["pnl_currency"] for t in resolved)
-
-    equity = starting_equity
-    peak = equity
-    max_dd_pct = 0.0
-    cumulative_r = 0.0
-    peak_r = 0.0
-    max_dd_r = 0.0
-    for trade in resolved:
-        equity += trade["pnl_currency"]
-        peak = max(peak, equity)
-        if peak > 0:
-            max_dd_pct = max(max_dd_pct, (peak - equity) / peak * 100.0)
-        cumulative_r += trade["net_r"]
-        peak_r = max(peak_r, cumulative_r)
-        max_dd_r = max(max_dd_r, peak_r - cumulative_r)
-
+def _trade_dict(t: Any) -> dict[str, Any]:
     return {
-        "starting_equity": starting_equity,
-        "ending_equity": starting_equity + pnl,
-        "net_pnl_currency": pnl,
-        "return_pct": (pnl / starting_equity * 100.0) if starting_equity > 0 else 0.0,
-        "trades": len(resolved),
-        "wins": len(wins),
-        "losses": len(losses),
-        "win_rate": (len(wins) / len(resolved)) if resolved else 0.0,
-        "expectancy_r": (net_r / len(resolved)) if resolved else 0.0,
-        "profit_factor": (gross_profit / gross_loss) if gross_loss > 0 else None,
-        "net_r_total": net_r,
-        "max_drawdown_r": max_dd_r,
-        "max_drawdown_pct": max_dd_pct,
-        "unresolved": unresolved_total,
-        "avg_cost_r": (sum(t["cost_r"] for t in resolved) / len(resolved)) if resolved else 0.0,
+        "agent": t.agent,
+        "proposal_id": t.proposal_id,
+        "symbol": t.symbol,
+        "timeframe": t.timeframe,
+        "direction": t.direction,
+        "signal_at": t.signal_at.isoformat() if t.signal_at else None,
+        "planned_entry": t.planned_entry,
+        "entry": t.entry,
+        "stop_loss": t.stop_loss,
+        "take_profit": t.take_profit,
+        "opened_at": t.opened_at.isoformat() if t.opened_at else None,
+        "closed_at": t.closed_at.isoformat() if t.closed_at else None,
+        "exit_reason": t.exit_reason,
+        "gross_r": t.gross_r,
+        "cost_r": t.cost_r,
+        "net_r": t.net_r,
+        "mtm_r": t.mtm_r,
+        "unresolved": t.closed_at is None,
+        "size_multiplier": t.size_multiplier,
+        "final_risk": t.final_risk,
+        "pnl_currency": t.pnl_currency,
+        "jev_probability": t.jev_probability,
+        "jev_recommendation": t.jev_recommendation,
     }
 
 
-def run_symbol(
-    symbol: str,
-    frames: dict[str, pd.DataFrame],
+def _symbol_metrics(trades: list[dict[str, Any]]) -> dict[str, Any]:
+    closed = [t for t in trades if not t["unresolved"]]
+    wins = [t for t in closed if t["net_r"] > 0]
+    losses = [t for t in closed if t["net_r"] < 0]
+    gp = sum(max(0.0, t["net_r"]) for t in closed)
+    gl = abs(sum(min(0.0, t["net_r"]) for t in closed))
+    cum = peak = dd = 0.0
+    for t in sorted(closed, key=lambda x: x["closed_at"]):
+        cum += t["net_r"]
+        peak = max(peak, cum)
+        dd = max(dd, peak - cum)
+    return {
+        "trades": len(closed),
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate": (len(wins) / len(closed)) if closed else 0.0,
+        "expectancy_r": (sum(t["net_r"] for t in closed) / len(closed)) if closed else 0.0,
+        "profit_factor": (gp / gl) if gl > 0 else None,
+        "max_drawdown_r": dd,
+        "unresolved": len(trades) - len(closed),
+        "pnl_currency": sum(t["pnl_currency"] for t in closed),
+    }
+
+
+def run_portfolio(
+    available: dict[str, dict[str, pd.DataFrame]],
     *,
     starting_equity: float,
     jev_min_probability: float | None = None,
     jev_cold_start: bool = True,
     enabled_agents: tuple[str, ...] = ("scalper", "day_trader", "swing"),
+    jev_mode: str = "deterministic",
 ) -> dict[str, Any]:
+    """Replay all symbols in ONE global engine (shared equity, positions and limits)."""
+    symbols = tuple(available)
     config = build_config(
-        symbol,
+        symbols[0],
         jev_min_probability=jev_min_probability,
         jev_cold_start=jev_cold_start,
         enabled_agents=enabled_agents,
+        jev_mode=jev_mode,
     )
     agents = [AGENT_FACTORY[name]() for name in enabled_agents]
+    timeframes = tuple(sorted({tf for frames in available.values() for tf in frames}))
+
+    engine = GlobalReplayEngine(
+        symbols=symbols,
+        timeframes=timeframes,
+        config=config,
+        cost_model=None,  # execution is simulated by the driver
+        starting_equity=starting_equity,
+        lookback_bars=300,
+        max_concurrent_positions=config.max_open_positions,
+    )
+    engine.load_data(available)
+
     cost_model = CostModel(
         spread_bps=1.0,
         commission_bps=0.5,
         slippage_bps=0.5,
         adverse_stop_gap=True,
     )
-    result = replay_pipeline_walk_forward(
-        symbol=symbol,
-        frames=frames,
-        config=config,
-        primary_timeframe="M15",
-        folds=3,
-        step=1,
-        lookback=300,
-        cost_model=cost_model,
-        min_train_bars=100,
-        min_test_bars=30,
-        jev_mode="deterministic",
-        starting_equity=starting_equity,
+    driver = ReplayPipelineDriver(
+        engine=engine,
         agents=agents,
-        enforce_kill_switch=False,
+        config=config,
+        cost_model=cost_model,
+        jev_mode=jev_mode,
+        starting_equity=starting_equity,
+        primary_timeframe="M15",
     )
-    payload = result.to_dict()
-    payload["cost_model"] = cost_model.to_dict()
-    payload["bars"] = {tf: int(len(frame)) for tf, frame in frames.items()}
-    payload["range"] = {
-        tf: [frame.index[0].isoformat(), frame.index[-1].isoformat()]
-        for tf, frame in frames.items()
-        if len(frame)
+    result = driver.run()
+    trades = [_trade_dict(t) for t in result.trades]
+    per_symbol = {
+        sym: {
+            "metrics": _symbol_metrics([t for t in trades if t["symbol"] == sym]),
+            "bars": {tf: int(len(df)) for tf, df in available[sym].items()},
+            "range": {
+                tf: [df.index[0].isoformat(), df.index[-1].isoformat()]
+                for tf, df in available[sym].items()
+                if len(df)
+            },
+        }
+        for sym in symbols
     }
-    return payload
+    return {
+        "agents": result.agents,
+        "primary_timeframe": result.primary_timeframe,
+        "jev_mode": result.jev_mode,
+        "cost_model": cost_model.to_dict(),
+        "starting_equity": result.starting_equity,
+        "realized_equity": result.realized_equity,
+        "ending_equity_incl_mtm": result.ending_equity,
+        "metrics": result.metrics,
+        "trades": trades,
+        "unresolved": result.unresolved,
+        "duplicates_rejected": result.duplicates_rejected,
+        "cancelled_intents": result.cancelled_intents,
+        "decisions": result.decisions,
+        "symbols": per_symbol,
+    }
+
+
+def is_research_only(jev_min: float | None, cold_start: bool) -> list[str]:
+    """Reasons why a run cannot count as G3 evidence (relaxed vs production)."""
+    production = EngineConfig()
+    reasons: list[str] = []
+    effective = 0.40 if jev_min is None else jev_min
+    if effective < production.jev_min_probability:
+        reasons.append(
+            f"jev_min_probability {effective} < production {production.jev_min_probability}"
+        )
+    if cold_start:
+        reasons.append("jev_cold_start_enabled (learning threshold relaxation)")
+    reasons.append("kill_switch disabled to avoid truncating the sample")
+    return reasons
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -255,6 +309,12 @@ def main(argv: list[str] | None = None) -> int:
         "--no-cold-start",
         action="store_true",
         help="Disable the cold-start Jev override so --jev-min is enforced",
+    )
+    parser.add_argument(
+        "--jev-mode",
+        default="deterministic",
+        choices=("deterministic", "hybrid", "llm"),
+        help="Jev mode. hybrid/llm need configured clients and an approved AI budget",
     )
     parser.add_argument(
         "--agents",
@@ -298,51 +358,44 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("No usable symbol/timeframe data found.")
 
     print("=" * 72)
-    print("REAL-DATA BACKTEST - full pipeline (agents -> Jev -> Risk Gate)")
+    print("REAL-DATA BACKTEST - full pipeline via GlobalReplayEngine")
     print("=" * 72)
     print(f"Data dir        : {data_dir.resolve()}")
     print(f"Starting equity : ${starting_equity:.2f}")
     print(f"Risk per trade  : {DEFAULT_RISK_PCT:.2f}% (${starting_equity * DEFAULT_RISK_PCT / 100:.4f})")
-    print(f"Cost model      : spread 1.0bps, commission 0.5bps/side, slippage 0.5bps/side")
-    print(f"Jev mode        : deterministic (no LLM, no paid credits)")
+    print(f"Engine          : GlobalReplayEngine (entry on next executable bar)")
+    print(f"Jev mode        : {args.jev_mode}")
     print()
 
-    results: dict[str, Any] = {}
     for symbol, frames in available.items():
-        print(f"[replay] {symbol}: " + ", ".join(f"{tf}={len(df)}" for tf, df in frames.items()))
-        payload = run_symbol(
-            symbol,
-            frames,
-            starting_equity=starting_equity,
-            jev_min_probability=args.jev_min,
-            jev_cold_start=jev_cold_start,
-            enabled_agents=enabled_agents,
-        )
-        results[symbol] = payload
-        metrics = payload["metrics"]
+        print(f"[data] {symbol}: " + ", ".join(f"{tf}={len(df)}" for tf, df in frames.items()))
+    payload = run_portfolio(
+        available,
+        starting_equity=starting_equity,
+        jev_min_probability=args.jev_min,
+        jev_cold_start=jev_cold_start,
+        enabled_agents=enabled_agents,
+        jev_mode=args.jev_mode,
+    )
+    for symbol, info in payload["symbols"].items():
+        m = info["metrics"]
+        pf = f"{m['profit_factor']:.2f}" if m["profit_factor"] is not None else "n/a"
         print(
-            f"  trades={metrics['trades']:>3}  wins={metrics['wins']:>3}  "
-            f"losses={metrics['losses']:>3}  win_rate={metrics['win_rate']*100:5.1f}%  "
-            f"expectancy={metrics['expectancy_r']:+.3f}R  "
-            f"PF={metrics['profit_factor'] if metrics['profit_factor'] is not None else 'n/a'}  "
-            f"maxDD={metrics['max_drawdown_r']:.2f}R  "
-            f"unresolved={metrics['unresolved']}"
-        )
-        print(
-            f"  proposals={payload['metrics'].get('proposals', 0)}  "
-            f"selected={payload['metrics'].get('selected', 0)}  "
-            f"risk_rejected={payload['metrics'].get('risk_rejected', 0)}  "
-            f"orchestrator_rejected={payload['metrics'].get('orchestrator_rejected', 0)}  "
-            f"cycles={payload['snapshots_processed']}"
-        )
-        print(
-            f"  equity ${payload['starting_equity']:.2f} -> ${payload['ending_equity']:.2f}  "
-            f"({(payload['ending_equity'] / payload['starting_equity'] - 1.0) * 100.0:+.2f}%)"
+            f"  {symbol}: trades={m['trades']:>3}  win_rate={m['win_rate'] * 100:5.1f}%  "
+            f"expectancy={m['expectancy_r']:+.3f}R  PF={pf}  "
+            f"maxDD={m['max_drawdown_r']:.2f}R  unresolved={m['unresolved']}"
         )
 
-    portfolio = aggregate_trades(results, starting_equity)
+    portfolio = _symbol_metrics(payload["trades"])
+    portfolio["starting_equity"] = starting_equity
+    portfolio["realized_equity"] = payload["realized_equity"]
+    portfolio["ending_equity"] = payload["ending_equity_incl_mtm"]
+    portfolio["return_pct"] = (payload["ending_equity_incl_mtm"] / starting_equity - 1.0) * 100.0
+    portfolio["duplicates_rejected"] = len(payload["duplicates_rejected"])
+    portfolio["cancelled_intents"] = len(payload["cancelled_intents"])
     fingerprint = data_fingerprint(used_paths)
     generated_at = datetime.now(timezone.utc).isoformat()
+    research_reasons = is_research_only(args.jev_min, jev_cold_start)
 
     report = {
         "generated_at": generated_at,
@@ -350,21 +403,20 @@ def main(argv: list[str] | None = None) -> int:
         "data_fingerprint_sha256": fingerprint,
         "starting_equity": starting_equity,
         "risk_per_trade_pct": DEFAULT_RISK_PCT,
+        "engine": "GlobalReplayEngine",
+        "scope": "portfolio",
+        "entry_policy": "next_bar_open",
+        "research_only": bool(research_reasons),
+        "research_only_reasons": research_reasons,
         "config": {
             "agents": list(enabled_agents),
+            "jev_mode": args.jev_mode,
             "jev_min_probability": 0.40 if args.jev_min is None else args.jev_min,
             "jev_cold_start_enabled": jev_cold_start,
             "primary_timeframe": "M15",
-            "folds": 3,
-        },
-        "cost_model": {
-            "spread_bps": 1.0,
-            "commission_bps": 0.5,
-            "slippage_bps": 0.5,
-            "adverse_stop_gap": True,
         },
         "portfolio": portfolio,
-        "symbols": results,
+        "run": payload,
     }
 
     report_path = Path(args.report) if args.report else data_dir / "backtest_report.json"
@@ -372,19 +424,22 @@ def main(argv: list[str] | None = None) -> int:
 
     print()
     print("-" * 72)
-    print("PORTFOLIO (additive, each symbol independently risked on the same base)")
+    print("PORTFOLIO (single global replay: shared equity, positions and limits)")
     print("-" * 72)
     print(f"Trades            : {portfolio['trades']}")
     print(f"Win rate          : {portfolio['win_rate']*100:.1f}%")
     print(f"Expectancy        : {portfolio['expectancy_r']:+.3f}R")
     print(f"Profit factor     : {portfolio['profit_factor'] if portfolio['profit_factor'] is not None else 'n/a'}")
-    print(f"Net R             : {portfolio['net_r_total']:+.3f}R")
-    print(f"Max drawdown      : {portfolio['max_drawdown_r']:.2f}R / {portfolio['max_drawdown_pct']:.2f}%")
+    print(f"Max drawdown      : {portfolio['max_drawdown_r']:.2f}R")
     print(f"Unresolved        : {portfolio['unresolved']}")
-    print(f"Net PnL           : ${portfolio['net_pnl_currency']:+.4f}")
+    print(f"Duplicates rejected: {portfolio['duplicates_rejected']}")
+    print(f"Cancelled intents : {portfolio['cancelled_intents']}")
+    print(f"Realized equity   : ${portfolio['realized_equity']:.4f}")
+    if research_reasons:
+        print("RESEARCH ONLY     : not G3 evidence -> " + "; ".join(research_reasons))
     print()
     print(f"STARTING TOTAL    : ${portfolio['starting_equity']:.2f}")
-    print(f"REMAINING TOTAL   : ${portfolio['ending_equity']:.4f}")
+    print(f"REMAINING TOTAL   : ${portfolio['ending_equity']:.4f} (incl. MTM of unresolved)")
     print(f"RETURN            : {portfolio['return_pct']:+.2f}%")
     print()
     print(f"Report written to : {report_path.resolve()}")

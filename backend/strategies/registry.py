@@ -30,6 +30,13 @@ class RegisteredStrategy:
         self.source_hash = source_hash
         self.parameters_hash = compute_params_hash(strategy.parameters)
 
+    def __getattr__(self, name: str):
+        # Callers written for StrategyV2 (runtime auditor, status API) access
+        # .parameters / .info / .analyze directly: delegate to the strategy.
+        if name == "strategy":  # avoid recursion before __init__ completes
+            raise AttributeError(name)
+        return getattr(self.strategy, name)
+
     @property
     def key(self) -> str:
         return self.strategy.key
@@ -122,7 +129,11 @@ _DEFAULT_DEFINITIONS: Dict[str, StrategyDefinition] = {
 
 for strategy in (SmaCrossStrategy(), RsiReversalStrategy(), BreakoutStrategy()):
     definition = _DEFAULT_DEFINITIONS[strategy.key]
-    source_hash = compute_source_hash(strategy.__class__.__module__ + ":" + strategy.__class__.__name__)
+    # Hash the class SOURCE (not its name) so a material code change is
+    # detected by RegisteredStrategy.matches_definition (adversarial T015).
+    import inspect as _inspect
+
+    source_hash = compute_source_hash(_inspect.getsource(strategy.__class__))
     _STRATEGIES[strategy.key] = RegisteredStrategy(strategy, definition, source_hash)
 
 

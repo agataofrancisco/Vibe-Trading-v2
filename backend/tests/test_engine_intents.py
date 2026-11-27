@@ -1006,16 +1006,19 @@ def test_execute_paper_signal_normalizes_auto_quantity_to_symbol_step(monkeypatc
     assert result.action_taken is True
     assert result.status == "executed"
 
+    # Step alignment rounds DOWN (0.12 -> 0.10), never up to 0.15: an auto
+    # quantity must never exceed what was requested (spec adversarial T012,
+    # enforce-production-engineering-contract).
     positions = list_paper_positions("open")
     assert len(positions) == 1
-    assert positions[0].quantity == 0.15
+    assert positions[0].quantity == 0.10
 
     intents = list_order_intents(5)
     assert len(intents) == 1
-    assert intents[0].quantity == 0.15
+    assert intents[0].quantity == 0.10
     assert intents[0].details["quantity_normalized"] is True
     assert intents[0].details["requested_quantity"] == 0.12
-    assert intents[0].details["final_quantity"] == 0.15
+    assert intents[0].details["final_quantity"] == 0.10
 
 
 def test_execute_paper_signal_uses_risk_based_auto_quantity(monkeypatch) -> None:

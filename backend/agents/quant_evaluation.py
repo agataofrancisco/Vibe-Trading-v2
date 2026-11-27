@@ -173,6 +173,17 @@ class QuantEvaluator:
         self.max_drawdown_tolerance_pct = float(max_drawdown_tolerance_pct)
         self.profit_factor_min = float(profit_factor_min)
 
+        # Cost stress is NOT executed by default. It must be run explicitly via
+        # run_cost_stress() before the verdict is computed. Until then, P6 is
+        # NOT_RUN and quantitatively_validated is false.
+        self._cost_stress_result: dict[str, Any] = {
+            "executed": False,
+            "passed": False,
+            "state": "NOT_RUN",
+            "value": None,
+            "detail": {},
+        }
+
         # Manifest fields
         self._commit = self._git_commit()
         self._data_hash = ""
@@ -460,6 +471,93 @@ class QuantEvaluator:
             "positive_folds": sum(1 for v in net_r_values if v > 0),
         }
 
+    # ------------------------------------------------------------------
+    # Cost stress (P6) — executed by re-running with aggravated costs
+    # ------------------------------------------------------------------
+
+    def run_cost_stress(
+        self,
+        data: Mapping[str, Mapping[str, pd.DataFrame]],
+        stress_factors: tuple[float, ...] = (1.5, 2.0),
+    ) -> dict[str, Any]:
+        """Re-run the full evaluation with aggravated costs.
+
+        Re-executes every group/fold with the cost model multiplied by each
+        stress factor (default ×1.5 and ×2.0 on spread, commission and
+        slippage). The criterion passes only if the primary group (F) keeps a
+        positive expectancy under every stress factor.
+
+        Results are stored in ``self._cost_stress_result`` and consumed by
+        ``_profitability_verdict``. Until this method is called, P6 stays
+        ``NOT_RUN``.
+        """
+        from copy import deepcopy
+
+        # Pass/fail criterion (spec Q5): primary-group holdout expectancy > 0 at
+        # ×1.5 costs. Other factors (×2.0) are reported, not gating. The nested
+        # evaluator's own verdict is NOT used: its P6 is NOT_RUN by construction,
+        # so requiring it would make P6 impossible to pass.
+        gating_factor = 1.5
+        base_passed: bool | None = None
+        detail: dict[str, Any] = {
+            "factors": list(stress_factors),
+            "gating_factor": gating_factor,
+            "results": {},
+            "inference_delay_stress": "NOT_RUN",
+        }
+
+        for factor in stress_factors:
+            # Aggravate the cost model multiplicatively.
+            cm = deepcopy(self.cost_model)
+            if hasattr(cm, "spread_bps"):
+                cm.spread_bps = float(cm.spread_bps) * factor
+            if hasattr(cm, "commission_bps"):
+                cm.commission_bps = float(cm.commission_bps) * factor
+            if hasattr(cm, "slippage_bps"):
+                cm.slippage_bps = float(cm.slippage_bps) * factor
+
+            evaluator = QuantEvaluator(
+                config=self.config,
+                data_loader=self.data_loader,
+                symbols=self.symbols,
+                timeframes=self.timeframes,
+                cost_model=cm,
+                starting_equity=self.starting_equity,
+                wf_config=self.wf_config,
+                min_sample_size=self.min_sample_size,
+                max_drawdown_tolerance_pct=self.max_drawdown_tolerance_pct,
+                profit_factor_min=self.profit_factor_min,
+            )
+            result = evaluator.evaluate(data)
+
+            group_f = result["groups"].get("F", {})
+            holdout = group_f.get("holdout_result", {}) or {}
+            expectancy = holdout.get("expectancy_r")
+            trades = holdout.get("trades", holdout.get("n_trades"))
+            passed = expectancy is not None and float(expectancy) > 0.0
+            if abs(float(factor) - gating_factor) < 1e-9:
+                base_passed = passed
+            detail["results"][f"x{factor}"] = {
+                "expectancy_r": expectancy,
+                "trades": trades,
+                "passed": passed,
+            }
+
+        executed = base_passed is not None
+        if not executed:
+            state = "NOT_RUN"  # gating factor ×1.5 was not part of the run
+            base_passed = False
+        else:
+            state = "PASS" if base_passed else "FAIL"
+        self._cost_stress_result = {
+            "executed": executed,
+            "passed": base_passed,
+            "state": state,
+            "value": base_passed,
+            "detail": detail,
+        }
+        return self._cost_stress_result
+
     def _profitability_verdict(
         self,
         group_results: dict[str, EvaluationResult],
@@ -525,16 +623,40 @@ class QuantEvaluator:
             }
         )
 
-        # Criterion 6: cost-stress robustness (spread +50%)
-        c6 = True  # placeholder; full stress requires re-running with higher costs
+        # Criterion 6: cost-stress robustness (spread +50% and ×2.0).
+        # Executed by re-running the replay with aggravated costs. While not
+        # executed, the criterion stays NOT_RUN and quantitatively_validated is false.
+        c6_result = self._cost_stress_result
+        c6_passed = c6_result["executed"] and c6_result["passed"]
+        c6_value = c6_result["value"] if c6_result["executed"] else None
+        c6_state = c6_result["state"]
         criteria.append(
-            {"id": "P6", "name": "Cost stress robustness", "passed": c6, "value": None, "threshold": "spread +50%"}
+            {
+                "id": "P6",
+                "name": "Cost stress robustness",
+                "passed": c6_passed,
+                "value": c6_value,
+                "threshold": "spread ×1.5 and ×2.0",
+                "state": c6_state,
+            }
         )
 
         all_passed = all(c["passed"] for c in criteria)
+        for c in criteria:
+            c.setdefault("state", "PASS" if c["passed"] else "FAIL")
+        states = [c["state"] for c in criteria]
+        if "FAIL" in states:
+            verdict_state = "FAIL"
+        elif any(s in ("BLOCKED", "INSUFFICIENT_EVIDENCE", "NOT_RUN") for s in states):
+            verdict_state = next(
+                s for s in ("BLOCKED", "INSUFFICIENT_EVIDENCE", "NOT_RUN") if s in states
+            )
+        else:
+            verdict_state = "PASS"
 
         return {
-            "quantitatively_validated": all_passed,
+            "quantitatively_validated": all_passed and verdict_state == "PASS",
+            "verdict_state": verdict_state,
             "criteria": criteria,
             "primary_group": primary_group,
             "holdout_trades": n_trades,

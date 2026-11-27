@@ -254,9 +254,28 @@ def evaluate_order_quantity(symbol: str, quantity: float, source: str) -> Quanti
 
     final_api_units = requested_api_units
     if final_api_units < min_api_units:
-        final_api_units = min_api_units
+        # Never round a risk-derived quantity UP to the broker minimum: that
+        # would exceed the risk budget (adversarial test T012).
+        return QuantityDecision(
+            accepted=False,
+            requested_quantity=requested_quantity,
+            final_quantity=None,
+            reasons=[
+                "VOLUME_BELOW_MINIMUM: requested quantity is below the symbol minimum of "
+                f"{_format_lots(limits.min_lots, limits)} lots; no order."
+            ],
+            details=_decision_details(
+                limits=limits,
+                requested_quantity=requested_quantity,
+                requested_api_units=requested_api_units,
+                final_api_units=0,
+                mode=mode,
+                protocol_per_lot=protocol_per_lot,
+            ),
+        )
     if (final_api_units - min_api_units) % step_api_units:
-        final_api_units += step_api_units - ((final_api_units - min_api_units) % step_api_units)
+        # Align DOWN to the step so the risk never exceeds the request.
+        final_api_units -= (final_api_units - min_api_units) % step_api_units
     if final_api_units > max_api_units:
         final_api_units = max_api_units
         if (final_api_units - min_api_units) % step_api_units:

@@ -1,0 +1,281 @@
+# Bateria adversarial T001–T020 e cenários T1xx–T8xx
+
+# Cada entrada mapeia um ID de teste para o(s) gate(s) que bloqueia e ao
+# requisito de contrato que cobre. Um ID sem ficheiro de teste correspondente
+# aparece como NOT_RUN e bloqueia o(s) gate(s) associado(s).
+
+battery:
+  # Wave 1.2 — Causalidade
+  T001:
+    requirement: adversarial-test-battery#causality-future-bar-mutation
+    gates: [G1]
+    test: backend/tests/adversarial/test_t001.py
+  T002:
+    requirement: adversarial-test-battery#causality-htf-candle
+    gates: [G1]
+    test: backend/tests/adversarial/test_t002.py
+  T019:
+    requirement: adversarial-test-battery#causality-dst
+    gates: [G1]
+    test: backend/tests/adversarial/test_t019.py
+
+  # Wave 1.3 — Risco / portefólio
+  T003:
+    requirement: adversarial-test-battery#risk-concurrent-proposals
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t003.py
+  T009:
+    requirement: adversarial-test-battery#risk-model-suggests-more-risk
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t009.py
+  T012:
+    requirement: adversarial-test-battery#risk-volume-below-minimum
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t012.py
+  T014:
+    requirement: adversarial-test-battery#risk-kill-switch
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t014.py
+
+  # Wave 1.4 — Execução / idempotência
+  T004:
+    requirement: adversarial-test-battery#execution-event-replayed
+    gates: [G2]
+    test: backend/tests/adversarial/test_t004.py
+  T005:
+    requirement: adversarial-test-battery#execution-restart-after-ambiguous
+    gates: [G2]
+    test: backend/tests/adversarial/test_t005.py
+  T013:
+    requirement: adversarial-test-battery#execution-account-changed
+    gates: [G2]
+    test: backend/tests/adversarial/test_t013.py
+
+  # Wave 1.5 — Persistência
+  T006:
+    requirement: adversarial-test-battery#persistence-postgres-failure
+    gates: [G2]
+    test: backend/tests/adversarial/test_t006.py
+
+  # Wave 1.6 — IA
+  T007:
+    requirement: adversarial-test-battery#ai-jev-invalid-json
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t007.py
+  T008:
+    requirement: adversarial-test-battery#ai-analyst-invents-price
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t008.py
+  T018:
+    requirement: adversarial-test-battery#ai-model-unavailable
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t018.py
+
+  # Wave 1.7 — Replay / custos
+  T010:
+    requirement: adversarial-test-battery#replay-stop-target-same-candle
+    gates: [G1, G3]
+    test: backend/tests/adversarial/test_t010.py
+  T011:
+    requirement: adversarial-test-battery#replay-adverse-gap
+    gates: [G1, G3]
+    test: backend/tests/adversarial/test_t011.py
+  T017:
+    requirement: adversarial-test-battery#replay-unknown-costs
+    gates: [G3]
+    test: backend/tests/adversarial/test_t017.py
+  T020:
+    requirement: adversarial-test-battery#replay-open-position-eod
+    gates: [G1, G3]
+    test: backend/tests/adversarial/test_t020.py
+
+  # Wave 1.8 — Governação
+  T015:
+    requirement: adversarial-test-battery#governance-strategy-changes
+    gates: [G3]
+    test: backend/tests/adversarial/test_t015.py
+  T016:
+    requirement: adversarial-test-battery#governance-stress-not-executed
+    gates: [G3]
+    test: backend/tests/adversarial/test_t016.py
+
+  # Wave 1.10 — Cenários estendidos T1xx–T8xx (dados, estratégia, IA, risco, execução, persistência, replay, segurança)
+  T101:
+    requirement: adversarial-test-battery#domain-data-tick-alignment
+    gates: [G1]
+    test: backend/tests/adversarial/test_t101.py
+  T102:
+    requirement: adversarial-test-battery#data-symbol-normalization
+    gates: [G1]
+    test: backend/tests/adversarial/test_t102.py
+  T103:
+    requirement: adversarial-test-battery#data-timezone-conversion
+    gates: [G1]
+    test: backend/tests/adversarial/test_t103.py
+  T104:
+    requirement: adversarial-test-battery#data-gap-detection
+    gates: [G1]
+    test: backend/tests/adversarial/test_t104.py
+  T105:
+    requirement: adversarial-test-battery#data-volume-anomaly
+    gates: [G1]
+    test: backend/tests/adversarial/test_t105.py
+
+  T201:
+    requirement: adversarial-test-battery#domain-strategy-duplicate-setup
+    gates: [G1]
+    test: backend/tests/adversarial/test_t201.py
+  T202:
+    requirement: adversarial-test-battery#strategy-warmup-insufficient
+    gates: [G1]
+    test: backend/tests/adversarial/test_t202.py
+  T203:
+    requirement: adversarial-test-battery#strategy-causal-truncation
+    gates: [G1]
+    test: backend/tests/adversarial/test_t203.py
+  T204:
+    requirement: adversarial-test-battery#strategy-range-too-wide
+    gates: [G1]
+    test: backend/tests/adversarial/test_t204.py
+  T205:
+    requirement: adversarial-test-battery#strategy-breakout-not-sweep
+    gates: [G1]
+    test: backend/tests/adversarial/test_t205.py
+
+  T301:
+    requirement: adversarial-test-battery#domain-ai-prompt-injection
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t301.py
+  T302:
+    requirement: adversarial-test-battery#ai-unknown-evidence-id
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t302.py
+  T303:
+    requirement: adversarial-test-battery#ai-id-mismatch
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t303.py
+  T304:
+    requirement: adversarial-test-battery#ai-out-of-domain
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t304.py
+  T305:
+    requirement: adversarial-test-battery#ai-invalid-distribution
+    gates: [G1, G2]
+    test: backend/tests/adversarial/test_t305.py
+
+  T401:
+    requirement: adversarial-test-battery#domain-risk-kill-switch-open-position
+    gates: [G2]
+    test: backend/tests/adversarial/test_t401.py
+  T402:
+    requirement: adversarial-test-battery#risk-reservation-conservation
+    gates: [G2]
+    test: backend/tests/adversarial/test_t402.py
+  T403:
+    requirement: adversarial-test-battery#risk-daily-loss-limit
+    gates: [G2]
+    test: backend/tests/adversarial/test_t403.py
+  T404:
+    requirement: adversarial-test-battery#risk-max-open-positions-concurrency
+    gates: [G2]
+    test: backend/tests/adversarial/test_t404.py
+  T405:
+    requirement: adversarial-test-battery#risk-volume-rounding-down
+    gates: [G2]
+    test: backend/tests/adversarial/test_t405.py
+
+  T501:
+    requirement: adversarial-test-battery#domain-execution-idempotent-restart
+    gates: [G2]
+    test: backend/tests/adversarial/test_t501.py
+  T502:
+    requirement: adversarial-test-battery#execution-reconciliation-before-resend
+    gates: [G2]
+    test: backend/tests/adversarial/test_t502.py
+  T503:
+    requirement: adversarial-test-battery#execution-broker-mismatch
+    gates: [G2]
+    test: backend/tests/adversarial/test_t503.py
+  T504:
+    requirement: adversarial-test-battery#execution-partial-fill
+    gates: [G2]
+    test: backend/tests/adversarial/test_t504.py
+  T505:
+    requirement: adversarial-test-battery#execution-orphan-position
+    gates: [G2]
+    test: backend/tests/adversarial/test_t505.py
+
+  T601:
+    requirement: adversarial-test-battery#domain-persistence-sqlite-fallback
+    gates: [G2]
+    test: backend/tests/adversarial/test_t601.py
+  T602:
+    requirement: adversarial-test-battery#persistence-outbox-exactly-once
+    gates: [G2]
+    test: backend/tests/adversarial/test_t602.py
+  T603:
+    requirement: adversarial-test-battery#persistence-db-restart-recovery
+    gates: [G2]
+    test: backend/tests/adversarial/test_t603.py
+  T604:
+    requirement: adversarial-test-battery#persistence-ledger-immutability
+    gates: [G2]
+    test: backend/tests/adversarial/test_t604.py
+  T605:
+    requirement: adversarial-test-battery#persistence-corrupt-record-rejection
+    gates: [G2]
+    test: backend/tests/adversarial/test_t605.py
+
+  T701:
+    requirement: adversarial-test-battery#domain-replay-causal-truncation
+    gates: [G1, G3]
+    test: backend/tests/adversarial/test_t701.py
+  T702:
+    requirement: adversarial-test-battery#replay-unresolved-position-mtm
+    gates: [G1, G3]
+    test: backend/tests/adversarial/test_t702.py
+  T703:
+    requirement: adversarial-test-battery#replay-no-future-leakage
+    gates: [G1]
+    test: backend/tests/adversarial/test_t703.py
+  T704:
+    requirement: adversarial-test-battery#replay-cost-stress-x15
+    gates: [G3]
+    test: backend/tests/adversarial/test_t704.py
+  T705:
+    requirement: adversarial-test-battery#replay-cost-stress-x20
+    gates: [G3]
+    test: backend/tests/adversarial/test_t705.py
+
+  T801:
+    requirement: adversarial-test-battery#domain-security-no-mock-production
+    gates: [G2]
+    test: backend/tests/adversarial/test_t801.py
+  T802:
+    requirement: adversarial-test-battery#security-secret-redaction
+    gates: [G2]
+    test: backend/tests/adversarial/test_t802.py
+  T803:
+    requirement: adversarial-test-battery#security-auth-required
+    gates: [G2]
+    test: backend/tests/adversarial/test_t803.py
+  T804:
+    requirement: adversarial-test-battery#security-live-disarmed
+    gates: [G2, G6]
+    test: backend/tests/adversarial/test_t804.py
+  T805:
+    requirement: adversarial-test-battery#security-rbac-least-privilege
+    gates: [G2]
+    test: backend/tests/adversarial/test_t805.py
+
+domains:
+  T1xx: data
+  T2xx: strategy
+  T3xx: ai
+  T4xx: risk
+  T5xx: execution
+  T6xx: persistence
+  T7xx: replay
+  T8xx: security
+
+min_scenarios_per_domain: 5
