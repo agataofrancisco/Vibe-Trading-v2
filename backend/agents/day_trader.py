@@ -13,6 +13,10 @@ from backend.agents.features import (
     build_feature_snapshot,
     detect_bos_choch,
     detect_fvg,
+    detect_head_and_shoulders,
+    detect_support_resistance,
+    detect_triangle,
+    detect_triple_top_bottom,
     ema,
     power_of_three,
 )
@@ -22,8 +26,8 @@ from backend.domain.agent_models import TradeProposal
 class DayTraderAgent(BaseAgent):
     key = "day_trader"
     timeframes = ("M15", "H1", "H4")
-    default_min_quality = 60.0
-    default_min_confidence = 0.55
+    default_min_quality = 50.0
+    default_min_confidence = 0.50
     cooldown_sec = 1800.0
 
     TARGET_RR = 2.5
@@ -70,6 +74,10 @@ class DayTraderAgent(BaseAgent):
         po3 = power_of_three(trigger, 60)
         bos = detect_bos_choch(trigger, 5)
         fvg = detect_fvg(trigger)
+        triangle = detect_triangle(trigger, lookback=60)
+        triple = detect_triple_top_bottom(trigger, lookback=100)
+        hands = detect_head_and_shoulders(trigger, lookback=100)
+        sr_levels = detect_support_resistance(trigger, lookback=100, min_touches=3)
         signal_direction = "bullish" if direction == "long" else "bearish"
 
         po3_match = bool(
@@ -87,7 +95,58 @@ class DayTraderAgent(BaseAgent):
         )
         fvg_match = bool(fvg is not None and fvg["direction"] == signal_direction)
 
-        if not po3_match and not bos_match and not fvg_match:
+        # Classic chart patterns: breakout/breakdown of triangle, triple top/bottom,
+        # head-and-shoulders, or bounce off support/resistance.  These give the
+        # day_trader more setups in sideways or trend-exhaustion markets where
+        # PO3/BOS/FVG are silent.
+        pattern_direction: str | None = None
+        pattern_strength = 0.0
+        pattern_level: float | None = None
+        pattern_type: str | None = None
+
+        if triangle is not None and triangle["direction"] == signal_direction:
+            if float(triangle["strength"]) >= 0.5:
+                pattern_direction = signal_direction
+                pattern_strength = max(pattern_strength, float(triangle["strength"]))
+                pattern_type = triangle["triangle_type"]
+                pattern_level = (
+                    float(triangle["upper_level"])
+                    if direction == "long"
+                    else float(triangle["lower_level"])
+                )
+        if triple is not None and triple["direction"] == signal_direction:
+            if float(triple["strength"]) >= 0.5:
+                pattern_direction = signal_direction
+                pattern_strength = max(pattern_strength, float(triple["strength"]))
+                pattern_type = triple["type"]
+                pattern_level = float(triple["level"])
+        if hands is not None and hands["direction"] == signal_direction:
+            if float(hands["strength"]) >= 0.5:
+                pattern_direction = signal_direction
+                pattern_strength = max(pattern_strength, float(hands["strength"]))
+                pattern_type = hands["type"]
+                pattern_level = float(hands["level"])
+
+        # Support/resistance bounce: long near support, short near resistance.
+        if sr_levels:
+            last_close = float(trigger.iloc[-1]["close"])
+            for level in sr_levels:
+                if not level.get("near"):
+                    continue
+                if level["type"] == "support" and signal_direction == "bullish":
+                    pattern_direction = "bullish"
+                    pattern_strength = max(pattern_strength, float(level["strength"]))
+                    pattern_type = "support_bounce"
+                    pattern_level = float(level["level"])
+                elif level["type"] == "resistance" and signal_direction == "bearish":
+                    pattern_direction = "bearish"
+                    pattern_strength = max(pattern_strength, float(level["strength"]))
+                    pattern_type = "resistance_bounce"
+                    pattern_level = float(level["level"])
+
+        pattern_match = pattern_direction is not None
+
+        if not po3_match and not bos_match and not fvg_match and not pattern_match:
             return None
 
         last = trigger.iloc[-1]
@@ -112,6 +171,11 @@ class DayTraderAgent(BaseAgent):
                 distance = prior_high - entry
                 if 2.0 * risk <= distance <= 3.0 * risk:
                     target = prior_high
+            # Chart-pattern target: break above triangle resistance / triple-top neckline / etc.
+            if pattern_level is not None and pattern_level > entry:
+                distance = pattern_level - entry
+                if 2.0 * risk <= distance <= 4.0 * risk:
+                    target = pattern_level
             if target <= entry:
                 return None
         else:
@@ -130,6 +194,11 @@ class DayTraderAgent(BaseAgent):
                 distance = entry - prior_low
                 if 2.0 * risk <= distance <= 3.0 * risk:
                     target = prior_low
+            # Chart-pattern target: break below triangle support / triple-bottom neckline / etc.
+            if pattern_level is not None and pattern_level < entry:
+                distance = entry - pattern_level
+                if 2.0 * risk <= distance <= 4.0 * risk:
+                    target = pattern_level
             if target >= entry:
                 return None
 
@@ -137,20 +206,24 @@ class DayTraderAgent(BaseAgent):
         po3_quality = 1.0 if po3_match else (0.5 if po3 is not None and po3["phase"] == "manipulation" else 0.0)
         bos_quality = 1.0 if bos_match else 0.0
         fvg_quality = 1.0 if fvg_match else 0.0
+        pattern_quality = float(pattern_strength)
         ema_quality = 1.0
         session_quality = 1.0
         quality = (
-            30.0 * po3_quality
-            + 20.0 * bos_quality
-            + 20.0 * fvg_quality
+            25.0 * po3_quality
+            + 15.0 * bos_quality
+            + 15.0 * fvg_quality
+            + 20.0 * pattern_quality
             + 15.0 * ema_quality
-            + 15.0 * session_quality
+            + 10.0 * session_quality
         )
         confidence = (
-            0.35 * po3_quality
-            + 0.25 * bos_quality
-            + 0.20 * fvg_quality
-            + 0.20 * ema_quality
+            0.30 * po3_quality
+            + 0.20 * bos_quality
+            + 0.15 * fvg_quality
+            + 0.15 * pattern_quality
+            + 0.10 * ema_quality
+            + 0.10 * session_quality
         )
 
         try:
@@ -178,6 +251,8 @@ class DayTraderAgent(BaseAgent):
             f"po3_match={po3_match}",
             f"bos={bos}",
             f"fvg={fvg['type'] if fvg else None}",
+            f"pattern={pattern_type}",
+            f"pattern_level={pattern_level:.5f}" if pattern_level is not None else "pattern_level=None",
             f"rr={rr:.2f}",
         ]
         return build_proposal(
@@ -194,12 +269,17 @@ class DayTraderAgent(BaseAgent):
             reasons=reasons,
             session=session,
             bar_timestamp=last_bar_time(trigger),
+            strategy_id="day_trader",
+            strategy_version="1.0.0",
             context={
                 "h1_direction": h1_direction,
                 "h4_direction": h4_direction,
                 "po3_match": po3_match,
                 "bos_match": bos_match,
                 "fvg_match": fvg_match,
+                "pattern_type": pattern_type,
+                "pattern_level": pattern_level,
+                "pattern_strength": float(pattern_strength),
                 "spread_bps": context.spread_bps,
             },
         )

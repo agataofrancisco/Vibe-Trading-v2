@@ -41,6 +41,11 @@ class OrchestratorContext:
     open_position: OpenPosition | None = None
     usage: AgentUsage = field(default_factory=AgentUsage)
     manual_override_proposal_id: str | None = None
+    # When the Jev learning store has too few closed outcomes for an agent/symbol
+    # (cold start), use this lower probability threshold instead of
+    # config.jev_min_probability so the pipeline can generate trades and fill
+    # the learning history.
+    jev_min_probability_override: float | None = None
 
 
 def _rank_timeframe(timeframe: str) -> int:
@@ -92,7 +97,12 @@ def _eligibility_reasons(
             reasons.append("jev_proposal_mismatch")
         if verdict.recommendation == "reject":
             reasons.append("jev_rejected")
-        if verdict.probability < config.jev_min_probability:
+        jev_threshold = (
+            context.jev_min_probability_override
+            if context.jev_min_probability_override is not None
+            else config.jev_min_probability
+        )
+        if verdict.probability < jev_threshold:
             reasons.append("below_jev_probability")
 
     daily_cap = config.agent_max_trades_per_day.get(agent, 0)

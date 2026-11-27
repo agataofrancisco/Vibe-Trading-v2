@@ -1,0 +1,17 @@
+{
+  "host": "demo",
+  "account_id": 49475774,
+  "downloaded_at": "2026-11-26T21:27:10.018262+00:00",
+  "files": {
+    "XAUUSD_M15": {
+      "path": "data\\ctrader_history_test\\XAUUSD_M15.csv",
+      "symbol": "XAUUSD",
+      "symbol_id": 41,
+      "digits": 2,
+      "timeframe": "M15",
+      "bars": 269,
+      "from": "2026-11-23T21:15:00+00:00",
+      "to": "2026-11-26T19:15:00+00:00"
+    }
+  }
+}

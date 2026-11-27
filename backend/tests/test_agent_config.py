@@ -14,7 +14,7 @@ def test_multi_agent_defaults_are_safe() -> None:
     assert config.agent_min_quality["scalper"] == 65.0
     assert config.agent_min_confidence["swing"] == 0.50
     assert config.agent_risk_budget_pct["swing"] == 1.5
-    assert config.agent_max_trades_per_day["day_trader"] == 3
+    assert config.agent_max_trades_per_day["day_trader"] == 5
     assert config.agent_max_concurrent["scalper"] == 1
     assert config.max_drawdown_from_hwm_pct == 8.0
     assert config.max_total_exposure_pct == 30.0

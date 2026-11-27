@@ -38,6 +38,10 @@ from backend.services.close_safety import (
 )
 from backend.services.protection_safety import fail_safe_close_unverified_position
 from backend.services.risk_engine import evaluate_risk
+from backend.services.risk_reservation import (
+    ReservationError,
+    default_store as risk_reservation_store,
+)
 from backend.storage.db import SQLiteBusyError
 from backend.storage.repositories import (
     add_trade_audit,
@@ -2336,3 +2340,36 @@ def execute_paper_signal(
         mode=_ctrader_execution_mode() if broker_order else "paper_only",
         broker_position_id=(broker_order or {}).get("position_id"),
     )
+
+
+def settle_risk_reservation(*, reservation_id: str) -> bool:
+    """Settle a risk reservation after a successful fill.
+
+    Returns True if the reservation was settled, False if it was already
+    settled or could not be found.
+    """
+    try:
+        risk_reservation_store.settle(reservation_id=reservation_id)
+        return True
+    except ReservationError:
+        return False
+
+
+def release_risk_reservation(*, reservation_id: str) -> bool:
+    """Release a risk reservation after a rejected/cancelled order.
+
+    Returns True if the reservation was released, False if it was already
+    released/settled or could not be found.
+    """
+    try:
+        risk_reservation_store.release(reservation_id=reservation_id)
+        return True
+    except ReservationError:
+        return False
+
+
+__all__ = [
+    "execute_paper_signal",
+    "settle_risk_reservation",
+    "release_risk_reservation",
+]

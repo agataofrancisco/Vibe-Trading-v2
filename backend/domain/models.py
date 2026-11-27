@@ -160,7 +160,7 @@ def _default_agent_daily_risk_budget_pct() -> Dict[str, float]:
 
 
 def _default_agent_max_trades_per_day() -> Dict[str, int]:
-    return {"scalper": 8, "day_trader": 3, "swing": 1}
+    return {"scalper": 10, "day_trader": 5, "swing": 1}
 
 
 def _default_agent_max_concurrent() -> Dict[str, int]:
@@ -222,6 +222,13 @@ class EngineConfig(BaseModel):
         default_factory=resolve_jev_mode
     )
     jev_min_probability: float = Field(default=0.55, ge=0.0, le=1.0)
+    # When the Jev learning store has too few closed outcomes for an
+    # agent/symbol (cold start), use this lower probability threshold so the
+    # pipeline can generate trades and fill the learning history.
+    jev_learning_min_probability: float = Field(default=0.40, ge=0.0, le=1.0)
+    # Enable the cold-start Jev probability override. Set False to keep
+    # config.jev_min_probability enforced even without learning history.
+    jev_cold_start_enabled: bool = True
     max_drawdown_from_hwm_pct: float = Field(default=8.0, gt=0.0, le=100.0)
     max_total_exposure_pct: float = Field(default=30.0, gt=0.0, le=100.0)
     max_correlated_exposure_pct: float = Field(default=15.0, gt=0.0, le=100.0)

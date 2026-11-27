@@ -1,0 +1,935 @@
+{
+  "dataset": "ctrader_demo_history",
+  "host_type": "demo",
+  "fetched_at": "2026-11-25T20:59:26.164471+00:00",
+  "symbols": [
+    "XAUUSD",
+    "EURUSD",
+    "GBPUSD"
+  ],
+  "agents": [
+    "day_trader"
+  ],
+  "primary_timeframe": "M15",
+  "step": 2,
+  "folds": 3,
+  "bars_requested": {
+    "M1": 5000,
+    "M5": 5000,
+    "M15": 5000,
+    "H1": 5000,
+    "H4": 5000,
+    "D1": 600,
+    "W1": 200
+  },
+  "timeframes": [
+    "M15",
+    "H1",
+    "H4"
+  ],
+  "jev_mode": "deterministic",
+  "enforce_kill_switch": false,
+  "loss_streak_limit": 0,
+  "cost_model": {
+    "formula": "total_bps = spread_bps + 2*commission_bps + 2*slippage_bps",
+    "cost_r": "(entry * total_bps / 10000) / risk_distance",
+    "profiles": {
+      "XAUUSD": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.3,
+        "slippage_bps": 0.5,
+        "total_bps": 2.6,
+        "adverse_stop_gap": true
+      },
+      "EURUSD": {
+        "spread_bps": 0.3,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.2,
+        "total_bps": 1.7000000000000002,
+        "adverse_stop_gap": true
+      },
+      "GBPUSD": {
+        "spread_bps": 0.4,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.2,
+        "total_bps": 1.7999999999999998,
+        "adverse_stop_gap": true
+      }
+    },
+    "adverse_stop_gap": true,
+    "target_fill": "capped at take-profit"
+  },
+  "same_bar_policy": "stop loss wins when a bar touches both stop and target",
+  "results": {
+    "XAUUSD": {
+      "symbol": "XAUUSD",
+      "agents": [
+        "day_trader"
+      ],
+      "primary_timeframe": "M15",
+      "jev_mode": "deterministic",
+      "cost_model": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.3,
+        "slippage_bps": 0.5,
+        "total_bps": 2.6,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 100000.0,
+      "ending_equity": 98984.04435006899,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 2046,
+          "test_bars": 682,
+          "test_start": "2026-10-26T14:15:00+00:00",
+          "test_end": "2026-11-05T01:30:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 1,
+            "wins": 0,
+            "losses": 1,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 1.0159556499310178,
+            "expectancy_r": -1.0159556499310178,
+            "profit_factor": 0.0,
+            "max_drawdown_r": 1.0159556499310178,
+            "avg_hold_minutes": 9405.0,
+            "slippage_bps": 0.0,
+            "brier_score": 0.3857909069159283,
+            "cycles": 136,
+            "proposals": 22,
+            "selected": 1,
+            "orchestrator_rejected": 21,
+            "risk_rejected": 0
+          }
+        },
+        {
+          "fold": 2,
+          "train_bars": 2728,
+          "test_bars": 682,
+          "test_start": "2026-11-05T01:45:00+00:00",
+          "test_end": "2026-11-16T11:00:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 0,
+            "wins": 0,
+            "losses": 0,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 0.0,
+            "expectancy_r": 0.0,
+            "profit_factor": null,
+            "max_drawdown_r": 0.0,
+            "avg_hold_minutes": 0.0,
+            "slippage_bps": 0.0,
+            "brier_score": null,
+            "cycles": 341,
+            "proposals": 130,
+            "selected": 0,
+            "orchestrator_rejected": 130,
+            "risk_rejected": 0
+          }
+        },
+        {
+          "fold": 3,
+          "train_bars": 3410,
+          "test_bars": 682,
+          "test_start": "2026-11-16T11:15:00+00:00",
+          "test_end": "2026-11-25T20:30:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 0,
+            "wins": 0,
+            "losses": 0,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 0.0,
+            "expectancy_r": 0.0,
+            "profit_factor": null,
+            "max_drawdown_r": 0.0,
+            "avg_hold_minutes": 0.0,
+            "slippage_bps": 0.0,
+            "brier_score": null,
+            "cycles": 341,
+            "proposals": 161,
+            "selected": 0,
+            "orchestrator_rejected": 161,
+            "risk_rejected": 0
+          }
+        }
+      ],
+      "metrics": {
+        "agent": "pipeline",
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross_profit_r": 0.0,
+        "gross_loss_r": 1.0159556499310178,
+        "expectancy_r": -1.0159556499310178,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 1.0159556499310178,
+        "avg_hold_minutes": 9405.0,
+        "slippage_bps": 0.0,
+        "brier_score": 0.3857909069159283,
+        "proposals": 313,
+        "selected": 1,
+        "selection_rate": 0.003194888178913738,
+        "orchestrator_rejected": 312,
+        "risk_rejected": 0,
+        "unresolved": 0,
+        "avg_cost_r": 0.015955649931017845,
+        "avg_size_multiplier": 1.0
+      },
+      "gross_metrics": {
+        "agent": "pipeline",
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross_profit_r": 0.0,
+        "gross_loss_r": 1.0,
+        "expectancy_r": -1.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 1.0,
+        "avg_hold_minutes": 9405.0,
+        "slippage_bps": 0.0,
+        "brier_score": 0.3857909069159283
+      },
+      "by_agent": {
+        "day_trader": {
+          "agent": "day_trader",
+          "trades": 1,
+          "wins": 0,
+          "losses": 1,
+          "win_rate": 0.0,
+          "gross_profit_r": 0.0,
+          "gross_loss_r": 1.0159556499310178,
+          "expectancy_r": -1.0159556499310178,
+          "profit_factor": 0.0,
+          "max_drawdown_r": 1.0159556499310178,
+          "avg_hold_minutes": 9405.0,
+          "slippage_bps": 0.0,
+          "brier_score": 0.3857909069159283,
+          "proposals": 313,
+          "selected": 1,
+          "gross_expectancy_r": -1.0,
+          "avg_cost_r": 0.015955649931017845
+        }
+      },
+      "stats": {
+        "cycles": 818,
+        "proposals": 313,
+        "selected": 1,
+        "no_selection": 817,
+        "orchestrator_rejected": 312,
+        "risk_rejected": 0,
+        "unresolved": 0,
+        "agent_errors": 0,
+        "kill_switch_triggered": false,
+        "by_agent_proposals": {
+          "day_trader": 313
+        },
+        "by_agent_selected": {
+          "day_trader": 1
+        },
+        "by_agent_trades": {
+          "day_trader": 1
+        },
+        "orchestrator_reasons": {
+          "below_agent_quality": 244,
+          "below_agent_confidence": 297,
+          "jev_rejected": 293,
+          "below_jev_probability": 309
+        },
+        "risk_reasons": {},
+        "by_fold": {
+          "1": {
+            "cycles": 136,
+            "proposals": 22,
+            "selected": 1,
+            "orchestrator_rejected": 21,
+            "risk_rejected": 0
+          },
+          "2": {
+            "cycles": 341,
+            "proposals": 130,
+            "selected": 0,
+            "orchestrator_rejected": 130,
+            "risk_rejected": 0
+          },
+          "3": {
+            "cycles": 341,
+            "proposals": 161,
+            "selected": 0,
+            "orchestrator_rejected": 161,
+            "risk_rejected": 0
+          }
+        },
+        "gross_r_total": -1.0,
+        "cost_r_total": 0.015955649931017845,
+        "net_r_total": -1.0159556499310178
+      },
+      "resolved_trades": 1,
+      "snapshots_processed": 818,
+      "kill_switch_triggered": false,
+      "equity_curve": [
+        {
+          "recorded_at": "2026-10-26T14:15:00+00:00",
+          "equity": 100000.0
+        },
+        {
+          "recorded_at": "2026-11-05T00:30:00+00:00",
+          "equity": 98984.04435006899
+        }
+      ],
+      "trades": [
+        {
+          "agent": "day_trader",
+          "proposal_id": "prop_2125fe33a5117fc0774b3513",
+          "symbol": "XAUUSD",
+          "timeframe": "M15",
+          "direction": "short",
+          "entry": 4019.18,
+          "stop_loss": 4084.6732142857145,
+          "take_profit": 3855.446964285713,
+          "opened_at": "2026-10-29T11:45:00+00:00",
+          "closed_at": "2026-11-05T00:30:00+00:00",
+          "exit_reason": "stop_loss",
+          "gross_r": -1.0,
+          "cost_r": 0.015955649931017845,
+          "net_r": -1.0159556499310178,
+          "size_multiplier": 1.0,
+          "final_risk": 1000.0,
+          "pnl_currency": -1015.9556499310179,
+          "jev_probability": 0.6211206862727471,
+          "jev_recommendation": "approve",
+          "fold": 1
+        }
+      ],
+      "equity_metrics": {
+        "starting_equity": 100000.0,
+        "ending_equity": 98984.04435006899,
+        "return_pct": -1.0159556499310107,
+        "max_drawdown_pct": 1.0159556499310127
+      }
+    },
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "agents": [
+        "day_trader"
+      ],
+      "primary_timeframe": "M15",
+      "jev_mode": "deterministic",
+      "cost_model": {
+        "spread_bps": 0.3,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.2,
+        "total_bps": 1.7000000000000002,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 100000.0,
+      "ending_equity": 98953.11318241875,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 2134,
+          "test_bars": 711,
+          "test_start": "2026-10-26T14:15:00+00:00",
+          "test_end": "2026-11-05T00:45:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 1,
+            "wins": 0,
+            "losses": 1,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 1.046886817581256,
+            "expectancy_r": -1.046886817581256,
+            "profit_factor": 0.0,
+            "max_drawdown_r": 1.046886817581256,
+            "avg_hold_minutes": 9480.0,
+            "slippage_bps": 0.0,
+            "brier_score": 0.38398117018316874,
+            "cycles": 138,
+            "proposals": 80,
+            "selected": 1,
+            "orchestrator_rejected": 79,
+            "risk_rejected": 0
+          }
+        },
+        {
+          "fold": 2,
+          "train_bars": 2845,
+          "test_bars": 711,
+          "test_start": "2026-11-05T01:00:00+00:00",
+          "test_end": "2026-11-16T10:30:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 0,
+            "wins": 0,
+            "losses": 0,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 0.0,
+            "expectancy_r": 0.0,
+            "profit_factor": null,
+            "max_drawdown_r": 0.0,
+            "avg_hold_minutes": 0.0,
+            "slippage_bps": 0.0,
+            "brier_score": null,
+            "cycles": 356,
+            "proposals": 130,
+            "selected": 0,
+            "orchestrator_rejected": 130,
+            "risk_rejected": 0
+          }
+        },
+        {
+          "fold": 3,
+          "train_bars": 3556,
+          "test_bars": 712,
+          "test_start": "2026-11-16T10:45:00+00:00",
+          "test_end": "2026-11-25T20:30:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 0,
+            "wins": 0,
+            "losses": 0,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 0.0,
+            "expectancy_r": 0.0,
+            "profit_factor": null,
+            "max_drawdown_r": 0.0,
+            "avg_hold_minutes": 0.0,
+            "slippage_bps": 0.0,
+            "brier_score": null,
+            "cycles": 356,
+            "proposals": 134,
+            "selected": 0,
+            "orchestrator_rejected": 134,
+            "risk_rejected": 0
+          }
+        }
+      ],
+      "metrics": {
+        "agent": "pipeline",
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross_profit_r": 0.0,
+        "gross_loss_r": 1.046886817581256,
+        "expectancy_r": -1.046886817581256,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 1.046886817581256,
+        "avg_hold_minutes": 9480.0,
+        "slippage_bps": 0.0,
+        "brier_score": 0.38398117018316874,
+        "proposals": 344,
+        "selected": 1,
+        "selection_rate": 0.0029069767441860465,
+        "orchestrator_rejected": 343,
+        "risk_rejected": 0,
+        "unresolved": 0,
+        "avg_cost_r": 0.046886817581256096,
+        "avg_size_multiplier": 1.0
+      },
+      "gross_metrics": {
+        "agent": "pipeline",
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross_profit_r": 0.0,
+        "gross_loss_r": 1.0,
+        "expectancy_r": -1.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 1.0,
+        "avg_hold_minutes": 9480.0,
+        "slippage_bps": 0.0,
+        "brier_score": 0.38398117018316874
+      },
+      "by_agent": {
+        "day_trader": {
+          "agent": "day_trader",
+          "trades": 1,
+          "wins": 0,
+          "losses": 1,
+          "win_rate": 0.0,
+          "gross_profit_r": 0.0,
+          "gross_loss_r": 1.046886817581256,
+          "expectancy_r": -1.046886817581256,
+          "profit_factor": 0.0,
+          "max_drawdown_r": 1.046886817581256,
+          "avg_hold_minutes": 9480.0,
+          "slippage_bps": 0.0,
+          "brier_score": 0.38398117018316874,
+          "proposals": 344,
+          "selected": 1,
+          "gross_expectancy_r": -1.0,
+          "avg_cost_r": 0.046886817581256096
+        }
+      },
+      "stats": {
+        "cycles": 850,
+        "proposals": 344,
+        "selected": 1,
+        "no_selection": 849,
+        "orchestrator_rejected": 343,
+        "risk_rejected": 0,
+        "unresolved": 0,
+        "agent_errors": 0,
+        "kill_switch_triggered": false,
+        "by_agent_proposals": {
+          "day_trader": 344
+        },
+        "by_agent_selected": {
+          "day_trader": 1
+        },
+        "by_agent_trades": {
+          "day_trader": 1
+        },
+        "orchestrator_reasons": {
+          "below_agent_quality": 265,
+          "below_agent_confidence": 314,
+          "jev_rejected": 321,
+          "below_jev_probability": 342
+        },
+        "risk_reasons": {},
+        "by_fold": {
+          "1": {
+            "cycles": 138,
+            "proposals": 80,
+            "selected": 1,
+            "orchestrator_rejected": 79,
+            "risk_rejected": 0
+          },
+          "2": {
+            "cycles": 356,
+            "proposals": 130,
+            "selected": 0,
+            "orchestrator_rejected": 130,
+            "risk_rejected": 0
+          },
+          "3": {
+            "cycles": 356,
+            "proposals": 134,
+            "selected": 0,
+            "orchestrator_rejected": 134,
+            "risk_rejected": 0
+          }
+        },
+        "gross_r_total": -1.0,
+        "cost_r_total": 0.046886817581256096,
+        "net_r_total": -1.046886817581256
+      },
+      "resolved_trades": 1,
+      "snapshots_processed": 850,
+      "kill_switch_triggered": false,
+      "equity_curve": [
+        {
+          "recorded_at": "2026-10-26T14:15:00+00:00",
+          "equity": 100000.0
+        },
+        {
+          "recorded_at": "2026-11-02T08:45:00+00:00",
+          "equity": 98953.11318241875
+        }
+      ],
+      "trades": [
+        {
+          "agent": "day_trader",
+          "proposal_id": "prop_6ba6a9b8fb464be37b914651",
+          "symbol": "EURUSD",
+          "timeframe": "M15",
+          "direction": "short",
+          "entry": 1.11829,
+          "stop_loss": 1.1223446428571429,
+          "take_profit": 1.108153392857143,
+          "opened_at": "2026-10-26T18:45:00+00:00",
+          "closed_at": "2026-11-02T08:45:00+00:00",
+          "exit_reason": "stop_loss",
+          "gross_r": -1.0,
+          "cost_r": 0.046886817581256096,
+          "net_r": -1.046886817581256,
+          "size_multiplier": 1.0,
+          "final_risk": 1000.0,
+          "pnl_currency": -1046.886817581256,
+          "jev_probability": 0.6196621419638033,
+          "jev_recommendation": "approve",
+          "fold": 1
+        }
+      ],
+      "equity_metrics": {
+        "starting_equity": 100000.0,
+        "ending_equity": 98953.11318241875,
+        "return_pct": -1.0468868175812496,
+        "max_drawdown_pct": 1.0468868175812531
+      }
+    },
+    "GBPUSD": {
+      "symbol": "GBPUSD",
+      "agents": [
+        "day_trader"
+      ],
+      "primary_timeframe": "M15",
+      "jev_mode": "deterministic",
+      "cost_model": {
+        "spread_bps": 0.4,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.2,
+        "total_bps": 1.7999999999999998,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 100000.0,
+      "ending_equity": 98137.9341187511,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 2134,
+          "test_bars": 711,
+          "test_start": "2026-10-26T14:15:00+00:00",
+          "test_end": "2026-11-05T00:45:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 2,
+            "wins": 0,
+            "losses": 2,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 2.131326093586684,
+            "expectancy_r": -1.065663046793342,
+            "profit_factor": 0.0,
+            "max_drawdown_r": 2.131326093586684,
+            "avg_hold_minutes": 3690.0,
+            "slippage_bps": 0.0,
+            "brier_score": 0.40329781349475696,
+            "cycles": 184,
+            "proposals": 47,
+            "selected": 2,
+            "orchestrator_rejected": 45,
+            "risk_rejected": 0
+          }
+        },
+        {
+          "fold": 2,
+          "train_bars": 2845,
+          "test_bars": 711,
+          "test_start": "2026-11-05T01:00:00+00:00",
+          "test_end": "2026-11-16T10:30:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 1,
+            "wins": 1,
+            "losses": 0,
+            "win_rate": 1.0,
+            "gross_profit_r": 2.4386946608335243,
+            "gross_loss_r": 0.0,
+            "expectancy_r": 2.4386946608335243,
+            "profit_factor": null,
+            "max_drawdown_r": 0.0,
+            "avg_hold_minutes": 8520.0,
+            "slippage_bps": 0.0,
+            "brier_score": 0.19814594587327072,
+            "cycles": 248,
+            "proposals": 91,
+            "selected": 1,
+            "orchestrator_rejected": 90,
+            "risk_rejected": 0
+          }
+        },
+        {
+          "fold": 3,
+          "train_bars": 3556,
+          "test_bars": 712,
+          "test_start": "2026-11-16T10:45:00+00:00",
+          "test_end": "2026-11-25T20:30:00+00:00",
+          "metrics": {
+            "agent": "pipeline",
+            "trades": 2,
+            "wins": 0,
+            "losses": 2,
+            "win_rate": 0.0,
+            "gross_profit_r": 0.0,
+            "gross_loss_r": 2.13480736532692,
+            "expectancy_r": -1.06740368266346,
+            "profit_factor": 0.0,
+            "max_drawdown_r": 2.13480736532692,
+            "avg_hold_minutes": 2647.5,
+            "slippage_bps": 0.0,
+            "brier_score": 0.42541356029627203,
+            "cycles": 123,
+            "proposals": 57,
+            "selected": 2,
+            "orchestrator_rejected": 54,
+            "risk_rejected": 0
+          }
+        }
+      ],
+      "metrics": {
+        "agent": "pipeline",
+        "trades": 5,
+        "wins": 1,
+        "losses": 4,
+        "win_rate": 0.2,
+        "gross_profit_r": 2.4386946608335243,
+        "gross_loss_r": 4.266133458913604,
+        "expectancy_r": -0.3654877596160159,
+        "profit_factor": 0.5716404993702546,
+        "max_drawdown_r": 2.13480736532692,
+        "avg_hold_minutes": 4239.0,
+        "slippage_bps": 0.0,
+        "brier_score": 0.37111373869106573,
+        "proposals": 195,
+        "selected": 5,
+        "selection_rate": 0.02564102564102564,
+        "orchestrator_rejected": 189,
+        "risk_rejected": 0,
+        "unresolved": 1,
+        "avg_cost_r": 0.06548775961601581,
+        "avg_size_multiplier": 1.0
+      },
+      "gross_metrics": {
+        "agent": "pipeline",
+        "trades": 5,
+        "wins": 1,
+        "losses": 4,
+        "win_rate": 0.2,
+        "gross_profit_r": 2.5,
+        "gross_loss_r": 4.0,
+        "expectancy_r": -0.3,
+        "profit_factor": 0.625,
+        "max_drawdown_r": 2.0,
+        "avg_hold_minutes": 4239.0,
+        "slippage_bps": 0.0,
+        "brier_score": 0.37111373869106573
+      },
+      "by_agent": {
+        "day_trader": {
+          "agent": "day_trader",
+          "trades": 5,
+          "wins": 1,
+          "losses": 4,
+          "win_rate": 0.2,
+          "gross_profit_r": 2.4386946608335243,
+          "gross_loss_r": 4.266133458913604,
+          "expectancy_r": -0.3654877596160159,
+          "profit_factor": 0.5716404993702546,
+          "max_drawdown_r": 2.13480736532692,
+          "avg_hold_minutes": 4239.0,
+          "slippage_bps": 0.0,
+          "brier_score": 0.37111373869106573,
+          "proposals": 195,
+          "selected": 5,
+          "gross_expectancy_r": -0.3,
+          "avg_cost_r": 0.06548775961601581
+        }
+      },
+      "stats": {
+        "cycles": 555,
+        "proposals": 195,
+        "selected": 5,
+        "no_selection": 549,
+        "orchestrator_rejected": 189,
+        "risk_rejected": 0,
+        "unresolved": 1,
+        "agent_errors": 0,
+        "kill_switch_triggered": false,
+        "by_agent_proposals": {
+          "day_trader": 195
+        },
+        "by_agent_selected": {
+          "day_trader": 5
+        },
+        "by_agent_trades": {
+          "day_trader": 5
+        },
+        "orchestrator_reasons": {
+          "below_agent_confidence": 172,
+          "below_agent_quality": 147,
+          "jev_rejected": 167,
+          "below_jev_probability": 188
+        },
+        "risk_reasons": {},
+        "by_fold": {
+          "1": {
+            "cycles": 184,
+            "proposals": 47,
+            "selected": 2,
+            "orchestrator_rejected": 45,
+            "risk_rejected": 0
+          },
+          "2": {
+            "cycles": 248,
+            "proposals": 91,
+            "selected": 1,
+            "orchestrator_rejected": 90,
+            "risk_rejected": 0
+          },
+          "3": {
+            "cycles": 123,
+            "proposals": 57,
+            "selected": 2,
+            "orchestrator_rejected": 54,
+            "risk_rejected": 0
+          }
+        },
+        "gross_r_total": -1.5,
+        "cost_r_total": 0.32743879808007903,
+        "net_r_total": -1.8274387980800795
+      },
+      "resolved_trades": 5,
+      "snapshots_processed": 555,
+      "kill_switch_triggered": false,
+      "equity_curve": [
+        {
+          "recorded_at": "2026-10-26T14:15:00+00:00",
+          "equity": 100000.0
+        },
+        {
+          "recorded_at": "2026-10-28T18:30:00+00:00",
+          "equity": 98907.59502445071
+        },
+        {
+          "recorded_at": "2026-11-06T13:30:00+00:00",
+          "equity": 97880.02313239878
+        },
+        {
+          "recorded_at": "2026-11-19T15:15:00+00:00",
+          "equity": 100267.0180305512
+        },
+        {
+          "recorded_at": "2026-11-23T06:00:00+00:00",
+          "equity": 99192.82417268836
+        },
+        {
+          "recorded_at": "2026-11-24T17:30:00+00:00",
+          "equity": 98137.9341187511
+        }
+      ],
+      "trades": [
+        {
+          "agent": "day_trader",
+          "proposal_id": "prop_0877ed4441588a0ceafae6d8",
+          "symbol": "GBPUSD",
+          "timeframe": "M15",
+          "direction": "short",
+          "entry": 1.33098,
+          "stop_loss": 1.3335726785714286,
+          "take_profit": 1.3244983035714286,
+          "opened_at": "2026-10-27T20:15:00+00:00",
+          "closed_at": "2026-10-28T18:30:00+00:00",
+          "exit_reason": "stop_loss",
+          "gross_r": -1.0,
+          "cost_r": 0.0924049755492817,
+          "net_r": -1.0924049755492817,
+          "size_multiplier": 1.0,
+          "final_risk": 1000.0,
+          "pnl_currency": -1092.4049755492817,
+          "jev_probability": 0.6188402788086202,
+          "jev_recommendation": "approve",
+          "fold": 1
+        },
+        {
+          "agent": "day_trader",
+          "proposal_id": "prop_618f14b9b4b61a416fe8076a",
+          "symbol": "GBPUSD",
+          "timeframe": "M15",
+          "direction": "long",
+          "entry": 1.34413,
+          "stop_loss": 1.33791375,
+          "take_profit": 1.3596706250000001,
+          "opened_at": "2026-11-02T08:45:00+00:00",
+          "closed_at": "2026-11-06T13:30:00+00:00",
+          "exit_reason": "stop_loss",
+          "gross_r": -1.0,
+          "cost_r": 0.03892111803740175,
+          "net_r": -1.0389211180374018,
+          "size_multiplier": 1.0,
+          "final_risk": 989.0759502445071,
+          "pnl_currency": -1027.571892051929,
+          "jev_probability": 0.6508704451068454,
+          "jev_recommendation": "approve",
+          "fold": 1
+        },
+        {
+          "agent": "day_trader",
+          "proposal_id": "prop_923ae6ae0d18c4e23286db70",
+          "symbol": "GBPUSD",
+          "timeframe": "M15",
+          "direction": "short",
+          "entry": 1.32068,
+          "stop_loss": 1.3245576785714286,
+          "take_profit": 1.3109858035714288,
+          "opened_at": "2026-11-13T17:15:00+00:00",
+          "closed_at": "2026-11-19T15:15:00+00:00",
+          "exit_reason": "take_profit",
+          "gross_r": 2.5,
+          "cost_r": 0.06130533916647574,
+          "net_r": 2.4386946608335243,
+          "size_multiplier": 1.0,
+          "final_risk": 978.8002313239879,
+          "pnl_currency": 2386.9948981524276,
+          "jev_probability": 0.5548641265037486,
+          "jev_recommendation": "approve",
+          "fold": 2
+        },
+        {
+          "agent": "day_trader",
+          "proposal_id": "prop_631b2d681a50b6447823a02d",
+          "symbol": "GBPUSD",
+          "timeframe": "M15",
+          "direction": "short",
+          "entry": 1.30912,
+          "stop_loss": 1.312423392857143,
+          "take_profit": 1.3008615178571428,
+          "opened_at": "2026-11-20T18:30:00+00:00",
+          "closed_at": "2026-11-23T06:00:00+00:00",
+          "exit_reason": "stop_loss",
+          "gross_r": -1.0,
+          "cost_r": 0.07133320503810983,
+          "net_r": -1.07133320503811,
+          "size_multiplier": 1.0,
+          "final_risk": 1002.6701803055121,
+          "pnl_currency": -1074.1938578628437,
+          "jev_probability": 0.7068921246185568,
+          "jev_recommendation": "approve",
+          "fold": 3
+        },
+        {
+          "agent": "day_trader",
+          "proposal_id": "prop_ce98f9ec0b998c386b669140",
+          "symbol": "GBPUSD",
+          "timeframe": "M15",
+          "direction": "short",
+          "entry": 1.30821,
+          "stop_loss": 1.3119198214285714,
+          "take_profit": 1.2989354464285716,
+          "opened_at": "2026-11-23T12:45:00+00:00",
+          "closed_at": "2026-11-24T17:30:00+00:00",
+          "exit_reason": "stop_loss",
+          "gross_r": -1.0,
+          "cost_r": 0.06347416028881006,
+          "net_r": -1.06347416028881,
+          "size_multiplier": 1.0,
+          "final_risk": 991.9282417268836,
+          "pnl_currency": -1054.8900539372532,
+          "jev_probability": 0.5925627770496615,
+          "jev_recommendation": "approve",
+          "fold": 3
+        }
+      ],
+      "equity_metrics": {
+        "starting_equity": 100000.0,
+        "ending_equity": 98137.9341187511,
+        "return_pct": -1.8620658812488977,
+        "max_drawdown_pct": 2.1234140135207507
+      }
+    }
+  },
+  "errors": {}
+}

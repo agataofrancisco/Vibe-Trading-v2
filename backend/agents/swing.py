@@ -187,6 +187,8 @@ class SwingAgent(BaseAgent):
             reasons=reasons,
             session=session_from_frame(h4),
             bar_timestamp=last_bar_time(h4),
+            strategy_id="swing",
+            strategy_version="1.0.0",
             context={
                 "w1_structure": w1_structure,
                 "h4_structure": h4_structure,

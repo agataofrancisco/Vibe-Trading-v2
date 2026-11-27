@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 from backend.agents.base import AgentContext, BaseAgent
 from backend.agents.day_trader import DayTraderAgent
 from backend.agents.execution_bridge import proposal_to_analysis
-from backend.agents.jev import JevContext, deterministic_verdict, evaluate_proposal
+from backend.agents.jev import (
+    JevContext,
+    deterministic_verdict,
+    evaluate_proposal,
+    jev_context_for_proposal,
+)
 from backend.agents.jev_llm import JevClient
 from backend.agents.orchestrator import (
     AgentUsage,
@@ -36,6 +41,7 @@ from backend.domain.agent_models import (
     TradeProposal,
 )
 from backend.domain.models import EngineConfig, utcnow_naive
+from backend.services.risk_reservation import default_store, ReservationError
 from backend.storage.agent_repositories import (
     create_agent_decision,
     create_agent_proposal,
@@ -91,46 +97,12 @@ def _jev_context_for_proposal(
     config: EngineConfig,
     spread_bps: float | None,
 ) -> JevContext:
-    """Build a deterministic, price-free context for Jev.
+    """Backward-compatible wrapper around the shared Jev context builder."""
 
-    Agent features are already derived from the historical snapshot available at
-    decision time.  This keeps the score useful without giving either Jev
-    service executable prices or future information.
-    """
-
-    features = proposal.features
-    structure = str(features.structure or "").lower()
-    direction = str(proposal.direction).lower()
-    expected_structure = "bullish" if direction == "long" else "bearish"
-    regime_alignment = 1.0 if structure == expected_structure else (
-        -1.0 if structure in {"bullish", "bearish"} else 0.0
-    )
-    session = str(features.session or "").lower()
-    session_alignment = 1.0 if session in {"london", "ny", "new_york", "overlap"} else 0.5
-    atr_pct = features.atr_pct
-    if atr_pct is None or float(atr_pct) <= 0:
-        volatility_fit = 0.5
-    else:
-        # The best range is deliberately broad. Strategy-specific calibration
-        # can refine it only after real out-of-sample evidence exists.
-        # ``atr_pct`` is expressed as a percentage (0.5 means 0.5%), not a
-        # decimal ratio.  Keep a deliberately broad target range until it is
-        # calibrated from real out-of-sample data.
-        volatility_fit = max(0.0, min(1.0, 1.0 - abs(float(atr_pct) - 0.5) / 2.0))
-    if spread_bps is None or config.max_spread_bps <= 0:
-        spread_quality = 0.0
-    else:
-        spread_quality = max(0.0, min(1.0, 1.0 - float(spread_bps) / config.max_spread_bps))
-    return JevContext(
-        regime_alignment=regime_alignment,
-        session_alignment=session_alignment,
-        volatility_fit=volatility_fit,
-        spread_quality=spread_quality,
-        # Kept neutral until a closed-trade, leakage-free performance feed is
-        # wired into the runtime.
-        recent_expectancy=0.0,
-        regime=structure or None,
-        atr_percentile=atr_pct,
+    return jev_context_for_proposal(
+        proposal,
+        config=config,
+        spread_bps=spread_bps,
     )
 
 
@@ -313,6 +285,39 @@ def run_multi_agent_cycle(
             analysis=None,
             action_taken=False,
             summary="risk_rejected",
+        )
+
+    # Atomic risk reservation: reserve before marking the proposal selected.
+    # This prevents two concurrent cycles from both passing the gate and
+    # exceeding the account budget (TOCTOU protection).
+    reservation_id: Optional[str] = None
+    try:
+        reservation = default_store.reserve(
+            account_id=str(config.account_id or "default"),
+            symbol=normalized_symbol,
+            environment=str(config.environment or "demo"),
+            risk_amount=float(risk.details.get("final_risk", 0.0)),
+            ttl_seconds=300.0,
+            reason=f"proposal {selected.proposal_id}",
+        )
+        reservation_id = reservation.reservation_id
+        risk.details["reservation_id"] = reservation_id
+        risk.details["reservation_state"] = "RESERVED"
+    except ReservationError as exc:
+        update_agent_proposal_status(
+            selected.proposal_id,
+            "rejected",
+            rejection_reason=f"risk_reservation_failed:{exc}",
+        )
+        return AgentCycleResult(
+            symbol=normalized_symbol,
+            proposals=proposals,
+            verdicts=verdicts,
+            decision=decision,
+            risk=risk,
+            analysis=None,
+            action_taken=False,
+            summary="reservation_rejected",
         )
 
     update_agent_proposal_status(selected.proposal_id, "selected")

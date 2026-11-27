@@ -16,7 +16,14 @@ ProposalStatus = Literal["proposed", "selected", "rejected", "executed", "closed
 
 
 class AgentFeatures(BaseModel):
-    """Deterministic feature snapshot computed from bars and quotes."""
+    """Deterministic feature snapshot computed from bars and quotes.
+
+    Causal fields (``event_time``, ``available_at``,
+    ``definition_version``) make each feature point-in-time: a feature is only
+    usable when its ``available_at`` is at or before the decision time, and
+    ``event_time`` records when the underlying bar closed. This prevents
+    look-ahead leakage in replays and live decisions.
+    """
 
     atr: Optional[float] = None
     atr_pct: Optional[float] = None
@@ -37,10 +44,20 @@ class AgentFeatures(BaseModel):
     power_of_three: Optional[str] = None
     displacement_atr: Optional[float] = None
     session: Optional[str] = None
+    event_time: Optional[datetime] = None
+    available_at: Optional[datetime] = None
+    definition_version: Optional[str] = None
     extra: Dict[str, Any] = Field(default_factory=dict)
 
 
 class TradeProposal(BaseModel):
+    """A trading proposal emitted by an agent.
+
+    ``snapshot_id`` references the immutable ``CausalSnapshot``/``MarketSnapshot``
+    from which this proposal was computed, enabling full auditability and
+    point-in-time replay of exactly which market view drove each decision.
+    """
+
     proposal_id: str = Field(..., min_length=1)
     agent: AgentKey
     symbol: str = Field(..., min_length=1)
@@ -55,6 +72,9 @@ class TradeProposal(BaseModel):
     features: AgentFeatures = Field(default_factory=AgentFeatures)
     session: Optional[str] = None
     bar_timestamp: Optional[datetime] = None
+    snapshot_id: Optional[str] = None
+    strategy_id: Optional[str] = None
+    strategy_version: Optional[str] = None
     created_at: datetime = Field(default_factory=utcnow_naive)
     reasons: List[str] = Field(default_factory=list)
     context: Dict[str, Any] = Field(default_factory=dict)

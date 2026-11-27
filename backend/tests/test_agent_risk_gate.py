@@ -322,7 +322,7 @@ def test_agent_caps_disabled_agent_and_global_trade_cap() -> None:
     daily = evaluate_global_risk(
         _proposal(),
         _verdict(_proposal()),
-        _context(trades_today={"scalper": 8}),
+        _context(trades_today={"scalper": 10}),
     )
     assert daily.approved is False
     assert "reject:agent_daily_trade_cap" in daily.reasons

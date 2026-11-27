@@ -6,7 +6,14 @@ from datetime import datetime
 from typing import Any, Iterable
 
 from backend.domain.agent_models import AnalystVerdict, JevVerdict, TradeProposal
-from backend.domain.models import utcnow_naive
+from backend.domain.models import EngineConfig, utcnow_naive
+
+# Jev learning store (PostgreSQL with in-memory fallback).  Imported lazily so
+# the module imports cleanly even when psycopg2 / the database are unavailable.
+try:  # pragma: no cover - depends on environment
+    from backend.agents.jev_db import JevStore  # noqa: F401
+except Exception:  # pragma: no cover - depends on environment
+    JevStore = None  # type: ignore[assignment, misc]
 
 
 def _clamp(value: float, low: float, high: float) -> float:
@@ -39,7 +46,7 @@ COEFFICIENTS: tuple[float, ...] = (
     0.3,   # session alignment
     0.3,   # volatility fit
     0.2,   # spread quality
-    0.4,   # recent expectancy
+    0.6,   # recent expectancy (learning from closed outcomes)
 )
 
 APPROVE_THRESHOLD = 0.55
@@ -248,6 +255,75 @@ def compose_with_analyst(
                 "analyst_high_risk_flags": len(high_flags),
             },
         }
+    )
+
+
+def jev_context_for_proposal(
+    proposal: TradeProposal,
+    *,
+    config: EngineConfig,
+    spread_bps: float | None,
+    jev_store: Any = None,
+    decision_now: datetime | None = None,
+) -> JevContext:
+    """Build a deterministic, price-free context for Jev.
+
+    Agent features are already derived from the historical snapshot available at
+    decision time.  This keeps the score useful without giving either Jev
+    service executable prices or future information.
+
+    When ``jev_store`` is provided, ``recent_expectancy`` is read from the
+    PostgreSQL learning store: the average pnl_r of closed trades for this
+    agent/symbol that closed strictly before ``decision_now`` (no future leak).
+    If there are too few samples, ``recent_expectancy`` stays at 0.0 (neutral).
+    """
+
+    features = proposal.features
+    structure = str(features.structure or "").lower()
+    direction = str(proposal.direction).lower()
+    expected_structure = "bullish" if direction == "long" else "bearish"
+    regime_alignment = 1.0 if structure == expected_structure else (
+        -1.0 if structure in {"bullish", "bearish"} else 0.0
+    )
+    session = str(features.session or "").lower()
+    session_alignment = 1.0 if session in {"london", "ny", "new_york", "overlap"} else 0.5
+    atr_pct = features.atr_pct
+    if atr_pct is None or float(atr_pct) <= 0:
+        volatility_fit = 0.5
+    else:
+        # The best range is deliberately broad. Strategy-specific calibration
+        # can refine it only after real out-of-sample evidence exists.
+        # ``atr_pct`` is expressed as a percentage (0.5 means 0.5%), not a
+        # decimal ratio.  Keep a deliberately broad target range until it is
+        # calibrated from real out-of-sample data.
+        volatility_fit = max(0.0, min(1.0, 1.0 - abs(float(atr_pct) - 0.5) / 2.0))
+    if spread_bps is None or config.max_spread_bps <= 0:
+        spread_quality = 0.0
+    else:
+        spread_quality = max(0.0, min(1.0, 1.0 - float(spread_bps) / config.max_spread_bps))
+
+    # ---- Learning from closed outcomes (no future leak) ----
+    recent_expectancy = 0.0
+    if jev_store is not None and decision_now is not None:
+        try:
+            expectancy = jev_store.recent_expectancy(
+                agent=str(proposal.agent),
+                symbol=str(proposal.symbol),
+                before=decision_now,
+            )
+            if expectancy is not None:
+                recent_expectancy = float(expectancy)
+        except Exception:  # pragma: no cover - defensive
+            recent_expectancy = 0.0
+
+    return JevContext(
+        regime_alignment=regime_alignment,
+        session_alignment=session_alignment,
+        volatility_fit=volatility_fit,
+        spread_quality=spread_quality,
+        recent_expectancy=recent_expectancy,
+        regime=structure or None,
+        atr_percentile=atr_pct,
     )
 
 

@@ -1,0 +1,157 @@
+{
+  "host": "demo",
+  "account_id": 49475774,
+  "downloaded_at": "2026-11-26T21:28:37.997658+00:00",
+  "files": {
+    "XAUUSD_M15": {
+      "path": "data\\ctrader_history\\XAUUSD_M15.csv",
+      "symbol": "XAUUSD",
+      "symbol_id": 41,
+      "digits": 2,
+      "timeframe": "M15",
+      "bars": 4038,
+      "from": "2026-09-27T22:00:00+00:00",
+      "to": "2026-11-26T19:15:00+00:00"
+    },
+    "XAUUSD_H1": {
+      "path": "data\\ctrader_history\\XAUUSD_H1.csv",
+      "symbol": "XAUUSD",
+      "symbol_id": 41,
+      "digits": 2,
+      "timeframe": "H1",
+      "bars": 1010,
+      "from": "2026-09-27T22:00:00+00:00",
+      "to": "2026-11-26T19:00:00+00:00"
+    },
+    "EURUSD_M15": {
+      "path": "data\\ctrader_history\\EURUSD_M15.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "digits": 5,
+      "timeframe": "M15",
+      "bars": 4220,
+      "from": "2026-09-27T21:15:00+00:00",
+      "to": "2026-11-26T21:00:00+00:00"
+    },
+    "EURUSD_H1": {
+      "path": "data\\ctrader_history\\EURUSD_H1.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "digits": 5,
+      "timeframe": "H1",
+      "bars": 1055,
+      "from": "2026-09-27T21:00:00+00:00",
+      "to": "2026-11-26T20:00:00+00:00"
+    },
+    "GBPUSD_M15": {
+      "path": "data\\ctrader_history\\GBPUSD_M15.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "digits": 5,
+      "timeframe": "M15",
+      "bars": 4220,
+      "from": "2026-09-27T21:15:00+00:00",
+      "to": "2026-11-26T21:00:00+00:00"
+    },
+    "GBPUSD_H1": {
+      "path": "data\\ctrader_history\\GBPUSD_H1.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "digits": 5,
+      "timeframe": "H1",
+      "bars": 1055,
+      "from": "2026-09-27T21:00:00+00:00",
+      "to": "2026-11-26T20:00:00+00:00"
+    },
+    "XAUUSD_H4": {
+      "path": "data\\ctrader_history\\XAUUSD_H4.csv",
+      "symbol": "XAUUSD",
+      "symbol_id": 41,
+      "digits": 2,
+      "timeframe": "H4",
+      "bars": 771,
+      "from": "2026-05-31T21:00:00+00:00",
+      "to": "2026-11-26T14:00:00+00:00"
+    },
+    "EURUSD_H4": {
+      "path": "data\\ctrader_history\\EURUSD_H4.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "digits": 5,
+      "timeframe": "H4",
+      "bars": 773,
+      "from": "2026-05-31T21:00:00+00:00",
+      "to": "2026-11-26T14:00:00+00:00"
+    },
+    "GBPUSD_H4": {
+      "path": "data\\ctrader_history\\GBPUSD_H4.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "digits": 5,
+      "timeframe": "H4",
+      "bars": 773,
+      "from": "2026-05-31T21:00:00+00:00",
+      "to": "2026-11-26T14:00:00+00:00"
+    },
+    "XAUUSD_D1": {
+      "path": "data\\ctrader_history\\XAUUSD_D1.csv",
+      "symbol": "XAUUSD",
+      "symbol_id": 41,
+      "digits": 2,
+      "timeframe": "D1",
+      "bars": 1060,
+      "from": "2022-10-18T21:00:00+00:00",
+      "to": "2026-11-24T22:00:00+00:00"
+    },
+    "XAUUSD_W1": {
+      "path": "data\\ctrader_history\\XAUUSD_W1.csv",
+      "symbol": "XAUUSD",
+      "symbol_id": 41,
+      "digits": 2,
+      "timeframe": "W1",
+      "bars": 214,
+      "from": "2022-10-16T21:00:00+00:00",
+      "to": "2026-11-15T22:00:00+00:00"
+    },
+    "EURUSD_D1": {
+      "path": "data\\ctrader_history\\EURUSD_D1.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "digits": 5,
+      "timeframe": "D1",
+      "bars": 1067,
+      "from": "2022-10-18T21:00:00+00:00",
+      "to": "2026-11-24T22:00:00+00:00"
+    },
+    "EURUSD_W1": {
+      "path": "data\\ctrader_history\\EURUSD_W1.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "digits": 5,
+      "timeframe": "W1",
+      "bars": 214,
+      "from": "2022-10-16T21:00:00+00:00",
+      "to": "2026-11-15T22:00:00+00:00"
+    },
+    "GBPUSD_D1": {
+      "path": "data\\ctrader_history\\GBPUSD_D1.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "digits": 5,
+      "timeframe": "D1",
+      "bars": 1067,
+      "from": "2022-10-18T21:00:00+00:00",
+      "to": "2026-11-24T22:00:00+00:00"
+    },
+    "GBPUSD_W1": {
+      "path": "data\\ctrader_history\\GBPUSD_W1.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "digits": 5,
+      "timeframe": "W1",
+      "bars": 214,
+      "from": "2022-10-16T21:00:00+00:00",
+      "to": "2026-11-15T22:00:00+00:00"
+    }
+  }
+}

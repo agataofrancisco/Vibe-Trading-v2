@@ -10,6 +10,15 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Re
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
+from backend.api.auth import (
+    AuthIdentity,
+    require_admin,
+    require_agent_mutation_key,
+    require_mutation,
+    require_role,
+)
+from backend.api.endpoints_health import router as health_router
+
 from backend.adapters.ctrader import adapter as broker_adapter
 from backend.api.agent_schemas import (
     AgentConfigUpdate,
@@ -158,6 +167,10 @@ from backend.services.ctrader_oauth import (
 
 router = APIRouter(prefix="/api", tags=["tradeagent"])
 
+# Mount health/observability sub-router (no /api prefix duplication -
+# endpoints_health already uses /api/health prefix)
+router.include_router(health_router)
+
 _DEFAULT_CONFIG = EngineConfig()
 _LLM_READY_TTL_SEC = 10.0
 _llm_ready_lock = Lock()
@@ -233,6 +246,11 @@ def _require_agent_mutation_key(
     expected = (os.getenv("TRADEAGENT_API_KEY") or "").strip()
     if expected and (x_api_key or "").strip() != expected:
         raise HTTPException(status_code=401, detail="Invalid or missing API key.")
+
+
+# Backward-compatible alias: the new auth system in backend/api/auth.py
+# provides fail-closed authentication and RBAC.
+_require_agent_mutation_key = require_agent_mutation_key
 
 
 def _analyst_public_config() -> dict:

@@ -117,7 +117,7 @@ def test_filters_daily_and_concurrent_caps() -> None:
     decision = select_proposal(
         [proposal],
         [_verdict(proposal)],
-        _context(usage=AgentUsage(trades_today={"scalper": 8})),
+        _context(usage=AgentUsage(trades_today={"scalper": 10})),
     )
     assert decision.selected is None
     assert "daily_trade_cap" in decision.rejected[0]["reasons"]

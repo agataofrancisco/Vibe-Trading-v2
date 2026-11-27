@@ -142,3 +142,20 @@ def test_agent_cycle_result_accepts_contracts() -> None:
     )
     assert result.action_taken is False
     assert result.decision.selected.proposal_id == "p-1"
+
+
+def test_trade_proposal_accepts_snapshot_id() -> None:
+    proposal = _proposal(snapshot_id="snap-abc123")
+    assert proposal.snapshot_id == "snap-abc123"
+
+
+def test_trade_proposal_accepts_strategy_id_and_version() -> None:
+    proposal = _proposal(strategy_id="sma_cross", strategy_version="1.0.0")
+    assert proposal.strategy_id == "sma_cross"
+    assert proposal.strategy_version == "1.0.0"
+
+
+def test_trade_proposal_strategy_fields_default_to_none() -> None:
+    proposal = _proposal()
+    assert proposal.strategy_id is None
+    assert proposal.strategy_version is None

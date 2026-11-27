@@ -10,6 +10,10 @@ from backend.domain.agent_models import AgentFeatures
 _REQUIRED_COLUMNS = ("open", "high", "low", "close")
 
 
+def _clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, float(value)))
+
+
 class FeatureError(ValueError):
     """Raised when a bar frame cannot be used for deterministic features."""
 
@@ -511,6 +515,9 @@ def build_feature_snapshot(
     timeframe: str = "M5",
     *,
     session_ts: Any = None,
+    event_time: datetime | None = None,
+    available_at: datetime | None = None,
+    definition_version: str = "1.0.0",
 ) -> AgentFeatures:
     frame = _prepare_frame(df)
     last = frame.iloc[-1]
@@ -545,6 +552,9 @@ def build_feature_snapshot(
         power_of_three=po3["phase"] if po3 else None,
         displacement_atr=po3["displacement_atr"] if po3 else None,
         session=session_of(timestamp),
+        event_time=event_time,
+        available_at=available_at,
+        definition_version=definition_version,
         extra={
             "timeframe": str(timeframe).upper(),
             "liquidity_sweep": sweep,
@@ -575,3 +585,342 @@ def feature_summary(features: AgentFeatures) -> Mapping[str, Any]:
         "power_of_three": features.power_of_three,
         "session": features.session,
     }
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Classic chart-pattern detectors (price-action, no future leak)
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+def _swing_points(df: pd.DataFrame, lookback: int = 5):
+    """Return lists of (index, price) for swing highs and lows."""
+    frame = _prepare_frame(df)
+    if len(frame) < lookback * 2 + 1:
+        return [], []
+    highs = frame["high"].to_numpy(dtype=float)
+    lows = frame["low"].to_numpy(dtype=float)
+    swing_highs: list[tuple[int, float]] = []
+    swing_lows: list[tuple[int, float]] = []
+    for index in range(lookback, len(frame) - lookback):
+        high_window = highs[index - lookback : index + lookback + 1]
+        low_window = lows[index - lookback : index + lookback + 1]
+        if highs[index] >= float(high_window.max()) - 1e-12:
+            swing_highs.append((index, float(highs[index])))
+        if lows[index] <= float(low_window.min()) + 1e-12:
+            swing_lows.append((index, float(lows[index])))
+    return swing_highs, swing_lows
+
+
+def detect_support_resistance(
+    df: pd.DataFrame,
+    *,
+    lookback: int = 100,
+    min_touches: int = 3,
+    tolerance_pct: float = 0.5,
+) -> list[dict[str, Any]] | None:
+    """Detect horizontal support and resistance levels with multiple touches.
+
+    Returns a list of levels, each with ``type`` ("support" or "resistance"),
+    ``level`` (price), ``touches`` (count) and ``strength`` (0-1).
+    Only touches on completed bars are considered; the last bar is the current
+    decision bar, so no future information leaks in.
+    """
+    frame = _prepare_frame(df)
+    if len(frame) < max(lookback, min_touches * 2):
+        return None
+
+    window = frame.iloc[-lookback:]
+    highs = window["high"].to_numpy(dtype=float)
+    lows = window["low"].to_numpy(dtype=float)
+    closes = window["close"].to_numpy(dtype=float)
+    price_range = float(highs.max() - lows.min())
+    if price_range <= 0:
+        return None
+    tolerance = price_range * (tolerance_pct / 100.0)
+
+    # Cluster nearby highs/lows into levels.
+    levels: list[dict[str, Any]] = []
+
+    # Resistance: price touching a high multiple times.
+    for i, high in enumerate(highs):
+        touched = 0
+        for j, h2 in enumerate(highs):
+            if abs(h2 - high) <= tolerance:
+                touched += 1
+        if touched >= min_touches:
+            levels.append(
+                {
+                    "type": "resistance",
+                    "level": float(high),
+                    "touches": int(touched),
+                    "strength": _clamp(touched / max(min_touches, 1), 0.0, 1.0),
+                }
+            )
+
+    # Support: price touching a low multiple times.
+    for i, low in enumerate(lows):
+        touched = 0
+        for j, l2 in enumerate(lows):
+            if abs(l2 - low) <= tolerance:
+                touched += 1
+        if touched >= min_touches:
+            levels.append(
+                {
+                    "type": "support",
+                    "level": float(low),
+                    "touches": int(touched),
+                    "strength": _clamp(touched / max(min_touches, 1), 0.0, 1.0),
+                }
+            )
+
+    if not levels:
+        return None
+
+    # Merge overlapping levels into one representative per zone.
+    merged: list[dict[str, Any]] = []
+    for level in sorted(levels, key=lambda x: x["level"]):
+        placed = False
+        for existing in merged:
+            if abs(existing["level"] - level["level"]) <= tolerance:
+                existing["touches"] = max(existing["touches"], level["touches"])
+                existing["strength"] = max(existing["strength"], level["strength"])
+                placed = True
+                break
+        if not placed:
+            merged.append(dict(level))
+
+    current_price = float(closes[-1])
+    for level in merged:
+        level["distance_pct"] = (current_price - level["level"]) / current_price * 100.0
+        level["near"] = abs(level["distance_pct"]) <= tolerance_pct
+
+    return merged
+
+
+def detect_triangle(
+    df: pd.DataFrame, *, lookback: int = 60, convergence_pct: float = 0.3
+) -> dict[str, Any] | None:
+    """Detect triangle patterns (ascending, descending, symmetrical).
+
+    Returns a dict with ``type`` ("triangle"), ``triangle_type``
+    ("ascending" | "descending" | "symmetrical"), ``direction`` (likely
+    breakout direction), ``upper_level``, ``lower_level`` and ``strength``.
+    """
+    frame = _prepare_frame(df)
+    if len(frame) < lookback:
+        return None
+
+    window = frame.iloc[-lookback:]
+    swing_highs, swing_lows = _swing_points(window, lookback=5)
+    if len(swing_highs) < 2 or len(swing_lows) < 2:
+        return None
+
+    high_prices = [p for _, p in swing_highs]
+    low_prices = [p for _, p in swing_lows]
+
+    # Upper trendline: flat (resistance) or descending
+    upper_start, upper_end = high_prices[0], high_prices[-1]
+    lower_start, lower_end = low_prices[0], low_prices[-1]
+
+    upper_flat = abs(upper_end - upper_start) / max(upper_start, 1e-9) <= convergence_pct / 100.0
+    upper_desc = upper_end < upper_start
+    lower_flat = abs(lower_end - lower_start) / max(lower_start, 1e-9) <= convergence_pct / 100.0
+    lower_asc = lower_end > lower_start
+
+    current_price = float(window["close"].iloc[-1])
+    price_range = float(window["high"].max() - window["low"].min())
+
+    if upper_flat and lower_asc:
+        triangle_type = "ascending"
+        direction = "bullish"  # breakout above flat resistance
+        strength = _clamp(
+            (current_price - lower_end) / max(price_range, 1e-9), 0.0, 1.0
+        )
+    elif lower_flat and upper_desc:
+        triangle_type = "descending"
+        direction = "bearish"  # breakdown below flat support
+        strength = _clamp(
+            (upper_end - current_price) / max(price_range, 1e-9), 0.0, 1.0
+        )
+    elif upper_desc and lower_asc:
+        triangle_type = "symmetrical"
+        # Direction follows the most recent swing bias
+        direction = "bullish" if current_price > (upper_end + lower_end) / 2.0 else "bearish"
+        strength = 0.5
+    else:
+        return None
+
+    return {
+        "type": "triangle",
+        "triangle_type": triangle_type,
+        "direction": direction,
+        "upper_level": float(upper_end),
+        "lower_level": float(lower_end),
+        "strength": float(strength),
+        "current_price": float(current_price),
+    }
+
+
+def detect_triple_top_bottom(
+    df: pd.DataFrame, *, lookback: int = 100, tolerance_pct: float = 0.5
+) -> dict[str, Any] | None:
+    """Detect triple top (bearish reversal) or triple bottom (bullish reversal).
+
+    Returns a dict with ``type`` ("triple_top" | "triple_bottom"),
+    ``direction``, ``level`` and ``strength``.
+    """
+    frame = _prepare_frame(df)
+    if len(frame) < lookback:
+        return None
+
+    window = frame.iloc[-lookback:]
+    swing_highs, swing_lows = _swing_points(window, lookback=5)
+    if len(swing_highs) < 3 and len(swing_lows) < 3:
+        return None
+
+    price_range = float(window["high"].max() - window["low"].min())
+    if price_range <= 0:
+        return None
+    tolerance = price_range * (tolerance_pct / 100.0)
+
+    current_price = float(window["close"].iloc[-1])
+
+    # Triple top: three highs at ~same level, then breakdown below neckline.
+    if len(swing_highs) >= 3:
+        last_three_highs = [p for _, p in swing_highs[-3:]]
+        if max(last_three_highs) - min(last_three_highs) <= tolerance:
+            level = sum(last_three_highs) / 3.0
+            # Neckline = lowest low between the three tops
+            lows_between = [p for _, p in swing_lows if swing_highs[-3][0] < _ < swing_highs[-1][0]]
+            neckline = min(lows_between) if lows_between else level * 0.98
+            if current_price < neckline:
+                return {
+                    "type": "triple_top",
+                    "direction": "bearish",
+                    "level": float(level),
+                    "neckline": float(neckline),
+                    "strength": 0.8,
+                    "current_price": float(current_price),
+                }
+
+    # Triple bottom: three lows at ~same level, then breakout above neckline.
+    if len(swing_lows) >= 3:
+        last_three_lows = [p for _, p in swing_lows[-3:]]
+        if max(last_three_lows) - min(last_three_lows) <= tolerance:
+            level = sum(last_three_lows) / 3.0
+            highs_between = [p for _, p in swing_highs if swing_lows[-3][0] < _ < swing_lows[-1][0]]
+            neckline = max(highs_between) if highs_between else level * 1.02
+            if current_price > neckline:
+                return {
+                    "type": "triple_bottom",
+                    "direction": "bullish",
+                    "level": float(level),
+                    "neckline": float(neckline),
+                    "strength": 0.8,
+                    "current_price": float(current_price),
+                }
+
+    return None
+
+
+def detect_head_and_shoulders(
+    df: pd.DataFrame, *, lookback: int = 100, tolerance_pct: float = 0.5
+) -> dict[str, Any] | None:
+    """Detect head-and-shoulders (bearish) or inverse H&S (bullish).
+
+    Returns a dict with ``type``, ``direction``, ``level`` (neckline) and
+    ``strength``.
+    """
+    frame = _prepare_frame(df)
+    if len(frame) < lookback:
+        return None
+
+    window = frame.iloc[-lookback:]
+    swing_highs, swing_lows = _swing_points(window, lookback=5)
+    price_range = float(window["high"].max() - window["low"].min())
+    if price_range <= 0:
+        return None
+    tolerance = price_range * (tolerance_pct / 100.0)
+    current_price = float(window["close"].iloc[-1])
+
+    # Head and shoulders: high, higher high (head), high (~same as first), breakdown.
+    if len(swing_highs) >= 3:
+        left, head, right = swing_highs[-3], swing_highs[-2], swing_highs[-1]
+        if (
+            head[1] > left[1] and head[1] > right[1]
+            and abs(left[1] - right[1]) <= tolerance
+        ):
+            lows_between = [
+                p
+                for _, p in swing_lows
+                if left[0] < _ < right[0]
+            ]
+            neckline = min(lows_between) if lows_between else right[1] * 0.98
+            if current_price < neckline:
+                return {
+                    "type": "head_and_shoulders",
+                    "direction": "bearish",
+                    "level": float(neckline),
+                    "head": float(head[1]),
+                    "strength": 0.85,
+                    "current_price": float(current_price),
+                }
+
+    # Inverse head and shoulders: low, lower low (head), low (~same as first), breakout.
+    if len(swing_lows) >= 3:
+        left, head, right = swing_lows[-3], swing_lows[-2], swing_lows[-1]
+        if (
+            head[1] < left[1] and head[1] < right[1]
+            and abs(left[1] - right[1]) <= tolerance
+        ):
+            highs_between = [
+                p
+                for _, p in swing_highs
+                if left[0] < _ < right[0]
+            ]
+            neckline = max(highs_between) if highs_between else right[1] * 1.02
+            if current_price > neckline:
+                return {
+                    "type": "inverse_head_and_shoulders",
+                    "direction": "bullish",
+                    "level": float(neckline),
+                    "head": float(head[1]),
+                    "strength": 0.85,
+                    "current_price": float(current_price),
+                }
+
+    return None
+
+
+__all__ = [
+    "atr",
+    "atr_pct",
+    "atr_series",
+    "ema",
+    "ema_value",
+    "body_ratio",
+    "upper_wick_ratio",
+    "lower_wick_ratio",
+    "is_doji",
+    "candle_direction",
+    "relative_volume",
+    "spread_bps",
+    "trend_strength",
+    "is_bullish_engulfing",
+    "is_bearish_engulfing",
+    "rejection_signal",
+    "session_of",
+    "detect_liquidity_sweep",
+    "market_structure",
+    "detect_bos_choch",
+    "detect_fvg",
+    "detect_order_block",
+    "premium_discount",
+    "power_of_three",
+    "build_feature_snapshot",
+    "feature_summary",
+    "detect_support_resistance",
+    "detect_triangle",
+    "detect_triple_top_bottom",
+    "detect_head_and_shoulders",
+]

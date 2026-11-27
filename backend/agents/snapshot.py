@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from threading import Lock
@@ -9,6 +10,17 @@ from typing import Callable, Iterable, Mapping
 import pandas as pd
 
 from backend.domain.models import utcnow_naive
+from backend.services.causal_snapshot import (
+    CausalSnapshot,
+    DataQuality,
+    FeatureRef,
+    FrameRef,
+    QuoteRef,
+    SessionRef,
+    compute_session,
+    validate_frame_quality,
+    _utc_naive,
+)
 from backend.services.market_data import get_bars
 
 DEFAULT_TIMEFRAMES: tuple[str, ...] = (
@@ -28,18 +40,32 @@ AGENT_TIMEFRAMES: dict[str, tuple[str, ...]] = {
     "swing": ("H4", "D1", "W1"),
 }
 
+SCHEMA_VERSION = "1.0.0"
+
 BarsFetcher = Callable[..., pd.DataFrame]
 
 
 @dataclass
 class MarketSnapshot:
-    """A multi-timeframe bundle that degrades one timeframe at a time."""
+    """A multi-timeframe bundle that degrades one timeframe at a time.
+
+    Causal fields (``snapshot_id``, ``as_of``, ``feature_refs``,
+    ``data_quality``, ``session``) make the snapshot point-in-time and
+    referenceable by proposals. A snapshot is immutable once published.
+    """
 
     symbol: str
     frames: dict[str, pd.DataFrame] = field(default_factory=dict)
     errors: dict[str, str] = field(default_factory=dict)
     sources: dict[str, str] = field(default_factory=dict)
     built_at: datetime = field(default_factory=utcnow_naive)
+    snapshot_id: str = field(default_factory=lambda: uuid.uuid4().hex[:24])
+    schema_version: str = SCHEMA_VERSION
+    mode: str = "backtest"
+    as_of: datetime | None = None
+    feature_refs: dict[str, FeatureRef] = field(default_factory=dict)
+    data_quality: DataQuality | None = None
+    session: SessionRef | None = None
 
     @property
     def available_timeframes(self) -> tuple[str, ...]:
@@ -54,6 +80,52 @@ class MarketSnapshot:
 
     def is_usable(self, required: Iterable[str] = ("M5",)) -> bool:
         return all(str(tf).upper() in self.frames for tf in required)
+
+    def to_causal_snapshot(
+        self,
+        *,
+        trigger_timeframe: str,
+        quote: QuoteRef | None = None,
+        mode: str = "backtest",
+    ) -> CausalSnapshot:
+        """Convert this bundle into an immutable ``CausalSnapshot``.
+
+        Each frame is wrapped in a ``FrameRef`` with its last closed bar time
+        and status. Data quality is (re)validated against the evaluation time.
+        """
+        evaluated_now = self.as_of or self.built_at or utcnow_naive()
+        frames: dict[str, FrameRef] = {}
+        for tf, df in self.frames.items():
+            last_closed = None
+            if isinstance(df.index, pd.DatetimeIndex) and len(df) > 0:
+                last_closed = df.index[-1].to_pydatetime()
+            frames[tf.upper()] = FrameRef(
+                timeframe=tf.upper(),
+                bars=df,
+                last_closed_at=last_closed,
+                status="closed",
+                available_at=last_closed,
+            )
+
+        quality = self.data_quality
+        if quality is None:
+            primary_tf = trigger_timeframe.upper()
+            primary_df = self.frames.get(primary_tf)
+            quality = validate_frame_quality(primary_tf, primary_df, now=evaluated_now)
+
+        return CausalSnapshot(
+            schema_version=self.schema_version,
+            snapshot_id=self.snapshot_id,
+            mode=mode,
+            symbol=self.symbol.upper(),
+            as_of=self.as_of if self.as_of is not None else evaluated_now,
+            trigger_timeframe=trigger_timeframe.upper(),
+            quote=quote or QuoteRef(),
+            frames=frames,
+            feature_refs=tuple(self.feature_refs.values()),
+            data_quality=quality or DataQuality(),
+            session=self.session,
+        )
 
 
 _SNAPSHOT_CACHE: dict[tuple, tuple[datetime, MarketSnapshot]] = {}
@@ -180,12 +252,18 @@ def build_market_snapshot(
     prefer_live: bool = False,
     fetcher: BarsFetcher | None = None,
     cache_ttl_sec: float = 5.0,
+    as_of: datetime | None = None,
+    session_timezone: str = "Europe/London",
 ) -> MarketSnapshot:
     """Fetch several timeframes synchronously, degrading missing ones.
 
     ``get_bars`` already provides a short-lived bar cache and persisted cache.
     This helper adds a bundle cache so one agent cycle does not rebuild the same
     multi-timeframe view repeatedly.
+
+    ``as_of`` pins the decision time; when omitted it is derived from the
+    latest closed bar of the primary timeframe. ``session_timezone`` selects
+    the IANA timezone used for session labels (DST is handled by zoneinfo).
     """
 
     normalized = _normalize_timeframes(timeframes)
@@ -218,6 +296,23 @@ def build_market_snapshot(
             results[timeframe] = exc
 
     snapshot = _build_snapshot_from_results(symbol, normalized, results)
+
+    # Pin as_of to the latest closed bar of the trigger timeframe when not given.
+    if as_of is None:
+        trigger_df = snapshot.frames.get(normalized[0].upper())
+        if isinstance(trigger_df.index, pd.DatetimeIndex) and len(trigger_df) > 0:
+            as_of = trigger_df.index[-1].to_pydatetime()
+        else:
+            as_of = utcnow_naive()
+    snapshot.as_of = _utc_naive(as_of)
+
+    # Compute session from the latest bar of the primary timeframe.
+    primary_df = snapshot.frames.get(normalized[0].upper())
+    session_ts = None
+    if isinstance(primary_df.index, pd.DatetimeIndex) and len(primary_df) > 0:
+        session_ts = primary_df.index[-1].to_pydatetime()
+    snapshot.session = compute_session(session_ts, timezone_name=session_timezone)
+
     _store_snapshot(key, snapshot)
     return snapshot
 
@@ -234,6 +329,8 @@ async def build_market_snapshot_async(
     cache_ttl_sec: float = 5.0,
     timeframe_timeout_sec: float = 15.0,
     symbol_timeout_sec: float = 30.0,
+    as_of: datetime | None = None,
+    session_timezone: str = "Europe/London",
 ) -> MarketSnapshot:
     """Async wrapper with a per-timeframe and a per-symbol timeout."""
 
@@ -293,5 +390,22 @@ async def build_market_snapshot_async(
             )
 
     snapshot = _build_snapshot_from_results(symbol, normalized, results)
+
+    # Pin as_of to the latest closed bar of the trigger timeframe when not given.
+    if as_of is None:
+        trigger_df = snapshot.frames.get(normalized[0].upper())
+        if isinstance(trigger_df.index, pd.DatetimeIndex) and len(trigger_df) > 0:
+            as_of = trigger_df.index[-1].to_pydatetime()
+        else:
+            as_of = utcnow_naive()
+    snapshot.as_of = _utc_naive(as_of)
+
+    # Compute session from the latest bar of the primary timeframe.
+    primary_df = snapshot.frames.get(normalized[0].upper())
+    session_ts = None
+    if isinstance(primary_df.index, pd.DatetimeIndex) and len(primary_df) > 0:
+        session_ts = primary_df.index[-1].to_pydatetime()
+    snapshot.session = compute_session(session_ts, timezone_name=session_timezone)
+
     _store_snapshot(key, snapshot)
     return snapshot

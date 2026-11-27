@@ -85,6 +85,9 @@ def build_proposal(
     reasons: Iterable[str] = (),
     session: str | None = None,
     bar_timestamp: datetime | None = None,
+    snapshot_id: str | None = None,
+    strategy_id: str | None = None,
+    strategy_version: str | None = None,
     context: dict[str, Any] | None = None,
 ) -> TradeProposal:
     risk = abs(float(entry) - float(stop_loss))
@@ -124,6 +127,9 @@ def build_proposal(
         features=features,
         session=session,
         bar_timestamp=bar_timestamp,
+        snapshot_id=snapshot_id,
+        strategy_id=strategy_id,
+        strategy_version=strategy_version,
         reasons=list(reasons),
         context=dict(context or {}),
     )

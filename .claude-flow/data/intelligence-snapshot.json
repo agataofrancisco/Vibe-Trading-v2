@@ -16,5 +16,14 @@
     "confidences": [],
     "accessCounts": [],
     "topPatterns": []
+  },
+  {
+    "timestamp": 1795606246222,
+    "nodes": 0,
+    "edges": 0,
+    "pageRankSum": 0,
+    "confidences": [],
+    "accessCounts": [],
+    "topPatterns": []
   }
 ]
