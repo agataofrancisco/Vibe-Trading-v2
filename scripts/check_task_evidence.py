@@ -97,9 +97,9 @@ def check_change(change_dir: Path, registry) -> list[str]:
                     f"{change_name}/tasks.md:{lineno}: evidence_id {eid} not registered in evidence registry"
                 )
                 continue
-            if record.commit != current_commit:
+            if not registry.code_unchanged_since(record.commit, current_commit):
                 violations.append(
-                    f"{change_name}/tasks.md:{lineno}: evidence_id {eid} bound to commit {record.commit}, current is {current_commit}"
+                    f"{change_name}/tasks.md:{lineno}: evidence_id {eid} bound to commit {record.commit}; code changed since (current {current_commit})"
                 )
                 continue
             if record.status != "PASS":

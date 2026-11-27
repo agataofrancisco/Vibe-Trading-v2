@@ -124,3 +124,8 @@ def test_check_contract_matches_windows_style_paths():
         Path("backend/services/x.py")
     )
     assert checker._is_critical_path(Path("backend/services/x.py"))
+
+
+def test_code_unchanged_since_same_commit_and_unknown(registry):
+    assert registry.code_unchanged_since("abc", "abc") is True
+    assert registry.code_unchanged_since("unknown", "abc") is False

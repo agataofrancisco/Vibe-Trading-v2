@@ -103,7 +103,11 @@ def _requirement_status(
     A PASS counts only if it was executed (exit code + output log). Dirty
     worktree evidence is downgraded for gates in ``CLEAN_TREE_GATES``.
     """
-    recs = [r for r in registry.records_for_requirement(req) if r.commit == commit]
+    recs = [
+        r
+        for r in registry.records_for_requirement(req)
+        if registry.code_unchanged_since(r.commit, commit)
+    ]
     if not recs:
         return "NOT_RUN", None, "NO_EVIDENCE"
     rec = recs[-1]

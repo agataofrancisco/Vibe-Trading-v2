@@ -384,6 +384,31 @@ class EvidenceRegistry:
                         except json.JSONDecodeError:
                             continue
 
+    def code_unchanged_since(self, record_commit: str, current_commit: str) -> bool:
+        """True if no code changed between the two commits.
+
+        Evidence, dossier and task bookkeeping paths are ignored, so committing
+        the evidence itself does not make it stale. Unknown commits → False.
+        """
+        if record_commit == current_commit:
+            return True
+        if "unknown" in (record_commit, current_commit):
+            return False
+        cache = self.__dict__.setdefault("_unchanged_cache", {})
+        key = (record_commit, current_commit)
+        if key not in cache:
+            excludes = [f":(exclude){p}" for p in _SNAPSHOT_EXCLUDED]
+            try:
+                proc = subprocess.run(
+                    ["git", "diff", "--quiet", record_commit, current_commit, "--", ".", *excludes],
+                    capture_output=True,
+                    timeout=30,
+                )
+                cache[key] = proc.returncode == 0
+            except (FileNotFoundError, subprocess.TimeoutExpired):
+                cache[key] = False
+        return cache[key]
+
     def records_for_requirement(self, requirement_ref: str) -> list[EvidenceRecord]:
         """Records for one requirement, oldest first (by start time, not file name)."""
         records = [r for r in self.iter_records() if r.requirement_ref == requirement_ref]
