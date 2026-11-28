@@ -96,6 +96,7 @@ class RiskGateContext:
     agent_daily_risk_used: dict[str, float] = field(default_factory=dict)
     consecutive_losses: dict[str, int] = field(default_factory=dict)
     trades_today: dict[str, int] = field(default_factory=dict)
+    stops_today: int = 0  # stop-loss exits today on context.symbol only
     spread_bps: float | None = None
     daily_loss_pct: float | None = None
     is_exit: bool = False
@@ -263,6 +264,18 @@ def evaluate_global_risk(
         )
         return _reject(decision, f"kill_switch:{trigger_reason}")
 
+    max_stops = int(getattr(context.config, "max_daily_stops_per_symbol", 0) or 0)
+    if max_stops > 0 and int(context.stops_today) >= max_stops:
+        return _reject(
+            decision,
+            "symbol_daily_stop_limit",
+            details={
+                "symbol": context.symbol,
+                "stops_today": int(context.stops_today),
+                "max_daily_stops_per_symbol": max_stops,
+            },
+        )
+
     if context.positions is None:
         return _reject(decision, "positions_unavailable")
     positions = list(context.positions)
@@ -322,7 +335,10 @@ def evaluate_global_risk(
     budget_pct = context.config.agent_risk_budget_pct.get(agent, 0.0)
     if budget_pct <= 0:
         return _reject(decision, "agent_budget_missing")
-    requested_risk = equity * (float(budget_pct) / 100.0) * float(jev.size_multiplier)
+    trade_pct = float(
+        (getattr(context.config, "agent_trade_risk_pct", None) or {}).get(agent, budget_pct)
+    )
+    requested_risk = equity * (trade_pct / 100.0) * float(jev.size_multiplier)
     if requested_risk <= 0:
         return _reject(decision, "requested_risk_zero")
 

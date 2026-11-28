@@ -220,6 +220,7 @@ class ReplayPipelineDriver:
         self._pending: dict[str, list[_Intent]] = {}
         self._open: list[_OpenTrade] = []
         self._last_bar: dict[str, tuple[int, pd.DataFrame]] = {}
+        self._stops_by_day: dict[tuple[Any, str], int] = {}  # (UTC date, symbol) -> stop exits
 
         self.trades: list[ReplayTrade] = []
         self.duplicates_rejected: list[dict[str, Any]] = []
@@ -387,6 +388,9 @@ class ReplayPipelineDriver:
         self.state.equity_history.append(
             EquitySnapshot(equity=self.state.equity, balance=self.state.equity, recorded_at=closed_at)
         )
+        if reason == "stop_loss":
+            key = (closed_at.date(), p.symbol)
+            self._stops_by_day[key] = self._stops_by_day.get(key, 0) + 1
         if net_r < 0:
             self.state.consecutive_losses[p.agent] = self.state.consecutive_losses.get(p.agent, 0) + 1
         else:
@@ -634,6 +638,7 @@ class ReplayPipelineDriver:
                 agent_daily_risk_used=dict(self.state.daily_risk_used),
                 consecutive_losses=dict(self.state.consecutive_losses),
                 trades_today=dict(self.state.trades_today),
+                stops_today=self._stops_by_day.get((now.date(), symbol), 0),
                 spread_bps=spread_bps,
                 daily_loss_pct=_daily_loss_pct(self.state),
                 manual_kill_switch=False,

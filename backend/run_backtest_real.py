@@ -99,35 +99,40 @@ def build_config(
     jev_cold_start: bool = True,
     enabled_agents: tuple[str, ...] = ("scalper", "day_trader", "swing"),
     jev_mode: str = "deterministic",
-    max_open_positions: int = 10,
-    agent_max_concurrent: int = 10,
+    max_daily_stops_per_symbol: int = 5,
 ) -> EngineConfig:
     enabled = {name: name in enabled_agents for name in AGENT_FACTORY}
+    # Research profile "open": no position, concurrency, trade-count, exposure,
+    # loss-streak or drawdown caps. The ONLY entry brake is max_daily_stops_per_symbol
+    # PER SYMBOL (stop-loss exits per symbol per UTC day). Per-trade risk stays at DEFAULT_RISK_PCT.
+    free = 10_000
     return EngineConfig(
         default_symbol=symbol,
         default_timeframe="M15",
         risk_per_trade_pct=DEFAULT_RISK_PCT,
-        max_daily_trades=20,
-        max_open_positions=max_open_positions,
-        max_positions_per_symbol=1,
+        max_daily_trades=free,
+        max_open_positions=free,
+        max_positions_per_symbol=free,
+        max_daily_stops_per_symbol=max_daily_stops_per_symbol,
         multi_agent_enabled=True,
         agent_enabled=enabled,
         agent_min_quality={"scalper": 50.0, "day_trader": 50.0, "swing": 50.0},
         agent_min_confidence={"scalper": 0.50, "day_trader": 0.50, "swing": 0.50},
-        agent_risk_budget_pct={"scalper": DEFAULT_RISK_PCT, "day_trader": DEFAULT_RISK_PCT, "swing": DEFAULT_RISK_PCT},
-        # Daily risk budgets must allow the documented trade caps: a 1% daily
-        # budget would permit only one full-size trade per agent per day.
-        agent_daily_risk_budget_pct={"scalper": 10.0, "day_trader": 5.0, "swing": 3.0},
-        agent_max_trades_per_day={"scalper": 10, "day_trader": 5, "swing": 3},
-        agent_max_concurrent={name: agent_max_concurrent for name in AGENT_FACTORY},
-        agent_max_consecutive_losses={"scalper": 5, "day_trader": 5, "swing": 5},
+        agent_trade_risk_pct={name: DEFAULT_RISK_PCT for name in AGENT_FACTORY},
+        agent_risk_budget_pct={name: 100.0 for name in AGENT_FACTORY},
+        agent_daily_risk_budget_pct={name: 100.0 for name in AGENT_FACTORY},
+        agent_max_trades_per_day={name: free for name in AGENT_FACTORY},
+        agent_max_concurrent={name: free for name in AGENT_FACTORY},
+        agent_max_consecutive_losses={name: 0 for name in AGENT_FACTORY},  # 0 = off
         jev_mode=jev_mode,
         jev_min_probability=0.40 if jev_min_probability is None else jev_min_probability,
         jev_learning_min_probability=0.40,
         jev_cold_start_enabled=jev_cold_start,
         max_spread_bps=8.0,
-        max_drawdown_from_hwm_pct=15.0,
-        daily_loss_limit_pct=5.0,
+        max_total_exposure_pct=100.0,
+        max_correlated_exposure_pct=100.0,
+        max_drawdown_from_hwm_pct=100.0,
+        daily_loss_limit_pct=50.0,  # schema maximum
         kill_switch=False,
     )
 
@@ -192,8 +197,7 @@ def run_portfolio(
     jev_cold_start: bool = True,
     enabled_agents: tuple[str, ...] = ("scalper", "day_trader", "swing"),
     jev_mode: str = "deterministic",
-    max_open_positions: int = 10,
-    agent_max_concurrent: int = 10,
+    max_daily_stops_per_symbol: int = 5,
 ) -> dict[str, Any]:
     """Replay all symbols in ONE global engine (shared equity, positions and limits)."""
     symbols = tuple(available)
@@ -203,8 +207,7 @@ def run_portfolio(
         jev_cold_start=jev_cold_start,
         enabled_agents=enabled_agents,
         jev_mode=jev_mode,
-        max_open_positions=max_open_positions,
-        agent_max_concurrent=agent_max_concurrent,
+        max_daily_stops_per_symbol=max_daily_stops_per_symbol,
     )
     agents = [AGENT_FACTORY[name]() for name in enabled_agents]
     timeframes = tuple(sorted({tf for frames in available.values() for tf in frames}))
@@ -279,6 +282,7 @@ def is_research_only(jev_min: float | None, cold_start: bool) -> list[str]:
     if cold_start:
         reasons.append("jev_cold_start_enabled (learning threshold relaxation)")
     reasons.append("kill_switch disabled to avoid truncating the sample")
+    reasons.append("open profile: position/concurrency/exposure/drawdown caps removed")
     return reasons
 
 
@@ -323,16 +327,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Jev mode. hybrid/llm need configured clients and an approved AI budget",
     )
     parser.add_argument(
-        "--max-open-positions",
+        "--max-daily-stops-per-symbol",
         type=int,
-        default=10,
-        help="Portfolio-wide open position cap (max 1 per symbol still applies)",
-    )
-    parser.add_argument(
-        "--agent-max-concurrent",
-        type=int,
-        default=10,
-        help="Concurrent positions per agent across symbols",
+        default=5,
+        help="Only entry brake: stop-loss exits per symbol per UTC day before THAT symbol pauses (0 = off)",
     )
     parser.add_argument(
         "--agents",
@@ -394,8 +392,7 @@ def main(argv: list[str] | None = None) -> int:
         jev_cold_start=jev_cold_start,
         enabled_agents=enabled_agents,
         jev_mode=args.jev_mode,
-        max_open_positions=args.max_open_positions,
-        agent_max_concurrent=args.agent_max_concurrent,
+        max_daily_stops_per_symbol=args.max_daily_stops_per_symbol,
     )
     for symbol, info in payload["symbols"].items():
         m = info["metrics"]
@@ -434,9 +431,8 @@ def main(argv: list[str] | None = None) -> int:
             "jev_min_probability": 0.40 if args.jev_min is None else args.jev_min,
             "jev_cold_start_enabled": jev_cold_start,
             "primary_timeframe": "M15",
-            "max_open_positions": args.max_open_positions,
-            "max_positions_per_symbol": 1,
-            "agent_max_concurrent": args.agent_max_concurrent,
+            "profile": "open (only max_daily_stops_per_symbol brakes entries)",
+            "max_daily_stops_per_symbol": args.max_daily_stops_per_symbol,
         },
         "portfolio": portfolio,
         "run": payload,

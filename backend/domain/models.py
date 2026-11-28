@@ -199,6 +199,10 @@ class EngineConfig(BaseModel):
     max_daily_trades: int = 12
     max_open_positions: int = 3
     max_positions_per_symbol: int = 1
+    # Daily stop-loss circuit breaker PER SYMBOL: after N stop-loss exits on a
+    # symbol in a UTC day, no new entries on THAT symbol until the next day.
+    # Other symbols are unaffected. 0 disables it.
+    max_daily_stops_per_symbol: int = Field(default=0, ge=0)
     cooldown_minutes: int = 30
     session_filter_enabled: bool = False
     session_start_hour_utc: int = 6
@@ -210,6 +214,10 @@ class EngineConfig(BaseModel):
     agent_min_quality: Dict[str, float] = Field(default_factory=_default_agent_min_quality)
     agent_min_confidence: Dict[str, float] = Field(default_factory=_default_agent_min_confidence)
     agent_risk_budget_pct: Dict[str, float] = Field(default_factory=_default_agent_risk_budget_pct)
+    # Optional per-trade risk per agent. When unset, the per-trade risk equals
+    # agent_risk_budget_pct (legacy behaviour); when set, agent_risk_budget_pct
+    # only caps the agent's total OPEN risk, allowing concurrent positions.
+    agent_trade_risk_pct: Optional[Dict[str, float]] = None
     agent_daily_risk_budget_pct: Dict[str, float] = Field(
         default_factory=_default_agent_daily_risk_budget_pct
     )
