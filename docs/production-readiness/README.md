@@ -20,7 +20,8 @@ E mantém a evidência de execução em `tests-evidence.md`.
 | `00-audit.md` | Inventário, matriz requisito→estado→evidência→delta→gate, matriz §22.1, integração dos seis documentos, cobertura TA-01…TA-15, GAP-01…12, riscos P0/P1/P2 |
 | `01-roadmap.md` | DAG de 12 changes, ondas, critérios de saída, blockers do operador |
 | `02-quant-protocol.md` | Protocolo pré-registado: label, split, custos, ablation A–H, métricas, thresholds, leakage |
-| `tests-evidence.md` | Comandos, resultados, PASS/FAIL/NOT_RUN/BLOCKED |
+| `03-engineering-contract-remediation.md` | Processo de 26–28/11: spec v3, auditoria, remediação, bugs encontrados, backtests com motor corrigido, Jev/DeepSeek, estado dos gates |
+| `tests-evidence.md` | Gerado a partir do registo de evidência (não editar à mão) |
 
 ---
 
@@ -40,6 +41,7 @@ E mantém a evidência de execução em `tests-evidence.md`.
 | 9 | `harden-operator-controls-and-observability` | G5 |
 | 10 | `validate-demo-shadow-and-production` | G4 |
 | 11 | `go-live-eligibility-and-release` | G6 |
+| 12 | `enforce-production-engineering-contract` | G0–G6 (contrato, evidência, gates) |
 
 A change existente `add-multi-agent-trading` (56/62) permanece aberta e é a base funcional. As 12 changes novas não a substituem.
 
