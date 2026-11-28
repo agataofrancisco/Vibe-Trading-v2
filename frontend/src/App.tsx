@@ -5,6 +5,7 @@ import './styles/global.css';
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const BuildTestPage = lazy(() => import('./pages/BuildTestPage'));
 const BuildTestResultsPage = lazy(() => import('./pages/BuildTestResultsPage'));
+const CryptoPage = lazy(() => import('./pages/CryptoPage'));
 const SystemPage = lazy(() => import('./pages/SystemPage'));
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/build-test" element={<BuildTestPage />} />
         <Route path="/build-test/results" element={<BuildTestResultsPage />} />
+        <Route path="/crypto" element={<CryptoPage />} />
         <Route path="/system" element={<SystemPage />} />
       </Routes>
     </Suspense>

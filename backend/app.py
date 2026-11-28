@@ -15,6 +15,7 @@ from fastapi import FastAPI, Request
 
 from backend.app_bootstrap import configure_app
 from backend.api.router import router as api_router
+from backend.crypto.api import router as crypto_router
 from backend.services.latency_observability import (
     record_api_latency,
     record_api_unavailable,
@@ -69,5 +70,6 @@ async def record_api_request_latency(request: Request, call_next):
 
 
 app.include_router(api_router)
+app.include_router(crypto_router)
 
 configure_app(app)
