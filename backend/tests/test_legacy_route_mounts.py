@@ -1,14 +1,19 @@
 from backend.app import app
 
 
-def _concrete_routes():
-    """Flatten FastAPI's lazy included-router wrapper across supported versions."""
-    for route in app.routes:
+def _flatten(routes):
+    for route in routes:
         original_router = getattr(route, "original_router", None)
         if original_router is not None:
-            yield from original_router.routes
+            # Recurse: routers can include sub-routers (e.g. the health router).
+            yield from _flatten(original_router.routes)
         elif hasattr(route, "path"):
             yield route
+
+
+def _concrete_routes():
+    """Flatten FastAPI's lazy included-router wrappers (nested) across versions."""
+    yield from _flatten(app.routes)
 
 
 def test_legacy_routes_remain_mounted():

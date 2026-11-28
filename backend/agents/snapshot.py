@@ -300,7 +300,12 @@ def build_market_snapshot(
     # Pin as_of to the latest closed bar of the trigger timeframe when not given.
     if as_of is None:
         trigger_df = snapshot.frames.get(normalized[0].upper())
-        if isinstance(trigger_df.index, pd.DatetimeIndex) and len(trigger_df) > 0:
+        # The trigger timeframe may have timed out (degraded snapshot).
+        if (
+            trigger_df is not None
+            and isinstance(trigger_df.index, pd.DatetimeIndex)
+            and len(trigger_df) > 0
+        ):
             as_of = trigger_df.index[-1].to_pydatetime()
         else:
             as_of = utcnow_naive()

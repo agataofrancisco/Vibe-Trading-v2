@@ -293,9 +293,11 @@ def run_multi_agent_cycle(
     reservation_id: Optional[str] = None
     try:
         reservation = default_store.reserve(
-            account_id=str(config.account_id or "default"),
+            # EngineConfig has no account_id/environment: use the selected
+            # cTrader account binding (fail-safe defaults when unset).
+            account_id=str(getattr(config, "selected_ctrader_account_id", None) or "default"),
             symbol=normalized_symbol,
-            environment=str(config.environment or "demo"),
+            environment=str(getattr(config, "selected_ctrader_account_type", None) or "demo"),
             risk_amount=float(risk.details.get("final_risk", 0.0)),
             ttl_seconds=300.0,
             reason=f"proposal {selected.proposal_id}",
