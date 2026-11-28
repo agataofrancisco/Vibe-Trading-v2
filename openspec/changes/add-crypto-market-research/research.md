@@ -1,3 +1,9 @@
+# Nota de âmbito — revisão MVP
+
+Este documento conserva a pesquisa da proposta anterior para referência e decisões futuras. **Não define dependências obrigatórias da implementação.** Apenas Binance Spot e GMGN Solana são necessários; as restantes plataformas, agentes e métodos avançados ficam no backlog. Em caso de conflito, prevalecem proposal.md, design.md, tasks.md e spec.md da revisão actual. Consultar credential-setup.md para onboarding oficial actualizado.
+
+---
+
 # Pesquisa e auditoria de integração
 
 Baseline inspeccionado: [1a2135f3](https://github.com/agataofrancisco/Vibe-Trading-v2/commit/1a2135f3a3701f0a0b11fdb0559118e1456123f4). Leitura estática dirigida, não suite integral nem testes de conectividade. Revalidar HEAD antes da implementação.

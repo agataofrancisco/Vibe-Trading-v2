@@ -1,30 +1,32 @@
-# Proposal
+# Proposal — Vibe Crypto MVP
 
 ## Why
 
-A Vibe Trading já possui Forex/cTrader, integração Alpaca, agentes especializados, replay e evidência. A expansão Crypto exige mercados, dados e execução próprios: CEX spot com order book e DEX on-chain com pools, tokens e riscos distintos. GMGN não deve ser uma dependência exclusiva. A auditoria Forex identificou falhas de paridade, sizing, causalidade e ablation que não podem ser herdadas.
+A Vibe Trading já tem Forex/cTrader, Alpaca, backend Python/FastAPI, React e persistência. A proposta anterior de 55 tarefas era demasiado abrangente para validar duas hipóteses iniciais. Esta revisão substitui o âmbito de implementação anterior por um MVP de 12 tarefas; preserva a investigação como referência e backlog. A change harden-forex-quantitative-engine mantém-se intacta.
 
 ## What Changes
 
-- Introduzir workspace Crypto na aplicação web existente, com backend Python/FastAPI e rotas isoladas.
-- Criar dois laboratórios: Spot CEX (CCXT e históricos públicos) e On-chain DEX (GMGN, GeckoTerminal e cotação Jupiter na Solana).
-- Definir contratos de instrumentos, fornecedores, sinais, setup, intenção, fills, risco e carteira com identidade por mercado/venue/chain/pool.
-- Separar agentes por responsabilidade; apenas advisory e investigação precisam de LLM.
-- Implementar backtesting causal, paper trading 24/7 enquanto a infra estiver disponível, benchmarking de estratégias e evidência de custos.
-- Reutilizar componentes genéricos apenas após paridade e testes; respeitar a change harden-forex-quantitative-engine e os gates G0–G6 existentes.
+- Dois fornecedores: Binance Spot (dados públicos, CCXT ou HTTP simples) e GMGN (Solana, consultas read-only).
+- Dois agentes determinísticos: Spot Agent com momentum; On-chain Agent com descoberta de tokens, liquidez, risco e momentum.
+- Uma função de decisão por estratégia, gestor de risco, simulador e journal persistente; reutilizar componentes existentes apenas quando demonstrada a sua correcção e compatibilidade.
+- Backtest Spot com dados públicos; DEX backtest exclusivamente exploratório se houver histórico adequado, caso contrário collector prospectivo e paper forward.
+- Carteiras virtuais independentes de 1/5/10 USD-equivalentes, UI /crypto integrada, health, métricas e execução local de 72h como teste técnico.
+- Binance Spot Testnet opcional para validar protocolo de ordens com dinheiro virtual; não confundir com paper sobre dados reais.
+- IA opcional em shadow, desactivada por defeito; sem dependência de LLM no ciclo contínuo.
+- Segredos locais e separação explícita de ambientes. Sem integração de conta real nesta change.
 
-Fora de âmbito nesta release: qualquer ordem real, wallets privadas, signing/broadcast, depósitos, leverage, margin, shorts, perps, arbitragem de execução real, MEV, HFT, Airflow obrigatório e refactor transversal não aprovado. Não assumir cobertura gratuita ilimitada. Não atrasar nem enfraquecer a remediação Forex.
+Fora de âmbito: ordens reais, wallets privadas/signing, perps, margem, short, leverage, multi-chain, fornecedores adicionais (Jupiter, GeckoTerminal, DEX Screener etc.), Airflow, microserviços, LLM multi-agent, ML, smart money avançado, tick/orderbook replay avançado e arbitragem. Backlog não é requisito de MVP. Sem APIs pagas ou fallback pago.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `crypto-market-research`: pesquisa multi-mercado Crypto, adapters read-only, backtesting, agentes, simulação e workspace isolado.
+- `crypto-market-research`: MVP isolado de investigação e paper trading Binance + GMGN.
 
 ### Modified Capabilities
 
-Nenhuma capability arquivada é modificada directamente. Reconciliar com changes abertas e reutilizar contratos comprovados sem duplicar gates.
+Nenhuma. Reutilizar contratos existentes comprovados sem duplicar G0–G6 nem interferir com Forex/Alpaca.
 
 ## Impact
 
-Backend em backend/crypto/ (proposta lógica), frontend /crypto, armazenamento com namespace, testes e documentação. Sem alteração de implementação neste commit. Paper-only por desenho. A execução da CLI OpenSpec permanece pendente.
+Backend/crypto, API /api/v1/crypto, frontend /crypto, persistência e testes. Só documentação nesta revisão. Validar OpenSpec localmente. Nenhuma estratégia será promovida para capital real por concluir esta change.

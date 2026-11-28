@@ -1,6 +1,4 @@
-# Execução local
-
-Na raiz do projecto e com worktree limpo:
+# Execução local — MVP simplificado
 
 ```powershell
 git status --short
@@ -9,14 +7,15 @@ openspec validate add-crypto-market-research --strict
 openspec status --change add-crypto-market-research
 ```
 
-Quando a skill OpenSpec está instalada:
+Se houver trabalho local, preservá-lo e reconciliar sem reset. Depois, no agente com OpenSpec instalado:
+
 ```text
 /opsx:apply add-crypto-market-research
 ```
 
 ## Prompt
 
-Actua como engenheiro sénior de software quantitativo e blockchain. Lê integralmente proposal.md, research.md, design.md, tasks.md e specs/crypto-market-research/spec.md, AGENTS.md e a change harden-forex-quantitative-engine. Começa pela fase 0; identifica conflitos e dependências, não migra o núcleo Forex enquanto P0 não estiver validado. A pesquisa é orientada por padrões CCXT/Freqtrade/Hummingbot/NautilusTrader e DEX, não por hype ou promessa de lucro. Verifica cobertura gratuita, endpoints e licenças com testes read-only. Implementa primeiro Spot com dados públicos, depois DEX Solana com GMGN como inteligência, GeckoTerminal histórico e Jupiter quote-only. Mantém CEX/DEX isolados, paper-only, sem carteira real, signing, ordens reais ou API paga. Usa UI existente, não apenas console. Cada tarefa precisa de red/green test, fixtures independentes e evidence por mercado. Não uses dados futuros nem apenas tokens sobreviventes. Não marques tarefas concluídas por criação de ficheiros. Se faltar histórico, declara NOT_RUN e prepara collector prospectivo. Reporta resultados negativos, custos, limitações, diff e comandos por fase. Não arquives antes de revisão.
+Actua como engenheiro sénior de software quantitativo. Lê proposal.md, design.md, tasks.md, spec.md, credential-setup.md, backlog.md, AGENTS.md e Forex hardening. Esta é a revisão MVP de 12 tarefas: research.md contém investigação histórica, não requisitos obrigatórios. Só Binance Spot e GMGN Solana. Começa pelas tarefas 0.1/0.2; prova acesso aos dados públicos e chave GMGN de leitura. Reutiliza Python/FastAPI, React, SQLite e componentes comprovados, sem reescrita Forex. Dois agentes determinísticos, uma estratégia por mercado, risco, backtest/paper, journal, UI e worker simples. Sem providers terceiros, Airflow, microserviços, dependência LLM, trading real, wallet privada ou API paga. IA shadow opcional. Não pedir segredos em prompts; usar variáveis locais/credential store, redigir logs, nunca ler ou imprimir chaves desnecessariamente. Testnet opcional e isolada. Define playbooks e custos antes de experimentar; se GMGN não tiver histórico ou quote, marcar limitação e usar collector/forward indicativo. Não inventar fills ou resultados. Não alterar a OpenSpec Forex, nem reduzir gates. Cada tarefa exige evidência real e teste; 72h só após execução local efectiva, não prometer lucro. Entregar commits pequenos, resultados negativos e blockers. Não arquivar sem revisão.
 
 ## Validação
 
@@ -24,7 +23,6 @@ Actua como engenheiro sénior de software quantitativo e blockchain. Lê integra
 openspec validate add-crypto-market-research --strict
 python -m pytest backend/tests -q
 npm --prefix frontend run build
-python scripts/evaluate_gates.py
 ```
 
-Ajustar comandos de testes ao HEAD e usar ambiente isolado sem credenciais reais. Gates bloqueados são resultados legítimos. Não executar operações reais. A publicação desta spec não comprova validação CLI ou implementação.
+Confirmar comandos e ambiente isolado no HEAD. Testnet apenas se operador autorizou e configurou; nenhuma credencial real. A publicação não equivale a testes executados.

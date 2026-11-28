@@ -2,82 +2,52 @@
 
 ## Context
 
-Manter Python/FastAPI + React/Vite + armazenamento actual; criar módulo Crypto paper-only. Forex hardening tem prioridade sobre refactors partilhados; desenvolver crypto local/isoladamente em paralelo apenas sem alterações nos contratos críticos.
+Baseline original: commit 1a2135f3. Revisão MVP sobre 993f5084, que continha a proposta de 55 tarefas. Respeitar AGENTS.md e a remediação Forex. Não alterar código partilhado com findings P0 pendentes; usar implementação isolada pequena quando necessário.
 
 ## Goals / Non-Goals
 
-CEX spot líquido, DEX on-chain inicialmente Solana, expansão opcional para Base/BNB/Ethereum após contract tests. BTC/ETH/SOL e outros pares são universo de investigação, não recomendações. Sem perps, margin, shorts, wallet keys, signed tx, API privada de exchange ou ordens reais.
+Através de dois providers e duas estratégias, obter dados reais, experimentar sem dinheiro, demonstrar comportamento previsível, contabilizar custos, observar resultados numa UI existente. Não garantir lucro, executar trades reais nem transformar o backend em arquitectura multi-serviço.
 
 ## Decisions
 
-### D1 — Módulo e ports
+### D1 — Estrutura pequena
 
-Estrutura proposta a adaptar: backend/crypto/{domain,providers,data,features,strategies,agents,risk,execution,portfolio,research,api,storage}; backend/tests/crypto; frontend/src/pages/Crypto/; scripts/crypto_*; docs/research/crypto/. Rota /api/v1/crypto e /crypto. Feature flag crypto_enabled default false. Sem alterar AgentKey de Forex nem acoplar a broker.py. Usar interfaces MarketDataProvider, DiscoveryProvider, SecurityProvider, QuoteProvider, PaperExecutionModel, StrategyPlaybook, Clock, OutcomeStore; capabilities explícitas por adapter. Nenhum live executor no MVP. Dados externos nunca podem activar comandos de negociação.
+Proposta lógica (adaptar ao projecto): backend/crypto/{models.py, providers/, strategies/, engine.py, risk.py, paper.py, research.py, storage.py, api.py}; backend/tests/crypto/; frontend/src/pages/Crypto/. Uma interface mínima de leitura de mercado, implementações Binance/GMGN; sem plugin framework genérico. Usar FastAPI, React/Vite e armazenamento existente com namespace crypto, migração reversível e feature flag disabled. broker.py permanece cTrader; não alargar AgentKey Forex indiscriminadamente. Um worker async ou processo local simples com start/stop, locking, checkpoint e health; não usar Airflow/Redis/Celery por defeito.
 
-InstrumentId inclui market_type, venue, chain_id, base_id, quote_id, pool_id quando DEX. CEX usa exchange + pair + spot. On-chain usa mint/contract address + chain + pool, não ticker. Decimal/fixed-point e unidades atómicas/decimals; moeda de conta e preço FX/stablecoin as-of. Distinguir token e pool, route e venue, CFD e spot. Versionar schemas e policy.
+### D2 — Providers e credenciais
 
-### D2 — Pipeline de dados
+Binance: escolher CCXT ou HTTP directo (um só); exchangeInfo, klines, ticker/bookTicker, histórico público data.binance.vision; polling de candles fechadas e preço executável indicativo. Sem API key para dados públicos. Testnet opcional, credenciais exclusivamente TESTNET, host testnet.binance.vision hardcoded/allowlist, nenhum fallback para produção. Testnet usa livro/mercado e saldo virtuais próprios, sujeito a resets; não é prova de rentabilidade em mercado real.
 
-Discovery -> ingestão -> validação/normalização -> causal snapshot -> features -> playbook/setup -> oportunidade -> security/risk -> paper order -> simulated fill -> ledger/MTM -> outcomes/evidence.
-Cada event tem event_time UTC, available_at, received_at, source, sequence, payload hash. Candle fechada antes da decisão, sem lookahead. Datasets raw/normalized separados, manifestos, checksum, gaps, paginação, cache, TTL, retry/backoff e quotas. Recolha batch para históricos e worker async independente para live read-only. CEX orderbook REST snapshot + WS diffs quando suportado, verificar sequence/reconnect; limitar pares. DEX snapshots de pool, trades/slots, lifecycle launch/migration/removal, security e wallets as-of. Reorg/finality, dedup e stale guard. Não preencher futuros nem usar scores actuais retroactivamente. Spot archive local Parquet/DuckDB apenas se justificado; SQLite para estado e ledger. Sem Airflow no MVP.
+GMGN: API/CLI oficial read-only, Solana apenas, trending, token info/security, kline, liquidity e preços quando disponíveis. CLI opcional com versão fixada, subprocess sem shell e allowlist de comandos de leitura; não instalar skills de execução no worker. Chave demo apenas smoke test; pessoal para uso continuado. Validar quotas, campos, plano, IPv4/rede e timestamps. Não pedir wallet, seed phrase nem GMGN_PRIVATE_KEY para MVP; se endpoints de quote/swap estiverem bloqueados pelo plano, registar indisponível, sem upgrade automático nem provider adicional. Sem quote de saída validada, mostrar simulação indicativa/não executável; nunca declarar saída garantida.
 
-### D3 — Universo e agentes
+Variáveis propostas (adaptar à configuração local, placeholders apenas): CRYPTO_ENABLED=false, CRYPTO_MODE=paper, GMGN_API_KEY, BINANCE_TESTNET_API_KEY, BINANCE_TESTNET_API_SECRET (só se usar HMAC Testnet). Guardar no gestor de credenciais existente ou ficheiro .env local ignorado, ACL restrita, nunca no Git, frontend, logs, prompts ou parâmetros HTTP expostos. Não carregar credenciais reais no MVP; nenhuma operação real disponível. Ver credential-setup.md.
 
-Dois pipelines independentes: Spot CEX e On-chain DEX. Cada carteira identificada por market, venue, experiment, policy e mode. Universo Spot inicial BTC/USDT, ETH/USDT, SOL/USDT se disponíveis em fonte escolhida, ranking point-in-time de liquidez e listing/delisting para ampliar; stablecoins exigem depeg treatment. DEX inicial Solana, sem limite artificial ao número de tokens pesquisados mas quota e política de universe restritas; priorizar pools observáveis, não só trending sobreviventes.
+### D3 — Fluxo e dois agentes
 
-| Responsabilidade | Método | LLM |
-|---|---|---|
-| Discovery/Collector | Universe, dados, quotas | Não |
-| Spot Momentum Agent | Trend/breakout/cross-sectional | Não |
-| Spot Reversion Agent | Mean-reversion condicionada a regime | Não |
-| On-chain Lifecycle Agent | Launch/migration, liquidez, risco | Não |
-| On-chain Flow Agent | Fluxos, wallet cohorts históricos | Não |
-| Security Gate | Autoridades, transfer restrictions, concentração, exit feasibility | Não |
-| Portfolio Allocator | Seleção simultânea e reservas | Não |
-| Execution Simulator | Fill/fees/position lifecycle | Não |
-| Research Analyst | Interpretação, propostas de experiências | Opcional |
-| AI Advisor | Recomendações estruturadas shadow | Opcional |
-| Supervisor | Agendamento, saúde e budget | Determinístico |
+Read-only market data -> normalização/validação causal -> estratégia -> risk check -> paper fill -> posição/ledger -> UI/journal. Identidade instrumento: venue/pair spot, chain/mint/pool DEX; timestamps UTC/available_at, fonte e unidades precisas. Idempotência por setup/order/fill, não repetir setup durante cooldown; rejeição explícita, warmup, freshness, polling conservador, rate limit/backoff, timeout e stop de novas entradas quando falha provider. Reutilizar lógica pura apenas com testes de paridade.
 
-Agents em Python são componentes, não processos LLM. Reutilizar features puras e PlaybookContract apenas após validação. Cada agente produz hipótese com setup_id, confirmed_at, expiry, invalidation e evidência; sem entrada repetida por cooldown.
+Spot Agent: universo inicial BTC/USDT, ETH/USDT, SOL/USDT se listados. Uma hipótese momentum simples, por exemplo retorno passado de N barras, confirmação por média móvel, saída por perda de tendência/stop/time expiry. Definir fórmula, parâmetros, timeframe, stop, tamanho e regras long/flat exactas em playbook antes do backtest. Não optimizar no holdout. Baselines no-trade e buy-and-hold com mesmos custos.
 
-### D4 — Estratégias iniciais
+On-chain Agent: trending Solana -> filtro de idade, liquidez, volume, segurança observável, preço/momentum -> setup. Definir thresholds em development, verificar dados as-of e identidade. Risco desconhecido não é seguro; se não houver evidência mínima de segurança/liquidez ou preço observável, rejeitar. Não copiar wallets nem procurar lucro através de manipulação. Não usar tokens sobreviventes como universo histórico de discovery. Collector prospectivo regista candidatos aceites/rejeitados e desaparecidos.
 
-Todas candidatas para paper/research, pré-registadas; não autorizar trades reais.
+AI Advisor opcional, shadow e sem acesso a credenciais, sem ordem real, sem alteração de regras; não obrigatório no MVP. Testar estratégia sem IA primeiro; respeitar termos e limites de subscrição; nenhuma chamada paga ou contínua por tick.
 
-- S0 no-trade, S1 buy-and-hold do mesmo universo/capital/custos, S2 SMA simples com crossover explícito: baselines.
-- S3 time-series momentum: ranking por retorno passado/volatilidade com janela configurada, tendência e rebalance periódico; sinal causal após barra fechada.
-- S4 breakout de range: high/low rolling exclui barra actual; confirmação, expiry, stop/target com custo; sem compra por mero volume manipulado.
-- S5 mean-reversion: desvio normalizado de referência móvel, filtro de regime e liquidez; sair por normalização/timeout/stop; sem short.
-- S6 cross-sectional momentum: ranking de retornos passados no universo conhecido na data, top-k e rebalance, turnover e custos; comparar com equal-weight.
-- D0 no-trade; D1 liquidity/age-filtered momentum pós-lançamento; D2 flow/wallet-following research após transacção observada e atraso modelado; D3 detectar e excluir eventos de risco. Não copiar wallets retrospectivamente escolhidas, não tratar insider como sinal privilegiado; wallet cohorts construídos só com histórico disponível.
-- Market making/arbitragem/HFT apenas estudo posterior se book/tick, queue/latency e execução comprovados. Não prometer execução de stop em pool sem liquidez.
+### D4 — Paper, custos e gates mínimos
 
-Cada playbook deve documentar fórmula, inputs, lookback, warmup, trigger, stop/target/time exit, parâmetros e razão, custos, universe, regime, version/hash, setup identity, fixtures independentes positivas/negativas/boundary; ajustar apenas development, não holdout. Definir regras matemáticas exactas e pré-registar antes dos testes. Detector correcto não implica edge. Não combinar dezenas de indicadores sem ablation.
+Carteiras 1/5/10 USD-equivalentes, independentes por mercado e estratégia; não misturar Forex, Binance Testnet e GMGN. Sem leverage, saldo negativo ou short. Decimal/unidades explícitas. Risk manager valida dados recentes, identidade, setup único, tamanho mínimo/notional/step quando aplicável, disponibilidade de saldo, custo estimado, exposição e drawdown. Uma posição por instrumento e limite simples de exposição; parâmetros configuráveis, não aumentar risco para forçar trade. Reservar saldo atomicamente, ledger idempotente e MTM contínuo; saída de risco permitida no paper quando possível. Kill switch bloqueia entradas.
 
-### D5 — Execução realista
+Spot simular compra/venda no lado correcto da cotação quando disponível, spread, fee e slippage; OHLC-only aproximação com entrada após sinal, política conservadora SL/TP simultâneo e gaps. Não preencher limit order por mero toque. DEX custos de serviço, rede/priority, token fees, slippage e impacto estimados/documentados; reserva virtual de gas quando aplicável. Sem estado de pool/quote, não inventar fill executável: simulação indicativa apenas com dados válidos e hipóteses conservadoras, separar métricas de execução validada. Ilíquido = saída não garantida; marcar valor desconhecido ou perda conservadora conforme política documentada. Ausência de parâmetros críticos invalida experimento ou bloqueia trade. Reportar fees separadamente, sem dupla contagem.
 
-Spot: long/flat, saldo não negativo, não vender activos inexistentes. Qty step, min qty, min notional, tick size, exchange fees maker/taker, spread, depth, partial fill, latency, rejects. Market fill consome book quando disponível; sem book, candle model conservador explicitamente aproximado. Limit order não assume fill por toque; queue model precisa dados. Ordem só após decisão. Sem leverage.
-DEX: quote apenas read-only com amount, route, TTL, min out, price impact, taxas de pool/protocolo, network/priority fee, rent quando aplicável, token transfer fee, slippage e falha. Simular route quando dados permitem; historical quote não usar Jupiter actual. AMM/pool state por protocolo e época, bonding curve/migration quando observada; constant product não representa CLMM/DLMM. Se falta estado, marcar candle approximation ou unsupported, nunca inventar profundidade. Cancelar por stale quote ou risco excessivo. Saída pode falhar/ficar ilíquida; simular recovery, perda total ou valor marcado desconhecido, não fill ao stop garantido. Gas balance virtual separado e valorizado as-of; fees cobradas mesmo em falha quando modelo documenta.
+### D5 — Backtesting e UI
 
-### D6 — Segurança e gates
+Spot: download de candles, cache/checksum, timestamp range, gaps, UTC, cronologia, warmup anterior, sem candles futuras, split development/validation/holdout intocado com purge por horizonte quando relevante; resultados exploratórios não são edge. DEX: verificar cobertura e metadata histórica; apenas estratégias de tokens conhecidos podem ser simuladas com candles se suficientes; discovery desde launch exige universo point-in-time incluindo falhas; se não houver, NOT_RUN e collector/forward. Mesmas regras determinísticas no replay e paper. Medir PnL bruto/líquido, fees, trades, rejeições, win rate, equity drawdown %, expectancy, dados em falta. Não inventar resultados. Guardar manifest com commit, data hash, estratégia/config, command e logs. O G3 existente exige protocolo mais forte para promoção; 72h é só smoke/forward técnico.
 
-C1 data integrity/freshness; C2 instrument identity/listing/pool; C3 security on-chain (mint/freeze authority, transfer restrictions, honeypot/sellability, concentration, LP, wash flags; unknown não é safe); C4 setup validity/dedup; C5 venue feasibility (min notional/size, costs, round-trip quote, depth); C6 portfolio risk/available balance, exposure chain/token/venue, correlated group, max drawdown; C7 reservation and mode PAPER; C8 fill revalidation and reconciliation; C9 evidence and kill switch. Determinísticos, reason codes, log rejected opportunities. Fail closed em entradas; exits simulados continuam quando possível. Sem signer, private key, send/execute endpoints ou credenciais privadas. HTTP method/path allowlist, sandbox sem rede de escrita, prompt injection tratado como dados. Stops são intenção, não garantia. Não exigir stop em exchange real nesta release.
-
-### D7 — Backtesting e investigação
-
-Dois níveis: candle-only exploratório; event/quote/book/pool replay com cobertura e execução verificáveis. CEX ingestão de arquivos públicos, 12–24 meses como objectivo sujeito a dados; DEX pool candles para estratégias de tokens existentes; launch/Smart Money só com registry point-in-time incluindo falhas, migrations e delisted, trades/slots e metadata à época. Se faltam dados, NOT_RUN e collector prospectivo. Chronological UTC split, warmup, purge por label intervals, embargo, holdout imutável; block bootstrap IC, DSR/PBO se amostra permite, stress de fees/slippage/latency, drawdown e R/%/moeda separados. Mesmos snapshots/inputs e custos para comparação, versões, logs de todas tentativas, no-trade/buy-hold baseline. Comparar determinístico vs AI shadow com trace efectivo, não metadados. Registar evidence via registry existente, com namespace market e strategy; G0–G6/Q1–Q12 existentes mantêm autoridade, nenhum gate Forex passa com evidência Crypto. Não promover por win rate, número de trades ou retorno isolado.
-
-### D8 — Paper trading, UI e custos
-
-Worker 24/7 enquanto infra/Internet funcionarem; restart recovery, checkpoints, quotas e kill switch. Carteiras virtuais 1/5/10/25/50/100 USD-equivalentes; comparar por configuração idêntica. Rejeitar trades economicamente inviáveis, mostrar cash/gas reserve, fees e unrealized PnL. Não apresentar lucro ilustrativo como real. Experimento inicial 72h forward, depois horizonte maior se necessário; não prova edge. Web workspace /crypto com tabs Overview, Spot, On-chain Scanner, Token Details, Backtests, Paper Trading, Strategy Lab, Journal, Providers/Health. Charts candles/equity, filtro chain/venue/asset, motivo de rejeição, freshness, modo PAPER, budget, dados insuficientes. CLI para batch/diagnóstico, não interface única.
-
-IA opcional read-only: provider interface para local CLI Claude/Codex se oficialmente permitido, OpenRouter opcional desactivado e sem fallback pago. Sem IA por tick; chamar apenas eventos agregados, limite diário, cache, structured output e timeout; falha não trava monitorização determinística. Cassettes para experimentos, não usar conhecimento futuro. Validar termos de subscrição antes de automação.
-
-## Migration Plan
-
-F0 auditoria e feasibility; F1 ports + isolamento; F2 CEX data/backtest; F3 paper e UI; F4 DEX discovery/quotes/security + collector; F5 DEX replay/validation; F6 AI shadow e evidence. Manter Forex hardening independente; não alterar código partilhado até P0 e paridade comprovados. Se houver conflito com changes existentes, documentar e pedir aprovação. Sem live nesta change.
+UI /crypto com tabs Spot (Binance) e On-chain (GMGN), saldo virtual, scanner simples, estratégia, backtest, start/stop paper, journal, health/freshness, rejeições e equity. Labels PAPER, TESTNET e RESEARCH diferenciados. Sem botão Live. Não redesenhar Forex UI.
 
 ## Risks / Trade-offs
 
-Free API não garante disponibilidade/cobertura. CEX histórico não é book replay. DEX data de sobreviventes e preço não executável enviesam resultados. Tokens podem perder todo valor; flags não garantem segurança. Escolher poucos providers para MVP, expansão só após testes. A plataforma não determina rentabilidade isoladamente: dados, custos, execução, risco e edge são interdependentes.
+GMGN free pode não permitir quotes de execução; dados históricos DEX e taxa variável limitam fidelidade. Binance mínimos podem bloquear 1/5 USD. Testnet não tem mesma execução do mercado real e pode resetar. 72h não prova lucro. Sem terceiros para preencher falhas; reportar BLOCKED e não contratar automaticamente. Um worker local depende de computador ligado e Internet.
+
+## Migration Plan
+
+12 tarefas em tasks.md. Primeiro baseline e providers, depois dois agentes e risco/paper, backtest, UI, testes e forward. Não alterar Forex hardening. Todas pendentes; evidência antes de checkbox. A pesquisa anterior fica em research.md como referência não obrigatória; backlog.md lista adiamentos. Live exige nova change separada, aprovação explícita e gates existentes, após validar conta, permissões, custos e segurança.
