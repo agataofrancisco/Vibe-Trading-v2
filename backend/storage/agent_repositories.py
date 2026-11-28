@@ -4,6 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any, Mapping
 
+from backend.core.clock import Clock, resolve_clock
 from backend.agents.performance import AgentMetrics
 from backend.domain.agent_models import (
     GlobalRiskDecision,
@@ -15,7 +16,7 @@ from backend.storage.db import get_db
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return resolve_clock(None).now()
 
 
 def _iso(value: datetime | None) -> str:

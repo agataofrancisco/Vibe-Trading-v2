@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import (
     StrategyLifecycle,
     StrategyLifecycleEvidence,
@@ -33,7 +34,7 @@ class StrategyLifecycleError(ValueError):
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return resolve_clock(None).now()
 
 
 def source_hash(source: str) -> str:

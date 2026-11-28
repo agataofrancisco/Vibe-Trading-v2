@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Optional
 
+from backend.core.clock import Clock, resolve_clock
 from backend.storage.db import get_db
 
 
@@ -274,8 +275,9 @@ class CalibrationStore:
             )
         return version
 
-    def promote_version(self, version: str, operator: str) -> None:
+    def promote_version(self, version: str, operator: str, clock: Clock | None = None) -> None:
         """Promote a calibration version (explicit promotion, no auto-promote)."""
+        now = resolve_clock(clock).now()
         with self._lock:
             # Demote all currently promoted versions for this model
             self._execute(
@@ -292,7 +294,7 @@ class CalibrationStore:
                 SET promoted = 1, promoted_at = ?
                 WHERE version = ? AND is_valid = 1
                 """,
-                (datetime.now(UTC).replace(tzinfo=None).isoformat(), version),
+                (now.isoformat(), version),
             )
 
     def get_promoted(self, model_id: str) -> Optional[dict[str, Any]]:
@@ -378,6 +380,7 @@ def calibrate(
     min_samples: int = 100,
     min_per_bin: int = 10,
     n_bins: int = 10,
+    clock: Clock | None = None,
 ) -> CalibrationResult:
     """Run calibration and return a CalibrationResult.
 
@@ -431,7 +434,7 @@ def calibrate(
         max_calibration_error=max_ece,
         bins=bins,
         cutoff_datetime=cutoff_datetime,
-        created_at=datetime.now(UTC).replace(tzinfo=None),
+        created_at=resolve_clock(clock).now(),
         is_valid=is_valid,
         validity_reason=validity_reason,
     )

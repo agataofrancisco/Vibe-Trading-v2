@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Optional
 
+from backend.core.clock import Clock, resolve_clock
+
 
 class PromotionError(RuntimeError):
     """Raised when a promotion cannot be performed."""
@@ -106,11 +108,12 @@ class PromotionStore:
         window: str,
         metrics: dict[str, Any],
         policy_version: str,
+        clock: Clock | None = None,
     ) -> PromotionRecord:
         """Record a promotion. Returns the PromotionRecord."""
         import json
 
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = resolve_clock(clock).now()
         metrics_json = json.dumps(metrics, sort_keys=True)
 
         with self._lock:

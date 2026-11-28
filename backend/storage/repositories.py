@@ -22,6 +22,7 @@ from backend.domain.models import (
     StrategyAnalysis,
     TradeAuditRecord,
 )
+from backend.core.clock import Clock, resolve_clock
 from backend.storage import db as db_module
 from backend.storage.db import SQLiteBusyError, get_db
 
@@ -64,7 +65,7 @@ def _volatile_incidents() -> list[dict[str, Any]]:
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return resolve_clock(None).now()
 
 
 def _load_json_state(key: str, default: Any) -> Any:

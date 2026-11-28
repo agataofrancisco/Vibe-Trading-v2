@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Callable, Optional
 
+from backend.core.clock import Clock, resolve_clock
 from backend.storage.db import SQLiteBusyError, get_db
 
 
@@ -75,18 +76,19 @@ def _outcome_identity_hash(
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
-def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+def _now(clock: Clock | None = None) -> datetime:
+    return resolve_clock(clock).now()
 
 
 class OutboxStore:
     """Thread-safe SQLite outbox for durable outcome replication."""
 
-    def __init__(self, db_path: Optional[str] = None) -> None:
+    def __init__(self, db_path: Optional[str] = None, clock: Clock | None = None) -> None:
         from backend.config import SETTINGS
 
         self.db_path = db_path or str(SETTINGS.db_path)
         self._lock = threading.Lock()
+        self._clock = resolve_clock(clock)
         self._ensure_schema()
 
     def _execute(self, sql: str, params: tuple = (), *, fetch: str = "none"):
@@ -168,7 +170,7 @@ class OutboxStore:
             close_sequence=close_sequence,
         )
         payload_json = json.dumps(payload, sort_keys=True)
-        now = _now()
+        now = _now(self._clock)
 
         with self._lock:
             # Idempotency: check for existing identity
@@ -261,7 +263,7 @@ class OutboxStore:
         max_attempts: int = 10,
     ) -> list[OutboxRecord]:
         """List PENDING records whose available_at has passed and attempts < max."""
-        now = _now()
+        now = _now(self._clock)
         with self._lock:
             rows = self._execute(
                 """
@@ -309,7 +311,7 @@ class OutboxStore:
                 SET state = 'SENT', updated_at = ?
                 WHERE id = ? AND state = 'PENDING'
                 """,
-                (_now().isoformat(), record_id),
+                (_now(self._clock).isoformat(), record_id),
             )
 
     def mark_failed(self, *, record_id: int, error: str) -> None:
@@ -322,7 +324,7 @@ class OutboxStore:
                     last_error = ?
                 WHERE id = ? AND state = 'PENDING'
                 """,
-                (_now().isoformat(), error[:500], record_id),
+                (_now(self._clock).isoformat(), error[:500], record_id),
             )
 
     def mark_expired(self) -> list[str]:
@@ -330,7 +332,7 @@ class OutboxStore:
 
         Returns list of outcome_ids that were expired.
         """
-        now = _now()
+        now = _now(self._clock)
         cutoff = now - timedelta(days=30)
         with self._lock:
             rows = self._execute(
@@ -350,7 +352,7 @@ class OutboxStore:
                     SET state = 'EXPIRED', updated_at = ?
                     WHERE id = ?
                     """,
-                    (_now().isoformat(), rid),
+                    (_now(self._clock).isoformat(), rid),
                 )
             return outcome_ids
 

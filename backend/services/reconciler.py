@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any, Dict
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import EngineConfig
 from backend.services.broker import (
     CTraderProtectionSyncFailure,
@@ -285,14 +286,17 @@ def recover_demo_broker_trackers(config: EngineConfig | None = None) -> Dict[str
     return recover_broker_trackers(config)
 
 
-def recover_runtime_state(config: EngineConfig | None = None) -> Dict[str, Any]:
+def recover_runtime_state(
+    config: EngineConfig | None = None,
+    clock: Clock | None = None,
+) -> Dict[str, Any]:
     cfg = config or load_engine_config(EngineConfig())
     runtime = load_runtime()
     runtime.running = cfg.enabled
     runtime.loop_active = False
     runtime.last_error = None
     runtime.active_watchlist = [f"{item.symbol.upper()}:{item.timeframe.upper()}" for item in cfg.watchlist if item.enabled]
-    runtime.last_reconcile_at = datetime.now(UTC).replace(tzinfo=None)
+    runtime.last_reconcile_at = resolve_clock(clock).now()
     runtime.last_reconcile_summary = f"runtime_recovered watchlist={len(runtime.active_watchlist)} enabled={cfg.enabled}"
     save_runtime(runtime)
     add_paper_event(
@@ -306,7 +310,10 @@ def recover_runtime_state(config: EngineConfig | None = None) -> Dict[str, Any]:
     }
 
 
-def reconcile_open_positions(reason: str = "manual") -> Dict[str, Any]:
+def reconcile_open_positions(
+    reason: str = "manual",
+    clock: Clock | None = None,
+) -> Dict[str, Any]:
     cfg = load_engine_config(EngineConfig())
     if cfg.ctrader_autotrade:
         try:
@@ -525,7 +532,7 @@ def reconcile_open_positions(reason: str = "manual") -> Dict[str, Any]:
             closed += 1
 
     runtime = load_runtime()
-    runtime.last_reconcile_at = datetime.now(UTC).replace(tzinfo=None)
+    runtime.last_reconcile_at = resolve_clock(clock).now()
     runtime.last_reconcile_summary = f"checked={checked} closed={closed} skipped={skipped} reason={reason}"
     save_runtime(runtime)
     add_paper_event(

@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import Any
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import (
     DailyRejectionReason,
     DailySummaryResponse,
@@ -12,8 +13,8 @@ from backend.storage.db import get_db
 from backend.storage.repositories import load_engine_config
 
 
-def _utc_day() -> date:
-    return datetime.now(UTC).date()
+def _utc_day(clock: Clock | None = None) -> date:
+    return resolve_clock(clock).now().date()
 
 
 def _utc_instant(value: str) -> datetime:
@@ -34,7 +35,10 @@ def _realized_drawdown(entries: list[tuple[datetime, int, float]]) -> float:
     return max_drawdown
 
 
-def build_daily_summary(day: date | None = None) -> DailySummaryResponse:
+def build_daily_summary(
+    day: date | None = None,
+    clock: Clock | None = None,
+) -> DailySummaryResponse:
     """Build a read-only UTC daily summary from persisted TradeAgent truth.
 
     Realized P&L prefers immutable cTrader broker-deal rows. A paper-position
@@ -43,7 +47,7 @@ def build_daily_summary(day: date | None = None) -> DailySummaryResponse:
     drawdown; the runtime does not persist an intraday equity curve.
     """
 
-    report_day = day or _utc_day()
+    report_day = day or _utc_day(clock)
     day_key = report_day.isoformat()
     config = load_engine_config(EngineConfig())
 
