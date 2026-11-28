@@ -28,5 +28,3 @@ backend/services/market_intelligence.py
 backend/services/model_service.py
 backend/services/protection_health.py
 backend/services/reconciliation_health.py
-backend/services/risk_engine.py
-backend/storage/alpaca_bracket_exits.py
