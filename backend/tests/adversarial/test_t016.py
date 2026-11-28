@@ -18,6 +18,8 @@ def _evaluator() -> QuantEvaluator:
         timeframes=["M15"],
         cost_model=None,
         min_sample_size=10,
+        # F (Jev + DeepSeek) is treated as having run: the subject here is the missing cost stress.
+        ai_clients={"jev": object(), "deepseek": object()},
     )
 
 

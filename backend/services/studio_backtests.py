@@ -11,6 +11,8 @@ import backend.data_fetcher as data_fetcher
 import pandas as pd
 from fastapi import HTTPException
 
+from backend.research.studio_trials import StudioTrialContext, record_studio_backtest
+from backend.research.trial_ledger import LedgerUnavailableError
 from backend.services.market_bar_validation import assess_market_bar_snapshot
 from backend.services.strategy_lifecycle import record_backtest
 from backend.services.strategy_sandbox import StrategySandboxError, run_strategy_source
@@ -260,6 +262,7 @@ def _account_backtest(
     slippage_bps: float,
     spread_bps: float,
     position_size_pct: float,
+    trades_out: list | None = None,
 ) -> dict:
     fee = _safe_cost_bps(fee_bps, "fee_bps")
     slippage = _safe_cost_bps(slippage_bps, "slippage_bps")
@@ -316,6 +319,8 @@ def _account_backtest(
             bars_held = max(0, exit_bar - entry_bar)
 
         trade_returns.append((final_equity / pre_entry_equity) - 1.0 if pre_entry_equity > 0 else 0.0)
+        if trades_out is not None:
+            trades_out.append((trade_returns[-1], exit_time))
         hold_bars.append(int(bars_held))
         hold_minutes.append(max(0.0, (exit_time - entry_time).total_seconds() / 60.0))
         active_trade = None
@@ -421,6 +426,22 @@ def _account_backtest(
     }
 
 
+def _recorded_account_backtest(context: StudioTrialContext, **kwargs) -> dict:
+    """``_account_backtest`` run as a trial of the Studio family (trial-ledger)."""
+    context = StudioTrialContext(
+        **{
+            **context.__dict__,
+            "costs": {k: kwargs[k] for k in ("fee_bps", "slippage_bps", "spread_bps", "position_size_pct")},
+        }
+    )
+    try:
+        return record_studio_backtest(
+            context, kwargs["df"], lambda trades: _account_backtest(**kwargs, trades_out=trades)
+        )
+    except LedgerUnavailableError as exc:
+        raise HTTPException(503, f"Trial ledger unavailable; backtest refused: {exc}") from exc
+
+
 def _run_source_on_frame(
     source: str,
     frame: pd.DataFrame,
@@ -494,7 +515,11 @@ def run_strategy_walk_forward(
         evaluation_start = max(0, test_start - 1)
         evaluation = df.iloc[evaluation_start:test_end].copy()
         evaluation_signal = history_signal.reindex(evaluation.index).fillna(0.0)
-        metrics = _account_backtest(
+        metrics = _recorded_account_backtest(
+            StudioTrialContext(
+                strategy, symbol.upper(), timeframe.upper(), source, "walk_forward_fold",
+                params=dict(strategy_params or {}),
+            ),
             df=evaluation,
             sig=evaluation_signal,
             timeframe=timeframe,
@@ -609,7 +634,11 @@ def optimize_strategy_source(
         params = {key: value for key, value in zip(keys, candidate_values)}
         try:
             signal = _run_source_on_frame(source, development, params)
-            metrics = _account_backtest(
+            metrics = _recorded_account_backtest(
+                StudioTrialContext(
+                    strategy, symbol.upper(), timeframe.upper(), source, "development_backtest",
+                    origin="optimizer", params=params,
+                ),
                 df=development,
                 sig=signal,
                 timeframe=timeframe,
@@ -652,6 +681,8 @@ def optimize_strategy_source(
         slippage_bps=slippage_bps,
         spread_bps=spread_bps,
         position_size_pct=position_size_pct,
+        source=source,
+        params=best_params,
     )
 
     holdout_signal = _run_source_on_frame(source, holdout, best_params)
@@ -668,6 +699,8 @@ def optimize_strategy_source(
         slippage_bps=slippage_bps,
         spread_bps=spread_bps,
         position_size_pct=position_size_pct,
+        source=source,
+        params=best_params,
     )
 
     return {
@@ -699,12 +732,17 @@ def _backtest_result(
     slippage_bps: float,
     spread_bps: float,
     position_size_pct: float,
+    source: str | None = None,
+    params: dict | None = None,
 ) -> dict:
     return {
         "strategy": strategy,
         "symbol": symbol,
         "timeframe": timeframe,
-        **_account_backtest(
+        **_recorded_account_backtest(
+            StudioTrialContext(
+                strategy, symbol.upper(), timeframe.upper(), source, validation_kind, params=dict(params or {})
+            ),
             df=df,
             sig=sig,
             timeframe=timeframe,
@@ -781,6 +819,7 @@ def run_saved_strategy_backtest(
         slippage_bps=slippage_bps,
         spread_bps=spread_bps,
         position_size_pct=position_size_pct,
+        source=src,
     )
     lifecycle = record_backtest(
         strategy=strategy,
@@ -854,6 +893,7 @@ def run_strategy_code_backtest(
         slippage_bps=slippage_bps,
         spread_bps=spread_bps,
         position_size_pct=position_size_pct,
+        source=str(code),
     )
     result["draft"] = True
     return result

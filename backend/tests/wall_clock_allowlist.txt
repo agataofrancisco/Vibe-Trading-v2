@@ -1,0 +1,42 @@
+# Ficheiros de producao que ainda leem o relogio do sistema diretamente.
+# A lista so pode encolher: migra um ficheiro para backend.core.clock e remove-o daqui.
+# Verificado por backend/tests/test_wall_clock_guard.py.
+backend/adapters/ctrader.py
+backend/api/auth.py
+backend/api/health.py
+backend/calendar.py
+backend/ctrader_client.py
+backend/evidence/registry.py
+backend/fetch_ctrader_history.py
+backend/llm_analyzer.py
+backend/run_backtest_real.py
+backend/services/alpaca_bracket_monitor.py
+backend/services/alpaca_bracket_watchdog.py
+backend/services/alpaca_market_data.py
+backend/services/alpaca_runtime.py
+backend/services/broker_ledger.py
+backend/services/calibration.py
+backend/services/causal_snapshot.py
+backend/services/confluence_shadow.py
+backend/services/daily_summary.py
+backend/services/error_incident_report.py
+backend/services/event_calibration.py
+backend/services/event_intelligence.py
+backend/services/journal_statement_comparison.py
+backend/services/latency_observability.py
+backend/services/market_data.py
+backend/services/market_data_monitor.py
+backend/services/market_intelligence.py
+backend/services/model_service.py
+backend/services/outbox.py
+backend/services/position_truth.py
+backend/services/promotion_governance.py
+backend/services/protection_health.py
+backend/services/reconciler.py
+backend/services/reconciliation_health.py
+backend/services/risk_engine.py
+backend/services/strategy_lifecycle.py
+backend/services/strategy_performance.py
+backend/storage/agent_repositories.py
+backend/storage/alpaca_bracket_exits.py
+backend/storage/repositories.py

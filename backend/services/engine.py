@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import datetime
 from time import perf_counter
 from typing import Dict
 
@@ -12,6 +12,9 @@ from backend.agents.orchestrator import OpenPosition
 from backend.agents.opportunities import rank_watchlist_opportunities
 from backend.agents.risk_gate import EquitySnapshot, PositionRisk
 from backend.agents.runtime import enabled_timeframes, run_multi_agent_cycle_async
+from backend.core.clock import Clock, resolve_clock
+from backend.core.market_data_gateway import closed_bars
+from backend.core.timeframes import timeframe_delta
 from backend.agents.snapshot import build_market_snapshot_async
 from backend.domain.models import EngineConfig, EngineRuntime, WatchlistItem
 from backend.services.alpaca_execution import reconcile_paper_execution
@@ -63,7 +66,9 @@ from backend.strategies.registry import get_strategy
 
 
 class V2Engine:
-    def __init__(self) -> None:
+    def __init__(self, clock: Clock | None = None) -> None:
+        # Single time source for the engine loop (SystemClock in production).
+        self.clock: Clock = resolve_clock(clock)
         self._task: asyncio.Task | None = None
         self._stop = asyncio.Event()
         self._wake = asyncio.Event()
@@ -146,7 +151,7 @@ class V2Engine:
         self._wake.set()
 
     async def run_once(self) -> str:
-        cycle_started_at = datetime.now(UTC).replace(tzinfo=None)
+        cycle_started_at = self.clock.now()
         cycle_started = perf_counter()
         try:
             return await self._run_once_body()
@@ -160,7 +165,7 @@ class V2Engine:
     ) -> None:
         """Persist non-fatal observability for the completed cycle attempt."""
         duration_ms = max(0.0, (perf_counter() - cycle_started) * 1000.0)
-        completed_at = datetime.now(UTC).replace(tzinfo=None)
+        completed_at = self.clock.now()
         try:
             runtime = load_runtime()
             runtime.last_cycle_at = cycle_started_at
@@ -175,7 +180,7 @@ class V2Engine:
         config = load_engine_config(EngineConfig())
         runtime = load_runtime()
         runtime.tick_count += 1
-        runtime.last_cycle_at = datetime.now(UTC).replace(tzinfo=None)
+        runtime.last_cycle_at = self.clock.now()
         runtime.running = config.enabled
         runtime.active_watchlist = [f"{item.symbol.upper()}:{item.timeframe.upper()}" for item in config.watchlist if item.enabled]
         runtime.last_error = None
@@ -293,7 +298,7 @@ class V2Engine:
             except Exception as exc:
                 runtime = load_runtime()
                 runtime.last_error = str(exc)
-                runtime.last_cycle_at = datetime.now(UTC).replace(tzinfo=None)
+                runtime.last_cycle_at = self.clock.now()
                 runtime.last_cycle_summary = "loop error"
                 save_runtime(runtime)
                 log_incident("error", "engine_loop_crash", "V2 engine loop crashed", {"error": str(exc)})
@@ -353,7 +358,7 @@ class V2Engine:
                             if row.get("balance") is not None
                             else None
                         ),
-                        recorded_at=recorded_at or datetime.now(UTC).replace(tzinfo=None),
+                        recorded_at=recorded_at or self.clock.now(),
                     )
                 )
         except Exception:
@@ -458,6 +463,7 @@ class V2Engine:
             enabled_timeframes(config),
             venue=item.venue,
             alpaca_asset_class=item.alpaca_asset_class,
+            clock=self.clock,
         )
         trigger_timeframe, trigger_frame = self._multi_agent_trigger_frame(snapshot)
         if trigger_frame is None:
@@ -479,13 +485,20 @@ class V2Engine:
             symbol,
             trigger_timeframe,
             last_dt,
+            now=self.clock.now(),
         )
         if not fresh:
             raise MarketDataError(
                 stale_reason
                 or f"Latest multi-agent market bar is stale for {symbol}:{trigger_timeframe}."
             )
-        last_price = float(trigger_frame["close"].iloc[-1])
+        # Agents decide on closed bars only; positions are still marked with the
+        # freshest price, which may come from the bar that is still forming.
+        last_price = float(trigger_frame.attrs.get("forming_close", trigger_frame["close"].iloc[-1]))
+        # Decision time = close of the last closed trigger bar, exactly as in replay
+        # (backend.agents.replay_pipeline: open + duration), not the bar open time.
+        trigger_delta = timeframe_delta(trigger_timeframe)
+        decision_now = last_dt + trigger_delta if trigger_delta is not None else last_dt
         derived_item = derived_watchlist_item(item)
 
         if bar_state.get(key) == last_ts:
@@ -495,7 +508,7 @@ class V2Engine:
 
         equity, equity_history = self._multi_agent_equity_context(config)
         positions = self._multi_agent_positions()
-        daily_risk_used = get_agent_daily_risk_used(recorded_at=last_dt)
+        daily_risk_used = get_agent_daily_risk_used(recorded_at=decision_now)
         consecutive_losses = self._multi_agent_consecutive_losses()
         open_position = self._multi_agent_open_position(symbol)
         spread_value = item.params.get("spread_bps")
@@ -505,7 +518,7 @@ class V2Engine:
             config,
             snapshot=snapshot,
             spread_bps=spread_bps,
-            now=last_dt,
+            now=decision_now,
             venue=item.venue,
             alpaca_asset_class=item.alpaca_asset_class,
             jev_client=self._get_jev_client(config),
@@ -638,7 +651,7 @@ class V2Engine:
             market_data_dependency_state.market_data_ready = False
             market_data_dependency_state.last_symbol = symbol
             market_data_dependency_state.last_timeframe = timeframe
-            market_data_dependency_state.last_checked_at = datetime.now(UTC).replace(tzinfo=None)
+            market_data_dependency_state.last_checked_at = self.clock.now()
             market_data_dependency_state.last_reason = f"{reason_text} {symbol}:{timeframe}"
             if key not in self._malformed_market_items:
                 log_incident(
@@ -660,11 +673,20 @@ class V2Engine:
             raise MarketDataError(reason_text)
 
         self._malformed_market_items.discard(key)
+        # The broker is queried up to "now", so the last bar may still be forming.
+        # Strategies decide on the last row and run once per new bar: feeding them a
+        # bar opened seconds ago makes them miss signals of the bar that just closed
+        # (e.g. breakouts) and diverge from the backtest. Same rule as the agents.
+        live_price = float(df["close"].iloc[-1])
+        df = closed_bars(df, timeframe, self.clock.now())
+        if df is None or df.empty:
+            raise MarketDataError(f"No closed bar yet for {symbol}:{timeframe}; only a forming bar was returned.")
         last_dt = df.index[-1].to_pydatetime()
         fresh, freshness, stale_reason = record_market_bar_freshness(
             symbol,
             timeframe,
             last_dt,
+            now=self.clock.now(),
         )
         if not fresh:
             if key not in self._stale_market_items:
@@ -692,9 +714,8 @@ class V2Engine:
         last_ts = int(last_dt.timestamp())
         if bar_state.get(key) == last_ts:
             if item.venue == "ctrader":
-                last_price = float(df["close"].iloc[-1])
-                self._mark_positions(config, item, last_price)
-                self._sync_existing_ctrader_protection(config, item, last_price)
+                self._mark_positions(config, item, live_price)
+                self._sync_existing_ctrader_protection(config, item, live_price)
             return False, False
         strategy = get_strategy(item.strategy)
         analysis = strategy.analyze(
@@ -748,7 +769,7 @@ class V2Engine:
                 config=config,
                 watch_item=item,
                 analysis=analysis,
-                mark_price=float(df["close"].iloc[-1]),
+                mark_price=live_price,
                 bar_timestamp=last_dt,
                 bar_snapshot={
                     "open": float(df["open"].iloc[-1]),
@@ -766,7 +787,7 @@ class V2Engine:
             config=config,
             watch_item=item,
             analysis=analysis,
-            mark_price=float(df["close"].iloc[-1]),
+            mark_price=live_price,
             bar_timestamp=last_dt,
             bar_snapshot={
                 "open": float(df["open"].iloc[-1]),

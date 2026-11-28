@@ -71,7 +71,7 @@ def test_t002_htf_open_candle_not_available():
     # H4 04:00 should be available.
     decision_time = datetime(2026, 10, 28, 10, 15)  # tz-naive, matches htf index
 
-    # Simulate the causal filter used by pipeline_replay: bar is usable only
+    # Same causal rule as backend.core.market_data_gateway.closed_bars: bar is usable only
     # when index + duration <= decision_time.
     h4_duration_minutes = 240
     closes = htf.index + pd.Timedelta(minutes=h4_duration_minutes)

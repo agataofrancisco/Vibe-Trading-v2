@@ -44,13 +44,20 @@ import pandas as pd
 # in-memory fallback and keeps the Aiven instance untouched.
 os.environ.pop("DATABASE_URL", None)
 
-from backend.agents.global_replay import GlobalReplayEngine  # noqa: E402
-from backend.agents.pipeline_replay import CostModel  # noqa: E402
-from backend.agents.replay_pipeline import ReplayPipelineDriver  # noqa: E402
+from backend.agents.agent_replay import run_agent_replay  # noqa: E402
+from backend.agents.replay_state import CostModel  # noqa: E402
 from backend.agents.day_trader import DayTraderAgent  # noqa: E402
 from backend.agents.scalper import ScalperAgent  # noqa: E402
 from backend.agents.swing import SwingAgent  # noqa: E402
 from backend.domain.models import EngineConfig  # noqa: E402
+from backend.research.evaluator_bridge import outcome_from_trades  # noqa: E402
+from backend.research.family_report import family_report  # noqa: E402
+from backend.research.trial_ledger import (  # noqa: E402
+    Candidate,
+    TrialLedger,
+    TrialWindow,
+    evaluate_candidate,
+)
 
 AGENT_FACTORY = {
     "scalper": ScalperAgent,
@@ -210,18 +217,6 @@ def run_portfolio(
         max_daily_stops_per_symbol=max_daily_stops_per_symbol,
     )
     agents = [AGENT_FACTORY[name]() for name in enabled_agents]
-    timeframes = tuple(sorted({tf for frames in available.values() for tf in frames}))
-
-    engine = GlobalReplayEngine(
-        symbols=symbols,
-        timeframes=timeframes,
-        config=config,
-        cost_model=None,  # execution is simulated by the driver
-        starting_equity=starting_equity,
-        lookback_bars=300,
-        max_concurrent_positions=config.max_open_positions,
-    )
-    engine.load_data(available)
 
     cost_model = CostModel(
         spread_bps=1.0,
@@ -229,16 +224,15 @@ def run_portfolio(
         slippage_bps=0.5,
         adverse_stop_gap=True,
     )
-    driver = ReplayPipelineDriver(
-        engine=engine,
-        agents=agents,
+    result = run_agent_replay(
+        available,
         config=config,
+        agents=agents,
         cost_model=cost_model,
         jev_mode=jev_mode,
         starting_equity=starting_equity,
         primary_timeframe="M15",
     )
-    result = driver.run()
     trades = [_trade_dict(t) for t in result.trades]
     per_symbol = {
         sym: {
@@ -337,6 +331,19 @@ def main(argv: list[str] | None = None) -> int:
         default="scalper,day_trader,swing",
         help="Comma-separated agents to run (scalper,day_trader,swing)",
     )
+    parser.add_argument(
+        "--family",
+        default="exploratory:run_backtest_real",
+        help="Trial-ledger family. Every run counts toward its Deflated Sharpe N. "
+        "Pre-registered hypotheses must be registered first; 'exploratory:<slug>' is never promotable.",
+    )
+    parser.add_argument(
+        "--window-role",
+        default="design",
+        choices=("design", "validation", "holdout"),
+        help="Role of this data window. 'holdout' requires a frozen family and is single-use.",
+    )
+    parser.add_argument("--ledger-dir", default=None, help="Trial-ledger directory (default docs/research/ledger)")
     args = parser.parse_args(argv)
 
     data_dir = Path(args.data_dir)
@@ -385,8 +392,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for symbol, frames in available.items():
         print(f"[data] {symbol}: " + ", ".join(f"{tf}={len(df)}" for tf, df in frames.items()))
-    payload = run_portfolio(
-        available,
+    run_kwargs = dict(
         starting_equity=starting_equity,
         jev_min_probability=args.jev_min,
         jev_cold_start=jev_cold_start,
@@ -394,6 +400,26 @@ def main(argv: list[str] | None = None) -> int:
         jev_mode=args.jev_mode,
         max_daily_stops_per_symbol=args.max_daily_stops_per_symbol,
     )
+    # The run goes through the trial ledger: it is recorded before any metric
+    # is reported, and it counts toward the family's Deflated Sharpe N.
+    ledger = TrialLedger(args.ledger_dir)
+    holder: dict[str, Any] = {}
+
+    def _run(data):
+        holder["payload"] = run_portfolio(data, **run_kwargs)
+        return outcome_from_trades(holder["payload"]["metrics"], holder["payload"]["trades"])
+
+    trial = evaluate_candidate(
+        candidate=Candidate("run_backtest_real", {**run_kwargs, "enabled_agents": list(enabled_agents)}),
+        family_id=args.family,
+        window=TrialWindow(args.window_role),
+        data=available,
+        run=_run,
+        ledger=ledger,
+        origin="script",
+    )
+    payload = holder["payload"]
+    selection = family_report(ledger, args.family, trial.candidate_hash)
     for symbol, info in payload["symbols"].items():
         m = info["metrics"]
         pf = f"{m['profit_factor']:.2f}" if m["profit_factor"] is not None else "n/a"
@@ -435,6 +461,14 @@ def main(argv: list[str] | None = None) -> int:
             "max_daily_stops_per_symbol": args.max_daily_stops_per_symbol,
         },
         "portfolio": portfolio,
+        "trial": {
+            "trial_id": trial.trial_id,
+            "family_id": trial.family_id,
+            "candidate_hash": trial.candidate_hash,
+            "window_role": args.window_role,
+            "ledger": str(ledger.trials_path),
+        },
+        "selection_bias": selection,
         "run": payload,
     }
 
@@ -456,6 +490,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Realized equity   : ${portfolio['realized_equity']:.4f}")
     if research_reasons:
         print("RESEARCH ONLY     : not G3 evidence -> " + "; ".join(research_reasons))
+    dsr = (selection.get("dsr") or {}).get("dsr")
+    print(f"Trial             : {trial.trial_id} in {args.family} (N={selection['n_trials']} trials)")
+    print(f"Deflated Sharpe   : {dsr:.3f}" if dsr is not None else "Deflated Sharpe   : n/a (too few trades)")
+    if selection.get("search_exhausted"):
+        print("SEARCH EXHAUSTED  : the deflation threshold has caught up with the best result")
     print()
     print(f"STARTING TOTAL    : ${portfolio['starting_equity']:.2f}")
     print(f"REMAINING TOTAL   : ${portfolio['ending_equity']:.4f} (incl. MTM of unresolved)")

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Quantitative evaluation (unify-replay-and-quant-evaluation).
 
 This module implements the quantitative evaluation protocol required by
@@ -27,27 +25,22 @@ All results are reproducible: a manifest records commit, data hashes, period,
 versions, costs, seed and folds.
 """
 
+from __future__ import annotations
+
 import hashlib
-import json
-import math
-import os
 import subprocess
-import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 import pandas as pd
 
-from backend.agents.global_replay import (
-    ClosedTrade,
-    GlobalReplayEngine,
-    OpenPosition,
-)
-from backend.domain.agent_models import TradeProposal
-from backend.domain.models import EngineConfig
-from backend.services.causal_snapshot import CausalSnapshot
-
+from backend.agents.ablation_replay import blocked_reason, run_group_replay
+from backend.agents.evaluation_windows import finest_timeframe, reference_frame, window_by_time
+from backend.agents.runtime import default_agents
+from backend.domain.models import EngineConfig, utcnow_naive
+from backend.research.evaluator_bridge import freeze_arms, run_recorded, selection_criteria
+from backend.research.trial_ledger import Candidate, TrialLedger
 
 # ---------------------------------------------------------------------------
 # Ablation groups
@@ -161,7 +154,35 @@ class QuantEvaluator:
         min_sample_size: int = 300,
         max_drawdown_tolerance_pct: float = 15.0,
         profit_factor_min: float = 1.2,
+        ledger: Optional[TrialLedger] = None,
+        family_id: Optional[str] = None,
+        cost_scenario: str = "base",
+        agents_factory: Optional[Callable[[], list]] = None,
+        ai_clients: Optional[Mapping[str, Any]] = None,
+        primary_group: str = "F",
+        primary_timeframe: Optional[str] = None,
+        lookback_bars: int = 300,
+        include_holdout: bool = True,
     ) -> None:
+        if (ledger is None) != (family_id is None):
+            raise ValueError("ledger and family_id must be given together")
+        # Every replay with metrics is recorded in the trial ledger (trial-ledger
+        # capability). Without a ledger the evaluation still runs, but DSR/PBO
+        # stay NOT_RUN and the system can never be quantitatively validated.
+        self.ledger = ledger
+        self.family_id = family_id
+        self.cost_scenario = cost_scenario
+        # The arms run the REAL agent pipeline (kernel + driver); fresh agents per
+        # replay so cooldown state never leaks between folds or arms.
+        self.agents_factory = agents_factory or (lambda: list(default_agents()))
+        self.ai_clients = dict(ai_clients or {})
+        if primary_group not in {g.group_id for g in ABLATION_GROUPS}:
+            raise ValueError(f"unknown primary group {primary_group!r}")
+        self.primary_group = primary_group
+        self.primary_timeframe = primary_timeframe
+        self.lookback_bars = int(lookback_bars)
+        # False: holdout untouched until the operator's decision; holdout criteria NOT_RUN.
+        self.include_holdout = bool(include_holdout)
         self.config = config
         self.data_loader = data_loader
         self.symbols = tuple(sorted(set(str(s).upper() for s in symbols)))
@@ -288,23 +309,33 @@ class QuantEvaluator:
         start_idx: int,
         end_idx: int,
     ) -> dict[str, dict[str, pd.DataFrame]]:
-        """Slice all symbol/timeframe DataFrames to [start_idx, end_idx)."""
-        windowed: dict[str, dict[str, pd.DataFrame]] = {}
-        for symbol, tf_map in data.items():
-            tf_windowed: dict[str, pd.DataFrame] = {}
-            for tf, df in tf_map.items():
-                if df is None or df.empty:
-                    continue
-                sliced = df.iloc[start_idx:end_idx]
-                if not sliced.empty:
-                    tf_windowed[tf] = sliced
-            if tf_windowed:
-                windowed[symbol] = tf_windowed
-        return windowed
+        """Window ``[start_idx, end_idx)`` of the primary timeframe, cut by time (evaluation_windows)."""
+        primary_tf = self._primary_tf()
+        return window_by_time(data, self._reference_primary(data), primary_tf, start_idx, end_idx)
+
+    def _primary_tf(self) -> str:
+        return finest_timeframe(self.timeframes, self.primary_timeframe)
+
+    def _reference_primary(self, data: Mapping[str, Mapping[str, pd.DataFrame]]) -> pd.DataFrame:
+        return reference_frame(data, self.symbols, self._primary_tf())
 
     # ------------------------------------------------------------------
     # Single-group evaluation
     # ------------------------------------------------------------------
+
+    def _candidate(self, group: AblationGroup) -> Candidate:
+        """Ablation arm as a ledger candidate (costs excluded: they are the scenario)."""
+        return Candidate(
+            name=f"ablation:{group.group_id}",
+            config={
+                "components": list(group.components),
+                "shadow_only": group.shadow_only,
+                "engine_config": self.config.model_dump(mode="json"),
+                "symbols": list(self.symbols),
+                "timeframes": list(self.timeframes),
+                "starting_equity": self.starting_equity,
+            },
+        )
 
     def _evaluate_group(
         self,
@@ -314,25 +345,50 @@ class QuantEvaluator:
         train_end: int,
         test_start: int,
         test_end: int,
+        window_role: str = "design",
     ) -> dict[str, Any]:
         """Evaluate one ablation group on one train/test window.
 
         Returns replay metrics for the test window.
         """
-        train_data = self._window_data(data, train_start, train_end)
-        test_data = self._window_data(data, test_start, test_end)
+        reason = blocked_reason(group.components, self.ai_clients)
+        if reason is not None:
+            # Not replayed, not recorded: a BLOCKED arm must never look like a result.
+            return {"state": "BLOCKED", "reason": reason, "trades": 0, "group": group.group_id,
+                    "components": list(group.components), "test_window": {"start": test_start, "end": test_end}}
 
-        # Run replay on the test window for this group
-        engine = GlobalReplayEngine(
-            symbols=self.symbols,
-            timeframes=self.timeframes,
-            config=self.config,
-            cost_model=self.cost_model,
-            starting_equity=self.starting_equity,
-        )
-        engine.load_data(test_data)
+        # The agents need history before the first decision: replay from
+        # test_start - warmup, with the engine starting its decisions at test_start.
+        warm_start = max(0, test_start - self.lookback_bars)
+        test_data = self._window_data(data, warm_start, test_end)
 
-        result = engine.run()
+        def _replay() -> dict[str, Any]:
+            return run_group_replay(
+                test_data,
+                components=group.components,
+                config=self.config,
+                agents=self.agents_factory(),
+                cost_model=self.cost_model,
+                starting_equity=self.starting_equity,
+                primary_timeframe=self._primary_tf(),
+                warmup_bars=test_start - warm_start,
+                lookback=self.lookback_bars,
+                ai_clients=self.ai_clients,
+            )
+
+        if self.ledger is None:
+            result = _replay()
+        else:
+            result = run_recorded(
+                run_replay=_replay,
+                trades_of=lambda r: r["closed_trades"],
+                candidate=self._candidate(group),
+                ledger=self.ledger,
+                family_id=str(self.family_id),
+                data=test_data,
+                window_role="holdout" if window_role == "holdout" else "design",
+                scenario=self.cost_scenario,
+            )
         metrics = result["metrics"]
 
         # Record which components were active (for ablation traceability)
@@ -362,15 +418,8 @@ class QuantEvaluator:
         Returns a dict with per-group results, holdout result, aggregate
         profitability verdict and manifest.
         """
-        # Determine primary timeframe length for splits
-        primary_tf = self.timeframes[0] if self.timeframes else "M15"
-        primary_df = None
-        for symbol in self.symbols:
-            if symbol in data and primary_tf in data[symbol]:
-                primary_df = data[symbol][primary_tf]
-                break
-        if primary_df is None or primary_df.empty:
-            raise ValueError("No primary timeframe data available.")
+        # Splits are defined on the finest (primary) timeframe of the first symbol.
+        primary_df = self._reference_primary(data)
 
         n_bars = len(primary_df)
         self._data_hash = self._compute_data_hash(data)
@@ -401,10 +450,11 @@ class QuantEvaluator:
 
         # Holdout: evaluate all groups on the untouched holdout window
         holdout_results: dict[str, dict[str, Any]] = {}
-        if holdout_end > holdout_start:
+        if self.include_holdout and holdout_end > holdout_start:
+            self._freeze_arms()
             for group in ABLATION_GROUPS:
                 ho = self._evaluate_group(
-                    group, data, 0, holdout_start, holdout_start, holdout_end
+                    group, data, 0, holdout_start, holdout_start, holdout_end, window_role="holdout"
                 )
                 ho["holdout"] = True
                 holdout_results[group.group_id] = ho
@@ -433,12 +483,13 @@ class QuantEvaluator:
                 "folds": self.wf_config.folds,
             },
             "n_bars": n_bars,
+            "include_holdout": self.include_holdout,
             "holdout_start": holdout_start,
             "holdout_end": holdout_end,
             "min_sample_size": self.min_sample_size,
             "max_drawdown_tolerance_pct": self.max_drawdown_tolerance_pct,
             "profit_factor_min": self.profit_factor_min,
-            "generated_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
+            "generated_at": utcnow_naive().isoformat(),
         }
 
         for er in group_results.values():
@@ -454,6 +505,11 @@ class QuantEvaluator:
     # ------------------------------------------------------------------
     # Aggregation and profitability verdict
     # ------------------------------------------------------------------
+
+    def _freeze_arms(self) -> None:
+        """Freeze the ablation arms before the holdout is touched (single-use holdout)."""
+        if self.ledger is not None:
+            freeze_arms(self.ledger, str(self.family_id), [self._candidate(g).candidate_hash for g in ABLATION_GROUPS])
 
     @staticmethod
     def _aggregate_folds(folds: list[FoldResult]) -> dict[str, Any]:
@@ -508,13 +564,13 @@ class QuantEvaluator:
 
         for factor in stress_factors:
             # Aggravate the cost model multiplicatively.
-            cm = deepcopy(self.cost_model)
-            if hasattr(cm, "spread_bps"):
-                cm.spread_bps = float(cm.spread_bps) * factor
-            if hasattr(cm, "commission_bps"):
-                cm.commission_bps = float(cm.commission_bps) * factor
-            if hasattr(cm, "slippage_bps"):
-                cm.slippage_bps = float(cm.slippage_bps) * factor
+            if hasattr(self.cost_model, "scaled"):
+                cm = self.cost_model.scaled(factor)
+            else:
+                cm = deepcopy(self.cost_model)
+                for name in ("spread_bps", "commission_bps", "slippage_bps"):
+                    if hasattr(cm, name):
+                        setattr(cm, name, float(getattr(cm, name)) * factor)
 
             evaluator = QuantEvaluator(
                 config=self.config,
@@ -527,10 +583,18 @@ class QuantEvaluator:
                 min_sample_size=self.min_sample_size,
                 max_drawdown_tolerance_pct=self.max_drawdown_tolerance_pct,
                 profit_factor_min=self.profit_factor_min,
+                ledger=self.ledger,
+                family_id=self.family_id,
+                cost_scenario=f"cost_x{factor}",
+                agents_factory=self.agents_factory,
+                ai_clients=self.ai_clients,
+                primary_group=self.primary_group,
+                primary_timeframe=self.primary_timeframe,
+                lookback_bars=self.lookback_bars,
             )
             result = evaluator.evaluate(data)
 
-            group_f = result["groups"].get("F", {})
+            group_f = result["groups"].get(self.primary_group, {})
             holdout = group_f.get("holdout_result", {}) or {}
             expectancy = holdout.get("expectancy_r")
             trades = holdout.get("trades", holdout.get("n_trades"))
@@ -576,8 +640,11 @@ class QuantEvaluator:
         criteria: list[dict[str, Any]] = []
 
         # Use group F (deterministic + local + Jev) as the primary candidate
-        primary_group = "F"
+        primary_group = self.primary_group
         primary_holdout = holdout_results.get(primary_group, {})
+        primary_spec = next(g for g in ABLATION_GROUPS if g.group_id == primary_group)
+        primary_block_reason = blocked_reason(primary_spec.components, self.ai_clients)
+        primary_blocked = primary_block_reason is not None
         primary_aggregate = group_results.get(primary_group, EvaluationResult(group=ABLATION_GROUPS[5])).aggregate
 
         # Criterion 1: expectancy > 0
@@ -641,6 +708,22 @@ class QuantEvaluator:
             }
         )
 
+        primary_arm = self._candidate(next(g for g in ABLATION_GROUPS if g.group_id == primary_group))
+        selection, self._family_report = selection_criteria(self.ledger, self.family_id, primary_arm.candidate_hash)
+        criteria.extend(selection)
+        if not self.include_holdout:
+            for c in criteria:
+                if c["id"] in {"P1", "P2", "P3", "P4", "P5", "P6"}:
+                    c["passed"] = False
+                    c["state"] = "NOT_RUN"
+                    c["reason"] = "holdout reserved: not evaluated until the operator's decision"
+        if primary_blocked:
+            for c in criteria:
+                if c["id"] in {"P1", "P2", "P3", "P4", "P5", "P7", "P8"}:
+                    c["passed"] = False
+                    c["state"] = "BLOCKED"
+                    c["reason"] = primary_block_reason
+
         all_passed = all(c["passed"] for c in criteria)
         for c in criteria:
             c.setdefault("state", "PASS" if c["passed"] else "FAIL")
@@ -665,6 +748,7 @@ class QuantEvaluator:
             "holdout_max_drawdown_r": abs(mdd),
             "baseline_net_r": baseline_net,
             "hybrid_net_r": hybrid_net,
+            "family_report": getattr(self, "_family_report", None),
             "reason": "All profitability criteria met" if all_passed else "One or more criteria failed",
         }
 

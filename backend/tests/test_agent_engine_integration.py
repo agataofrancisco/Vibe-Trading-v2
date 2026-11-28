@@ -155,6 +155,9 @@ def test_engine_multi_agent_branch_uses_multi_bar_state_and_execution_contract(
     assert runtime_calls[0]["symbol"] == "XAUUSD"
     assert runtime_calls[0]["snapshot"] is snapshot
     assert runtime_calls[0]["spread_bps"] == 1.5
+    # Agents decide at the close of the last closed trigger bar (open 08:00 + M1),
+    # exactly like the replay driver, not at the bar open time.
+    assert runtime_calls[0]["now"] == datetime(2026, 1, 5, 8, 1)
 
     assert len(execution_calls) == 1
     execution = execution_calls[0]

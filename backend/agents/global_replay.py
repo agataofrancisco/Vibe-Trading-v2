@@ -3,8 +3,7 @@ from __future__ import annotations
 """Global portfolio replay engine (unify-replay-and-quant-evaluation).
 
 This module implements a **global event queue** replay across all symbols and
-timeframes, replacing the existing per-symbol replay in
-``backend.agents.pipeline_replay``. Key properties:
+timeframes; it replaced the removed per-symbol ``pipeline_replay`` engine. Key properties:
 
 * **Global chronological queue** — events (bar closes, signal availability,
   intent, fill, outcome availability) are processed by ``event_time`` across
@@ -146,7 +145,7 @@ class GlobalReplayEngine:
         symbols: Iterable[str],
         timeframes: Iterable[str],
         config: EngineConfig,
-        cost_model: Any,  # backend.agents.pipeline_replay.CostModel or compatible
+        cost_model: Any,  # backend.agents.replay_state.CostModel or compatible
         starting_equity: float = 10_000.0,
         lookback_bars: int = 300,
         max_concurrent_positions: int = 10,

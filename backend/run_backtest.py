@@ -9,13 +9,15 @@ import calendar  # noqa: F401  # Import stdlib calendar before pandas to avoid b
 import numpy as np
 import pandas as pd
 
-from backend.agents.global_replay import GlobalReplayEngine
+import tempfile
+
 from backend.agents.quant_evaluation import (
     AblationGroup,
     QuantEvaluator,
     WalkForwardConfig,
 )
 from backend.domain.models import EngineConfig
+from backend.research.trial_ledger import TrialLedger
 
 
 def _make_df(n: int = 500, start: str = "2026-01-05 09:00:00", tf_minutes: int = 15) -> pd.DataFrame:
@@ -108,35 +110,6 @@ def run_backtest():
     print(f"Starting equity: ${config.jev_min_probability and 10_000:.2f}")
     print(f"Cost model: spread=1.0bps, commission=0.1bps, slippage=0.1bps")
 
-    # Run global replay directly
-    print("\n--- Running Global Replay Engine ---")
-    engine = GlobalReplayEngine(
-        symbols=["XAUUSD"],
-        timeframes=["M15"],
-        config=config,
-        cost_model=_make_cost_model(),
-        starting_equity=10_000.0,
-        lookback_bars=100,
-    )
-    engine.load_data(data)
-    result = engine.run()
-
-    print(f"\nReplay Results:")
-    print(f"  Events processed: {result['event_count']}")
-    m = result['metrics']
-    print(f"  Trades resolved: {m.get('trades', 0)}")
-    print(f"  Wins: {m.get('wins', 0)}")
-    print(f"  Losses: {m.get('losses', 0)}")
-    print(f"  Win rate: {m.get('win_rate', 0) * 100:.1f}%")
-    print(f"  Expectancy per trade: {m.get('expectancy_r', 0):.3f}R")
-    print(f"  Net R total: {m.get('net_r_total', 0):.3f}R")
-    print(f"  Gross R total: {m.get('gross_r_total', 0):.3f}R")
-    print(f"  Cost R total: {m.get('cost_r_total', 0):.3f}R")
-    print(f"  Profit factor: {m.get('profit_factor', 'N/A')}")
-    print(f"  Max drawdown: {m.get('max_drawdown_r', 0):.2f}R")
-    print(f"  Unresolved positions: {m.get('unresolved', 0)}")
-    print(f"  Symbols traded: {m.get('symbols_traded', [])}")
-
     # Run full quant evaluation with ablation
     print("\n--- Running Quant Evaluation (Walk-Forward + Ablation A-H) ---")
     evaluator = QuantEvaluator(
@@ -159,6 +132,10 @@ def run_backtest():
         min_sample_size=50,
         max_drawdown_tolerance_pct=15.0,
         profit_factor_min=1.2,
+        # Synthetic demo: a throwaway ledger, so it never pollutes the research ledger
+        # (docs/research/ledger) nor consumes a real family's single-use holdout.
+        ledger=TrialLedger(tempfile.mkdtemp(prefix="demo_ledger_")),
+        family_id="exploratory:synthetic_demo",
     )
 
     eval_result = evaluator.evaluate(data)
@@ -184,7 +161,7 @@ def run_backtest():
     print(f"\n--- Criteria ---")
     for c in verdict["criteria"]:
         status = "PASS" if c["passed"] else "FAIL"
-        print(f"  [{status}] {c['name']}: {c.get('value', 'N/A')} (threshold: {c['threshold']})")
+        print(f"  [{c.get('state', status)}] {c['name']}: {c.get('value', 'N/A')} (threshold: {c['threshold']})")
 
     print(f"\nManifest:")
     m = eval_result["manifest"]

@@ -238,7 +238,7 @@ def test_event_timing_uses_exact_utc_instant_through_repeated_autumn_hour() -> N
 
 
 def test_same_bar_in_different_timezone_representation_does_not_duplicate_action(monkeypatch) -> None:
-    instant_utc = datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(minutes=1)
+    instant_utc = datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(minutes=6)  # closed M5 bar
     instant_local = instant_utc.astimezone(ZURICH)
     current = {"bars": _bars(instant_utc)}
     engine = V2Engine()

@@ -46,6 +46,12 @@ def pytest_sessionfinish(session, exitstatus) -> None:
 
 
 @pytest.fixture(autouse=True)
+def isolated_trial_ledger(monkeypatch, tmp_path):
+    """Tests never write to the research ledger in docs/research/ledger."""
+    monkeypatch.setenv("TRIAL_LEDGER_DIR", str(tmp_path / "trial_ledger"))
+
+
+@pytest.fixture(autouse=True)
 def isolated_v2_db(monkeypatch, tmp_path):
     """Keep test state outside synced/worktree directories."""
     _reset_connection()

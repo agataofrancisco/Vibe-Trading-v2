@@ -40,7 +40,8 @@ from backend.domain.agent_models import (
     OrchestratorDecision,
     TradeProposal,
 )
-from backend.domain.models import EngineConfig, utcnow_naive
+from backend.core.clock import Clock, resolve_clock
+from backend.domain.models import EngineConfig
 from backend.services.risk_reservation import default_store, ReservationError
 from backend.storage.agent_repositories import (
     create_agent_decision,
@@ -131,6 +132,7 @@ def run_multi_agent_cycle(
     daily_loss_pct: float | None = None,
     manual_kill_switch: bool = False,
     kill_switch_sink: Any = None,
+    clock: Clock | None = None,
 ) -> AgentCycleResult:
     """Run one deterministic multi-agent proposal/selection/risk cycle.
 
@@ -141,7 +143,8 @@ def run_multi_agent_cycle(
 
     normalized_symbol = str(symbol).strip().upper()
     selected_agents = list(agents or default_agents())
-    cycle_now = now or utcnow_naive()
+    time_source = resolve_clock(clock)
+    cycle_now = now or time_source.now()
     if jev_client is None and str(config.jev_mode).strip().lower() != "deterministic":
         # Direct callers get a lazily-created client. The long-running engine
         # owns and reuses one client so the cache and circuit breaker persist
@@ -153,6 +156,7 @@ def run_multi_agent_cycle(
             enabled_timeframes(config, selected_agents),
             venue=venue,
             alpaca_asset_class=alpaca_asset_class,
+            clock=time_source,
         )
 
     context = AgentContext(
@@ -356,5 +360,6 @@ async def run_multi_agent_cycle_async(
             enabled_timeframes(config, kwargs.get("agents")),
             venue=str(kwargs.get("venue") or "ctrader"),
             alpaca_asset_class=kwargs.get("alpaca_asset_class"),
+            clock=kwargs.get("clock"),
         )
     return run_multi_agent_cycle(symbol, config, snapshot=snapshot, **kwargs)

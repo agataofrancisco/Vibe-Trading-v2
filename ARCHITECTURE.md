@@ -164,7 +164,7 @@ graph TD
 
 - API surface: `/api/agents/status`, `/api/agents/proposals`, `/api/agents/performance`, `/api/agents/config`, `/api/agents/run-once`, and per-agent enable/disable.
 - Trade workspace UI: `frontend/src/components/AgentsPanel.tsx` shows agent status, proposals, performance, config, dry cycles, and per-agent toggles.
-- Offline replay: `backend/agents/walk_forward.py` and `scripts/replay_multi_agent_walk_forward.py` compare each agent with the single-strategy `sma_cross` baseline on the same forward test folds. The current evidence is deterministic test-fixture data, not broker historical data; see `docs/MULTI_AGENT_PLAN.md` section 16.3.1.
+- Offline replay: the single replay kernel (`backend/agents/agent_replay.run_agent_replay`) replays the full pipeline; see **Determinism, Causality and Research Integrity** below. `backend/agents/walk_forward.py` (agent vs `sma_cross` baseline) remains a diagnostic tool and is not evidence.
 - Rollback: flatten any open `MULTI` position, then set `multi_agent_enabled=false`. Disabled multi-agent rows start no new cycles and the existing single-strategy runtime remains available.
 
 ## Runtime Trading Flow
@@ -320,6 +320,48 @@ The frontend exposes three connected product surfaces:
   System: runtime health, safety controls, reconciliation, recovery, and audit
 
 Market context is embedded in Trade. Calibration and shadow replay are research-only components inside Build & Test.
+
+## Determinism, Causality and Research Integrity
+
+Change `adopt-structural-engineering-guardrails` (OpenSpec). The decision path is a functional core wrapped by an
+imperative shell; time and market data are injected, so live and replay run the same code on the same bars.
+
+```text
+            +--------------------------- imperative shell ---------------------------+
+ adapters ->| get_bars / broker  --> build_market_snapshot(clock) --> V2Engine(clock)  |
+ (cTrader,  |                         drops bars still forming        now = bar close  |
+  Alpaca)   |                                                                          |
+            | GlobalReplayEngine (event queue) --> ReplayPipelineDriver(ReplayClock)   |
+            +----------------------------------+---------------------------------------+
+                                               v
+            +--------------------------- functional core ---------------------------+
+            | closed_bars() -> features -> agents -> Jev -> orchestrator -> Risk Gate  |
+            | (no I/O, no wall clock; enforced by tests)                               |
+            +--------------------------------------------------------------------------+
+
+ research:  evaluate_candidate --> run_agent_replay (kernel) --> trial ledger --> DSR / PBO per family
+```
+
+- **Time:** `backend/core/clock.py` (`SystemClock`, `ReplayClock`, `FrozenClock`) is the only place that reads the
+  wall clock. `backend/tests/test_wall_clock_guard.py` fails on new direct reads; agents/core/domain are clean.
+- **Closed bars only:** `backend/core/market_data_gateway.closed_bars` (bar usable at `open + duration`) is used by the
+  live snapshot, the classic-strategy engine path and the replay driver. The price of a still-forming bar is only used
+  to mark open positions (`frame.attrs["forming_close"]`).
+- **One replay kernel:** `run_agent_replay` = `GlobalReplayEngine` + `ReplayPipelineDriver` (next-bar-open entry,
+  costs, one net position per symbol). The legacy `pipeline_replay` engine was removed; differences are catalogued in
+  `docs/production-readiness/replay-parity.md`. `test_replay_runtime_parity.py` proves the live cycle and the replay
+  select the same proposal on the same snapshot.
+- **Trial ledger:** `backend/research/trial_ledger.evaluate_candidate` is the only path that returns strategy metrics;
+  every run (QuantEvaluator, `run_backtest_real.py`, Strategy Studio backtests and optimizer, walk-forward script) is
+  recorded in `docs/research/ledger/` before metrics are returned. Families are pre-registered or `exploratory:*`
+  (never promotable); the holdout is single-use per frozen arm. The verdict carries P7 (Deflated Sharpe >= 0.95) and
+  P8 (PBO <= 0.20). CLI: `python scripts/research_ledger.py list|report|register|import-history`.
+  On Railway set `TRIAL_LEDGER_DIR` to a persistent volume.
+- **Ablation:** arms A (agents, no Jev gate) and B (deterministic Jev scorer) run offline; C-H need external model
+  clients and are reported `BLOCKED`, never as results.
+- **Architecture gates (CI, pytest):** `test_architecture_layers.py` (pure modules never import I/O, broker SDKs stay
+  behind the broker boundary), `test_code_budgets.py` (new files <= 500 lines, large files cannot grow, no new
+  duplicated 8-line blocks; `python scripts/code_budgets.py --update` only tightens), `test_trial_ledger_guard.py`.
 
 ## Active Boundaries And Safety
 
