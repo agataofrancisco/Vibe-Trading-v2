@@ -99,6 +99,8 @@ def build_config(
     jev_cold_start: bool = True,
     enabled_agents: tuple[str, ...] = ("scalper", "day_trader", "swing"),
     jev_mode: str = "deterministic",
+    max_open_positions: int = 10,
+    agent_max_concurrent: int = 10,
 ) -> EngineConfig:
     enabled = {name: name in enabled_agents for name in AGENT_FACTORY}
     return EngineConfig(
@@ -106,7 +108,7 @@ def build_config(
         default_timeframe="M15",
         risk_per_trade_pct=DEFAULT_RISK_PCT,
         max_daily_trades=20,
-        max_open_positions=1,
+        max_open_positions=max_open_positions,
         max_positions_per_symbol=1,
         multi_agent_enabled=True,
         agent_enabled=enabled,
@@ -117,7 +119,7 @@ def build_config(
         # budget would permit only one full-size trade per agent per day.
         agent_daily_risk_budget_pct={"scalper": 10.0, "day_trader": 5.0, "swing": 3.0},
         agent_max_trades_per_day={"scalper": 10, "day_trader": 5, "swing": 3},
-        agent_max_concurrent={"scalper": 1, "day_trader": 1, "swing": 1},
+        agent_max_concurrent={name: agent_max_concurrent for name in AGENT_FACTORY},
         agent_max_consecutive_losses={"scalper": 5, "day_trader": 5, "swing": 5},
         jev_mode=jev_mode,
         jev_min_probability=0.40 if jev_min_probability is None else jev_min_probability,
@@ -190,6 +192,8 @@ def run_portfolio(
     jev_cold_start: bool = True,
     enabled_agents: tuple[str, ...] = ("scalper", "day_trader", "swing"),
     jev_mode: str = "deterministic",
+    max_open_positions: int = 10,
+    agent_max_concurrent: int = 10,
 ) -> dict[str, Any]:
     """Replay all symbols in ONE global engine (shared equity, positions and limits)."""
     symbols = tuple(available)
@@ -199,6 +203,8 @@ def run_portfolio(
         jev_cold_start=jev_cold_start,
         enabled_agents=enabled_agents,
         jev_mode=jev_mode,
+        max_open_positions=max_open_positions,
+        agent_max_concurrent=agent_max_concurrent,
     )
     agents = [AGENT_FACTORY[name]() for name in enabled_agents]
     timeframes = tuple(sorted({tf for frames in available.values() for tf in frames}))
@@ -317,6 +323,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Jev mode. hybrid/llm need configured clients and an approved AI budget",
     )
     parser.add_argument(
+        "--max-open-positions",
+        type=int,
+        default=10,
+        help="Portfolio-wide open position cap (max 1 per symbol still applies)",
+    )
+    parser.add_argument(
+        "--agent-max-concurrent",
+        type=int,
+        default=10,
+        help="Concurrent positions per agent across symbols",
+    )
+    parser.add_argument(
         "--agents",
         default="scalper,day_trader,swing",
         help="Comma-separated agents to run (scalper,day_trader,swing)",
@@ -376,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
         jev_cold_start=jev_cold_start,
         enabled_agents=enabled_agents,
         jev_mode=args.jev_mode,
+        max_open_positions=args.max_open_positions,
+        agent_max_concurrent=args.agent_max_concurrent,
     )
     for symbol, info in payload["symbols"].items():
         m = info["metrics"]
@@ -414,6 +434,9 @@ def main(argv: list[str] | None = None) -> int:
             "jev_min_probability": 0.40 if args.jev_min is None else args.jev_min,
             "jev_cold_start_enabled": jev_cold_start,
             "primary_timeframe": "M15",
+            "max_open_positions": args.max_open_positions,
+            "max_positions_per_symbol": 1,
+            "agent_max_concurrent": args.agent_max_concurrent,
         },
         "portfolio": portfolio,
         "run": payload,
