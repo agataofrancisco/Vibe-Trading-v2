@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom';
 const NAV_ITEMS = [
   { to: '/', label: 'Trade', end: true },
   { to: '/build-test', label: 'Build & Test', end: false },
+  { to: '/crypto', label: 'Crypto', end: false },
   { to: '/system', label: 'System', end: false },
 ];
 
