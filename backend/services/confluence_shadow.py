@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import ConfluenceShadowRecord, EventCalibrationGroup, MarketEventRecord, StrategyAnalysis
 from backend.services.event_calibration import build_event_calibration
 from backend.storage.repositories import create_confluence_shadow, list_market_events
@@ -24,10 +25,6 @@ _EVENT_MAX_AGE = {
 }
 _IMPACT_WEIGHT = {"high": 1.0, "medium": 0.65, "low": 0.35, "unknown": 0.25}
 _NASDAQ_ALIASES = {"NAS100", "US100", "USTEC", "NDX", "USTECH"}
-
-
-def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _naive_utc(value: datetime) -> datetime:
@@ -88,8 +85,9 @@ def build_confluence_shadow(
     groups: list[EventCalibrationGroup] | None = None,
     events: list[MarketEventRecord] | None = None,
     now: datetime | None = None,
+    clock: Clock | None = None,
 ) -> ConfluenceShadowRecord:
-    evaluated_at = now or _now()
+    evaluated_at = now or resolve_clock(clock).now()
     calibration_groups = groups if groups is not None else build_event_calibration().groups
     market_events = events if events is not None else list_market_events(200)
     horizon, selected = _eligible_events(analysis, calibration_groups, market_events, evaluated_at)

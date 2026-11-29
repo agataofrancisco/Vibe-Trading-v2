@@ -7,10 +7,9 @@ Every promotion is recorded with operator, reason, SHA-256, window, metrics
 and policy version. A strategy without a promotion record is not eligible.
 """
 
-import hashlib
 import threading
-from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Optional
 
 from backend.core.clock import Clock, resolve_clock

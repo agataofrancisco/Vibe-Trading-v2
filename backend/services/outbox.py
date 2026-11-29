@@ -20,12 +20,12 @@ Implements the outbox pattern required by ``persist-outcomes-and-calibration``
 import hashlib
 import json
 import threading
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any, Callable, Optional
 
 from backend.core.clock import Clock, resolve_clock
-from backend.storage.db import SQLiteBusyError, get_db
+from backend.storage.db import get_db
 
 
 class OutboxError(RuntimeError):

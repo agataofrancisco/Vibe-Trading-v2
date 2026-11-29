@@ -20,8 +20,8 @@ Implements the calibration requirements of ``persist-outcomes-and-calibration``
 import json
 import math
 import threading
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Optional
 
 from backend.core.clock import Clock, resolve_clock

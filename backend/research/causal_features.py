@@ -7,7 +7,7 @@ não são invocáveis, impedindo oráculos com look-ahead (ex: retorno de t+1).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
 FeatureFn = Callable[[Mapping[str, Any]], Any]

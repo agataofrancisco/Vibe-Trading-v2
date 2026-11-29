@@ -11,17 +11,7 @@ backend/fetch_ctrader_history.py
 backend/llm_analyzer.py
 backend/run_backtest_real.py
 backend/services/alpaca_bracket_monitor.py
-backend/services/alpaca_bracket_watchdog.py
-backend/services/alpaca_market_data.py
 backend/services/alpaca_runtime.py
-backend/services/broker_ledger.py
-backend/services/causal_snapshot.py
-backend/services/confluence_shadow.py
-backend/services/error_incident_report.py
-backend/services/event_calibration.py
-backend/services/event_intelligence.py
-backend/services/journal_statement_comparison.py
-backend/services/latency_observability.py
 backend/services/market_data.py
 backend/services/market_data_monitor.py
 backend/services/market_intelligence.py

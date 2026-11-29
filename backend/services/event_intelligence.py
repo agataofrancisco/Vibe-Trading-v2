@@ -21,6 +21,7 @@ from backend.storage.repositories import (
     list_market_events,
     log_incident,
 )
+from backend.core.clock import Clock, resolve_clock
 
 
 CLASSIFICATION_VERSION = "deterministic-v1"
@@ -71,8 +72,8 @@ _BEARISH = (
 )
 
 
-def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+def _now(clock: Clock | None = None) -> datetime:
+    return resolve_clock(clock).now()
 
 
 def _clean(value: str | None) -> str:

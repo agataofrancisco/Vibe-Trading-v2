@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from backend.core.clock import Clock, resolve_clock
+from backend.core.clock import resolve_clock
 from backend.domain.models import StrategyPerformanceResponse, StrategyPerformanceSlice
 from backend.storage.db import get_db
 

@@ -1,33 +1,30 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any, Dict
 
 from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import EngineConfig
 from backend.services.broker import (
     CTraderProtectionSyncFailure,
-    close_position,
     get_broker_account_snapshot,
     get_broker_status,
     get_instrument_spec,
     list_positions,
     sync_position_targets,
 )
-from backend.services.market_data import MarketDataError, get_bars
-from backend.services.close_safety import attempt_verified_close
-from backend.services.financial_units import resolve_monetary_basis
 from backend.services.broker_ledger import (
     close_local_position_from_broker,
     reconcile_open_position_ledger,
 )
 from backend.services.broker_position_match import match_broker_position
+from backend.services.close_safety import attempt_verified_close
+from backend.services.financial_units import resolve_monetary_basis
+from backend.services.market_data import MarketDataError, get_bars
 from backend.services.paper_book import apply_mark, reconcile_position
 from backend.services.protection_safety import fail_safe_close_unverified_position
 from backend.storage.repositories import (
     add_paper_event,
     add_trade_audit,
-    close_paper_position,
     get_position_by_id,
     list_order_intents,
     list_paper_positions,

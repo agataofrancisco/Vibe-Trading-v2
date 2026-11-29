@@ -16,6 +16,7 @@ from backend.domain.models import (
     StatementComparisonResponse,
 )
 from backend.storage.db import get_db
+from backend.core.clock import Clock, resolve_clock
 
 
 def _utc_naive(value: datetime) -> datetime:
@@ -32,8 +33,8 @@ def _parse_instant(value: str) -> datetime:
     return _utc_aware(datetime.fromisoformat(str(value)))
 
 
-def _now_utc() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+def _now_utc(clock: Clock | None = None) -> datetime:
+    return resolve_clock(clock).now()
 
 
 def _bounded_days(value: int) -> int:

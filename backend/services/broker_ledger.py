@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any, Dict
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import PaperPosition
 from backend.services.broker import (
     get_account_trade_history,
@@ -400,6 +401,7 @@ def recover_tradeagent_closed_history(
     *,
     window_days: int = 30,
     now: datetime | None = None,
+    clock: Clock | None = None,
 ) -> Dict[str, Any]:
     """Recover broker-only closed trades proven to have been opened by TradeAgent.
 
@@ -432,7 +434,7 @@ def recover_tradeagent_closed_history(
         }
 
     window_days = max(1, min(90, int(window_days)))
-    window_end = now or datetime.now(UTC)
+    window_end = now or resolve_clock(clock).now().replace(tzinfo=UTC)
     if window_end.tzinfo is None:
         window_end = window_end.replace(tzinfo=UTC)
     else:

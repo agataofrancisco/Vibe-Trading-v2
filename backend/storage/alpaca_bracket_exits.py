@@ -1,6 +1,5 @@
 """Durable exit identity and one-shot actions; no expiring locks or retries."""
 import json
-from datetime import datetime, timezone
 
 from backend.core.clock import resolve_clock
 from backend.storage.db import get_db

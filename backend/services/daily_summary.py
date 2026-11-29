@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
-from typing import Any
 
 from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import (

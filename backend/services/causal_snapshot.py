@@ -26,6 +26,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Any, Mapping
 
+from backend.core.clock import Clock, resolve_clock
+
 import pandas as pd
 from zoneinfo import ZoneInfo
 
@@ -46,8 +48,8 @@ def _utc_naive(value: datetime) -> datetime:
     return value
 
 
-def _now_naive() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+def _now_naive(clock: Clock | None = None) -> datetime:
+    return resolve_clock(clock).now()
 
 
 def _make_snapshot_id(symbol: str, as_of: datetime, timeframe: str) -> str:
@@ -209,11 +211,12 @@ def validate_frame_quality(
     df: pd.DataFrame | None,
     *,
     now: datetime | None,
+    clock: Clock | None = None,
 ) -> DataQuality:
     """Validate OHLC invariants, NaN, duplicates, ordering, gaps, clock skew,
     volume and spread for a market frame. Returns a ``DataQuality`` report.
     """
-    evaluated_now = _utc_naive(now or _now_naive())
+    evaluated_now = _utc_naive(now or _now_naive(clock))
     quality = DataQuality()
 
     if df is None or not isinstance(df, pd.DataFrame) or df.empty:

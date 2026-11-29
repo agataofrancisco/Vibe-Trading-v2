@@ -17,6 +17,7 @@ from backend.domain.models import (
 from backend.services.market_data import MarketDataError, get_bars
 from backend.services.broker import list_symbols
 from backend.storage.repositories import list_event_outcomes, list_market_events, upsert_event_outcome
+from backend.core.clock import Clock, resolve_clock
 
 
 _HORIZONS: dict[str, tuple[timedelta, float]] = {
@@ -40,8 +41,8 @@ _DEGRADED_HIT_RATE_BELOW = 0.45
 _DEGRADED_BRIER_ABOVE = 0.30
 
 
-def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+def _now(clock: Clock | None = None) -> datetime:
+    return resolve_clock(clock).now()
 
 
 def _utc_timestamp(value: datetime) -> pd.Timestamp:

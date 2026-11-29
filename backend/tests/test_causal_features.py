@@ -6,7 +6,6 @@ pelo registo causal, impedindo look-ahead em loops LLM e Strategy Studio.
 
 from __future__ import annotations
 
-import pandas as pd
 import pytest
 
 from backend.research.causal_features import (
