@@ -1571,12 +1571,18 @@ def get_reconcile_snapshot():
     positions = []
     orders = []
     err = None
+    expected_account = ACCOUNT_ID
+    expected_client = client
 
     def _ok(res):
         nonlocal err
         obj = Protobuf.extract(res)
         if getattr(obj, "__class__", type("x", (object,), {})).__name__ == "ProtoOAErrorRes" or hasattr(obj, "errorCode"):
             err = f"{getattr(obj, 'errorCode', 'ERR')} {getattr(obj, 'description', '')}".strip()
+            ev.set()
+            return
+        if getattr(obj, "ctidTraderAccountId", None) != expected_account:
+            err = "reconcile response account mismatch"
             ev.set()
             return
         positions.extend(_parse_reconcile_positions(obj))
@@ -1588,10 +1594,12 @@ def get_reconcile_snapshot():
         err = str(f)
         ev.set()
 
-    d = client.send(ProtoOAReconcileReq(ctidTraderAccountId=ACCOUNT_ID), responseTimeoutInSeconds=10)
+    d = expected_client.send(ProtoOAReconcileReq(ctidTraderAccountId=expected_account), responseTimeoutInSeconds=10)
     d.addCallbacks(_ok, _err)
     if not ev.wait(10):
         err = "reconcile timeout"
+    if ACCOUNT_ID != expected_account or client is not expected_client:
+        err = "account changed during reconciliation"
     return {"positions": positions, "orders": orders, "error": err}
 
 
@@ -1603,7 +1611,10 @@ def get_open_positions():
 
 
 def get_pending_orders():
-    return get_reconcile_snapshot()["orders"]
+    snapshot = get_reconcile_snapshot()
+    if snapshot.get("error"):
+        raise RuntimeError(f"cTrader order reconciliation failed: {snapshot['error']}")
+    return snapshot["orders"]
 
 
 def _extract_response_or_raise(raw, label: str):
@@ -1827,6 +1838,7 @@ def get_account_orders(*, from_timestamp: int, to_timestamp: int):
 def build_order_request(
     *, account_id, symbol_id, order_type, side, volume,
     price=None, stop_loss=None, take_profit=None, client_msg_id=None,
+    reference_price=None,
 ):
     """Construct the real OpenApiPy protobuf without touching transport."""
     kind = order_type.upper()
@@ -1844,6 +1856,28 @@ def build_order_request(
         req.clientOrderId = client_msg_id
         # Position tradeData exposes the order label in reconciliation.
         req.label = client_msg_id
+    if kind == "MARKET" and reference_price is not None:
+        # Relative SL/TP are integer price distances in 1/100000 units,
+        # independent of the symbol's display digits. Round down, never widen.
+        from decimal import Decimal, ROUND_DOWN
+
+        reference = Decimal(str(reference_price))
+        if not reference.is_finite() or reference <= 0:
+            raise ValueError("Invalid market protection reference price")
+        sign = Decimal(1 if side.upper() == "BUY" else -1)
+        for field, target, direction in (
+            ("relativeStopLoss", stop_loss, -sign),
+            ("relativeTakeProfit", take_profit, sign),
+        ):
+            if target is None:
+                continue
+            distance = (Decimal(str(target)) - reference) * direction
+            if not distance.is_finite() or distance <= 0:
+                raise ValueError(f"Invalid direction for {field}")
+            units = int((distance * 100000).to_integral_value(rounding=ROUND_DOWN))
+            if units <= 0:
+                raise ValueError(f"Distance below protocol precision for {field}")
+            setattr(req, field, units)
     if kind in {"LIMIT", "STOP"}:
         if price is None:
             raise ValueError(f"{kind} order requires price.")
@@ -1898,12 +1932,13 @@ def place_order(
     *, client, account_id, symbol_id,
     order_type, side, volume,
     price=None, stop_loss=None, take_profit=None,
-    client_msg_id=None,
+    client_msg_id=None, reference_price=None,
 ):
     req = build_order_request(
         account_id=account_id, symbol_id=symbol_id, order_type=order_type,
         side=side, volume=volume, price=price, stop_loss=stop_loss,
         take_profit=take_profit, client_msg_id=client_msg_id,
+        reference_price=reference_price,
     )
     global _LAST_ORDER_CTX
     _LAST_ORDER_CTX = {"symbol_id": int(symbol_id), "ts": int(resolve_clock(None).now().timestamp())}

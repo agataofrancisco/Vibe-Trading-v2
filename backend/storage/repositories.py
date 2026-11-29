@@ -483,6 +483,10 @@ _ALLOWED_INTENT_TRANSITIONS = {
 }
 
 
+class OrderSubmissionConflict(RuntimeError):
+    """Another durable cTrader submission is still unresolved."""
+
+
 def update_order_intent_status(
     intent_id: int,
     status: str,
@@ -496,12 +500,40 @@ def update_order_intent_status(
     if details:
         merged_details.update(details)
     with get_db() as db:
+        if reason == "ctrader_order_submission_reserved":
+            # Serialize the reservation check and write across SQLite workers.
+            # Unknown legacy scope blocks rather than allowing an unsafe retry.
+            db.execute("BEGIN IMMEDIATE")
+            scope = merged_details.get("dispatch_scope")
+            pending = db.execute(
+                """
+                SELECT id, details_json FROM order_intents
+                WHERE id != ? AND intent_type = 'open' AND status IN ('accepted', 'failed')
+                AND (
+                    json_extract(details_json, '$.outcome_state') IN
+                        ('submission_reserved', 'broker_confirmed_tracking_pending')
+                    OR (
+                        json_extract(details_json, '$.outcome_state') = 'ambiguous_post_submit'
+                        AND COALESCE(json_extract(details_json, '$.ambiguity_resolved'), 0) != 1
+                    )
+                )
+                """,
+                (intent_id,),
+            ).fetchall()
+            for reservation in pending:
+                other_scope = json.loads(reservation["details_json"] or "{}").get("dispatch_scope")
+                if not scope or not other_scope or scope == other_scope:
+                    db.rollback()
+                    raise OrderSubmissionConflict(
+                        f"Unresolved cTrader intent {reservation['id']} blocks another submission."
+                    )
         # Compare-and-swap prevents another worker's transition/details from
         # being silently overwritten (including accepted -> accepted updates).
         row = db.execute(
             "SELECT status, details_json FROM order_intents WHERE id = ?", (intent_id,)
         ).fetchone()
         if row is None or row["status"] != current.status or json.loads(row["details_json"] or "{}") != current.details:
+            db.rollback()
             raise ValueError(f"Concurrent order intent modification: {intent_id}")
         changed = db.execute(
             """

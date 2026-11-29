@@ -393,6 +393,7 @@ class CTraderBrokerAdapter:
         stop_loss: float | None = None,
         take_profit: float | None = None,
         client_msg_id: str | None = None,
+        reference_price: float | None = None,
     ) -> Dict[str, Any]:
         if not self.connected():
             raise RuntimeError("cTrader order blocked: cTrader transport is not connected.")
@@ -429,6 +430,7 @@ class CTraderBrokerAdapter:
             stop_loss=stop_loss,
             take_profit=take_profit,
             client_msg_id=client_msg_id,
+            reference_price=reference_price,
         )
         result = ctd.wait_for_deferred(deferred, timeout=20)
         if isinstance(result, dict) and result.get("status") in {"failed", "order_rejected"}:

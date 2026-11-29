@@ -346,19 +346,18 @@ def test_post_submit_sqlite_busy_verified_failsafe_close_blocks_duplicate_until_
     second = _run_signal()
 
     assert second.action_taken is False
-    assert second.status == "deferred"
-    assert second.retryable is True
+    assert second.status == "blocked"
+    assert second.retryable is False
     assert calls == {"place": 1, "close": 1}
 
-    resolved = list_order_intents(10)[0]
-    assert resolved.status == "failed"
-    assert resolved.details["outcome_state"] == "submission_resolved_no_position"
-    assert resolved.details["ambiguity_resolved"] is True
-    assert resolved.details["broker_position_confirmed"] is False
+    unresolved = list_order_intents(10)[0]
+    assert unresolved.status == "accepted"
+    assert unresolved.details["outcome_state"] == "submission_reserved"
+    assert unresolved.details["ambiguity_resolved"] is False
 
     codes = [row.code for row in list_incidents(30)]
     assert "sqlite_persistence_busy_post_submit" in codes
-    assert "sqlite_persistence_submission_resolved" in codes
+    assert "sqlite_persistence_post_submit_unresolved" in codes
 
 
 def test_post_submit_sqlite_busy_close_rejection_reconciles_broker_identity_without_resubmit(
@@ -405,7 +404,10 @@ def test_post_submit_sqlite_busy_close_rejection_reconciles_broker_identity_with
     assert first.status == "persistence_pending"
     assert calls == {"place": 1, "close": 1}
 
-    broker_rows["rows"] = [_broker_row()]
+    broker_rows["rows"] = [{
+        **_broker_row(),
+        "client_order_label": list_order_intents(10)[0].details["client_msg_id"],
+    }]
     second = _run_signal()
 
     assert second.status == "blocked"
