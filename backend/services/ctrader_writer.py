@@ -24,8 +24,8 @@ class WriterBusy(RuntimeError):
 
 @contextmanager
 def writer_lease(db_path: Path | None = None):
-    path = Path(db_path or db_module.SETTINGS.db_path)
-    key = str(path.resolve())
+    path = Path(db_path or db_module.SETTINGS.db_path).resolve()
+    key = str(path)
     held = getattr(_local, "held", None)
     if held is not None:
         if held[0] != key:

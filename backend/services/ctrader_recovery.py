@@ -9,6 +9,7 @@ from backend.storage.db import get_db
 from backend.storage.ctrader_lifecycle import record_tracker_protection
 from backend.storage.repositories import (
     list_unresolved_ctrader_intents, update_order_intent_status, recover_closed_broker_position,
+    list_paper_positions,
 )
 
 
@@ -113,6 +114,11 @@ def _recover_closed_intent(intent, scope, rows):
         return False
     # A partial close plus a still-pending opening remainder is not terminal.
     if abs(quantity - float(intent.quantity)) > 1e-8:
+        return False
+    # Legacy position rows are not account-scoped. Refuse to attach an existing
+    # broker ID unless it is already linked to this exact durable intent.
+    existing = [p for p in list_paper_positions() if p.broker_position_id == position_id]
+    if existing and (len(existing) != 1 or existing[0].id != intent.details.get("opened_position_id")):
         return False
     position, _ = recover_closed_broker_position(
         broker_position_id=position_id, symbol=intent.symbol, timeframe=intent.timeframe,

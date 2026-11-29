@@ -59,3 +59,31 @@ def test_writer_lease_blocks_second_worker_and_increments_fence(tmp_path):
                 pool.submit(competing_worker).result()
     with writer_lease(path) as second:
         assert second > first
+
+
+
+def test_writer_gate_blocks_other_process_and_recovers_after_crash(tmp_path):
+    import subprocess
+    import sys
+
+    path = tmp_path / "ledger.db"
+    code = """
+import os, sys
+from pathlib import Path
+from backend.services.ctrader_writer import WriterBusy, writer_lease
+try:
+    with writer_lease(Path(sys.argv[1])) as token:
+        print(token, flush=True)
+        os._exit(19)
+except WriterBusy:
+    sys.exit(41)
+"""
+    with writer_lease(path) as first:
+        blocked = subprocess.run([sys.executable, "-c", code, str(path)], capture_output=True, text=True)
+        assert blocked.returncode == 41, blocked.stderr
+    crashed = subprocess.run([sys.executable, "-c", code, str(path)], capture_output=True, text=True)
+    assert crashed.returncode == 19, crashed.stderr
+    crashed_token = int(crashed.stdout.strip())
+    assert crashed_token > first
+    with writer_lease(path) as recovered:
+        assert recovered > crashed_token
