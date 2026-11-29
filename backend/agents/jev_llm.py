@@ -557,6 +557,9 @@ class JevClient:
             proposal_id=proposal.proposal_id,
             source="llm",
             probability=accept_probability,
+            # Provider-declared likelihood is not a calibrated P(win) until
+            # the OOS calibration protocol accepts it.
+            score_semantics="provider_probability",
             confidence=choice_confidence,
             regime=context.regime,
             conflict=conflict,

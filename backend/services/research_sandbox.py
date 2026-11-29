@@ -238,10 +238,13 @@ def _has_container_isolation() -> bool:
 
 
 _HAS_CONTAINER_ISOLATION = _has_container_isolation()
+_CONTAINER_EXECUTOR_CONFIGURED = False
 
 
 def _container_available() -> bool:
-    return _HAS_CONTAINER_ISOLATION
+    # Runtime discovery alone is insufficient: generated code must stay
+    # blocked until the executor applies every isolation control below.
+    return _HAS_CONTAINER_ISOLATION and _CONTAINER_EXECUTOR_CONFIGURED
 
 
 # ---------------------------------------------------------------------------
@@ -359,7 +362,7 @@ def _execute_in_container(
 ) -> SandboxResult:
     """Execute code in a container with OS-level isolation.
 
-    This is a placeholder implementation. In production, this would use
+    The required executor must use
     Docker/Podman/bubblewrap with:
     - No network (--network none)
     - Non-root user (--user 1000:1000)
@@ -369,9 +372,9 @@ def _execute_in_container(
     - No socket Docker mount
     - Filtered environment (no credentials)
 
-    For now, we execute in a subprocess with resource limits as a
-    transitional implementation. The container runtime should be wired
-    in when available.
+    This function is unreachable while ``_CONTAINER_EXECUTOR_CONFIGURED`` is
+    false. The subprocess runner below is retained only for development of the
+    future container adapter and is never advertised as OS-level isolation.
     """
     import json
 

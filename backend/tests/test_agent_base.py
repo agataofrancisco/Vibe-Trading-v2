@@ -30,6 +30,8 @@ def _proposal(**overrides):
         "quality_score": 72.0,
         "features": AgentFeatures(),
         "bar_timestamp": datetime(2026, 1, 5, 8, 0),
+        "strategy_id": "scalper_price_action",
+        "strategy_version": "1.0.0",
     }
     payload.update(overrides)
     return build_proposal(**payload)

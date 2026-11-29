@@ -40,9 +40,12 @@ def proposal_to_analysis(
         "risk_action": risk.details.get("action") if risk is not None else None,
         "size_multiplier": risk.size_multiplier if risk is not None else 1.0,
         "risk_details": dict(risk.details) if risk is not None else {},
+        "ctrader_binding": dict(proposal.context.get("ctrader_binding") or {}),
         "jev": (
             {
                 "probability": verdict.probability,
+                "score_semantics": verdict.score_semantics,
+                "decision_score": verdict.decision_score,
                 "confidence": verdict.confidence,
                 "source": verdict.source,
                 "recommendation": verdict.recommendation,

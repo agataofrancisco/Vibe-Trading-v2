@@ -9,6 +9,10 @@ try:
 except ImportError:
     pass  # If twisted isn't installed, app will fail later with a clearer error.
 
+from dotenv import load_dotenv
+
+load_dotenv()  # carrega backend/.env local (CRYPTO_ENABLED, GMGN_API_KEY, etc.)
+
 from time import perf_counter
 
 from fastapi import FastAPI, Request

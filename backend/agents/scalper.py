@@ -205,7 +205,7 @@ class ScalperAgent(BaseAgent):
             reasons=reasons,
             session=session,
             bar_timestamp=last_bar_time(trigger),
-            strategy_id="sma_cross",
+            strategy_id="scalper_price_action",
             strategy_version="1.0.0",
             context={
                 "signals": bullish_votes or bearish_votes,

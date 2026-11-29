@@ -55,6 +55,9 @@ def test_deterministic_probability_is_monotonic_in_quality_and_confidence() -> N
     low_confidence = deterministic_verdict(_proposal(confidence=0.4), _ctx())
     high_confidence = deterministic_verdict(_proposal(confidence=0.8), _ctx())
     assert high_confidence.probability > low_confidence.probability
+    assert high_quality.score_semantics == "heuristic_decision_score"
+    assert high_quality.is_calibrated_probability is False
+    assert high_quality.decision_score == high_quality.probability
 
 
 def test_deterministic_thresholds_and_size_multipliers() -> None:

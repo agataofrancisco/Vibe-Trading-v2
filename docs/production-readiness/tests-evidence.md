@@ -2,11 +2,11 @@
 
 **Gerado a partir do registo de evidência (`backend/evidence/registry.py`).** Este relatório **não é editado à mão**.
 
-- **Total de registos:** 230
+- **Total de registos:** 263
 - **Requisitos distintos:** 48
-- **Registos PASS executados:** 147
+- **Registos PASS executados:** 176
 - **Registos PASS declarados sem execução (contam como NOT_RUN):** 26
-- **Registos não-PASS (incl. declarados):** 83
+- **Registos não-PASS (incl. declarados):** 87
 
 > Regra: `PASS` exige comando, commit e artefacto com SHA-256. `NOT_RUN`, `BLOCKED` e `INSUFFICIENT_EVIDENCE` nunca contam como `PASS`.
 
@@ -18,49 +18,49 @@
 |---|---|---|---|---|---|
 | enforce-production-engineering-contract/adversarial-test-battery#1.1 | `NOT_RUN (declarado, não executado)` | — | `python scripts/lint_adversarial_battery.py` | battery.yaml, lint_adversarial_battery.py | — |
 | enforce-production-engineering-contract/adversarial-test-battery#1.10 | `NOT_RUN (declarado, não executado)` | — | `python -m pytest backend/tests/adversarial/test_t1xx.py back...` | test_t1xx.py, test_t2xx.py, test_t3xx.py, test_t4xx.py, test_t5xx.py, test_t6xx.py, test_t7xx.py, test_t8xx.py | — |
-| enforce-production-engineering-contract/adversarial-test-battery#1.2 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 25c762b76403.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#1.3 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | ff4ce08183d2.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#1.2 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 8d012b275cec.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#1.3 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 2e064c05bd1e.log | — |
 | enforce-production-engineering-contract/adversarial-test-battery#1.4 | `NOT_RUN (declarado, não executado)` | — | `python -m pytest backend/tests/adversarial/test_t004.py back...` | test_t004.py, test_t005.py, test_t013.py | — |
-| enforce-production-engineering-contract/adversarial-test-battery#1.5 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 3990788db1c3.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#1.6 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 0d8392313dc5.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#1.5 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | ab9b9612ad11.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#1.6 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | d669e924d195.log | — |
 | enforce-production-engineering-contract/adversarial-test-battery#1.7 | `NOT_RUN (declarado, não executado)` | — | `python -m pytest backend/tests/adversarial/test_t010.py back...` | test_t010.py, test_t011.py, test_t017.py, test_t020.py | — |
-| enforce-production-engineering-contract/adversarial-test-battery#1.8 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | e18f877df731.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#1.8 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 20b3d5c09336.log | — |
 | enforce-production-engineering-contract/adversarial-test-battery#1.9 | `NOT_RUN (declarado, não executado)` | — | `python -m pytest backend/tests/adversarial/ -q` | adversarial | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T001 | `PASS` | T001 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 3be8c94a5691.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T002 | `PASS` | T002 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | e4b1d26fd2df.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T003 | `PASS` | T003 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | e07fd6d7998c.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T004 | `PASS` | T004 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | d066fff70b12.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T005 | `PASS` | T005 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | d4a9eebe3ebb.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T006 | `PASS` | T006 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 1c29bc9d915d.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T007 | `PASS` | T007 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 1b3753e96945.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T008 | `PASS` | T008 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 1b458df71602.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T009 | `PASS` | T009 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 5dd551130516.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T010 | `PASS` | T010 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | bbc0face97c6.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T011 | `PASS` | T011 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | a9f190cc004c.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T012 | `PASS` | T012 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 5373ae16d2fd.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T013 | `NOT_RUN` | T013 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 4ecc05c66290.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T014 | `PASS` | T014 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 69cc24722085.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T015 | `PASS` | T015 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | e679981f35b4.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T016 | `PASS` | T016 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 605bf51e867d.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T017 | `NOT_RUN` | T017 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 3047d843facd.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T018 | `PASS` | T018 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 11f45d5cd40c.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T019 | `PASS` | T019 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 8ee87159fe5e.log | — |
-| enforce-production-engineering-contract/adversarial-test-battery#T020 | `PASS` | T020 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | c82b16005eae.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T001 | `PASS` | T001 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 1b3767312de0.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T002 | `PASS` | T002 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | de0045addd15.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T003 | `PASS` | T003 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | c7ddc149db68.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T004 | `PASS` | T004 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | d9063be9769d.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T005 | `PASS` | T005 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 96b941308588.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T006 | `PASS` | T006 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | ad9a34c40ac0.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T007 | `PASS` | T007 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 54f13ba141ee.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T008 | `PASS` | T008 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | df6d8716a6a2.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T009 | `PASS` | T009 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | d0da54c3e217.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T010 | `PASS` | T010 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | f0702b31996b.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T011 | `PASS` | T011 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 83ff86287cd5.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T012 | `PASS` | T012 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | d328f7ba5fe5.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T013 | `NOT_RUN` | T013 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 0f953d140982.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T014 | `PASS` | T014 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | f2e5fc826058.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T015 | `PASS` | T015 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 288fa42a9b2c.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T016 | `PASS` | T016 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | bba0a8f88783.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T017 | `NOT_RUN` | T017 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | a8b8e673cc82.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T018 | `PASS` | T018 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | f0fdfbf5ff52.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T019 | `PASS` | T019 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 8ecb45541196.log | — |
+| enforce-production-engineering-contract/adversarial-test-battery#T020 | `PASS` | T020 | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 0183fe10d507.log | — |
 | enforce-production-engineering-contract/ai-decision-contracts#2.10 | `NOT_RUN (declarado, não executado)` | — | `python -c "from backend.agents.composition import compose, T...` | composition.py | — |
 | enforce-production-engineering-contract/ai-decision-contracts#2.7 | `NOT_RUN (declarado, não executado)` | — | `python -c "from backend.agents.jev_state import JevState, JE...` | jev_state.py | — |
 | enforce-production-engineering-contract/ai-decision-contracts#2.8 | `NOT_RUN (declarado, não executado)` | — | `python -c "from backend.agents.analyst_schema import TradeAn...` | analyst_schema.py | — |
-| enforce-production-engineering-contract/engineering-contract#0.1 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 033ecf7228a1.log | — |
+| enforce-production-engineering-contract/engineering-contract#0.1 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 507bff9a0605.log | — |
 | enforce-production-engineering-contract/engineering-contract#0.2 | `NOT_RUN (declarado, não executado)` | — | `python scripts/check_task_evidence.py` | check_task_evidence.py | — |
-| enforce-production-engineering-contract/engineering-contract#0.3 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | a15da7df697c.log | — |
-| enforce-production-engineering-contract/engineering-contract#0.4 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 1b8d8f73809c.log | — |
+| enforce-production-engineering-contract/engineering-contract#0.3 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | c2f323a2d617.log | — |
+| enforce-production-engineering-contract/engineering-contract#0.4 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | cf4e5363d4d8.log | — |
 | enforce-production-engineering-contract/engineering-contract#0.5 | `NOT_RUN (declarado, não executado)` | — | `python -m backend.run_backtest_real --symbols XAUUSD --data-...` | run_backtest_real.py, replay_pipeline.py, global_replay.py | — |
-| enforce-production-engineering-contract/engineering-contract#0.6 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | c4d8c60c86c0.log | — |
+| enforce-production-engineering-contract/engineering-contract#0.6 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 5e60576ae2a2.log | — |
 | enforce-production-engineering-contract/engineering-contract#0.7 | `NOT_RUN (declarado, não executado)` | — | `python scripts/reconcile_tasks.py --apply` | reconcile_tasks.py, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md, tasks.md | — |
 | enforce-production-engineering-contract/engineering-contract#0.8 | `NOT_RUN (declarado, não executado)` | — | `python scripts/build_evidence_report.py` | build_evidence_report.py | — |
-| enforce-production-engineering-contract/engineering-contract#check_contract | `FAIL` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 492a4e364d1d.log | — |
-| enforce-production-engineering-contract/engineering-contract#check_task_evidence | `FAIL` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 2e4330909267.log | — |
-| enforce-production-engineering-contract/engineering-contract#openspec_strict | `PASS` | — | `C:\Users\estud\AppData\Roaming\npm\openspec.CMD validate enf...` | b85ddef8606e.log | — |
-| enforce-production-engineering-contract/production-gate-enforcement#4.1 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 986794d43a51.log | — |
+| enforce-production-engineering-contract/engineering-contract#check_contract | `FAIL` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 9d90233f380a.log | — |
+| enforce-production-engineering-contract/engineering-contract#check_task_evidence | `FAIL` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 874771004dd0.log | — |
+| enforce-production-engineering-contract/engineering-contract#openspec_strict | `PASS` | — | `C:\Users\estud\AppData\Roaming\npm\openspec.CMD validate enf...` | 59b36d46da70.log | — |
+| enforce-production-engineering-contract/production-gate-enforcement#4.1 | `PASS` | — | `C:\Users\estud\AppData\Local\Programs\Python\Python312\pytho...` | 063b42f638f1.log | — |
 | enforce-production-engineering-contract/production-gate-enforcement#4.5 | `NOT_RUN (declarado, não executado)` | — | `python scripts/evaluate_gates.py` | evaluate_gates.py | — |
 | enforce-production-engineering-contract/strategy-playbook-contracts#2.1 | `NOT_RUN (declarado, não executado)` | — | `python -c "from backend.strategies.contract import require_p...` | contract.py | — |
 | enforce-production-engineering-contract/strategy-playbook-contracts#2.2 | `NOT_RUN (declarado, não executado)` | — | `python -c "from backend.strategies.po3 import Po3StateMachin...` | po3.py | — |
@@ -149,13 +149,21 @@
   - **iniciado:** 2026-11-27T13:17:30.202381+00:00
   - **finalizado:** 2026-11-27T13:18:09.873658+00:00
 
-- **evidence_id:** `EV-69447edb2f62` — estado: `PASS`
+- **evidence_id:** `EV-69447edb2f62` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t001.py backend/tests/adversarial/test_t002.py backend/tests/adversarial/test_t019.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/25c762b76403.log` (SHA-256: `569493f59f7eafcb3d7a5da079b3b1a09c3caedc5aa0d8dbd02bd1300858a256`)
   - **iniciado:** 2026-11-27T13:43:00.839108+00:00
   - **finalizado:** 2026-11-27T13:44:29.486728+00:00
+
+- **evidence_id:** `EV-c714597c3576` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t001.py backend/tests/adversarial/test_t002.py backend/tests/adversarial/test_t019.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/8d012b275cec.log` (SHA-256: `77eb1d36eead5503ba29bd775ed7c96725b4e2cdaf0e9cd42215f25737d9dfef`)
+  - **iniciado:** 2026-11-28T11:23:53.775918+00:00
+  - **finalizado:** 2026-11-28T11:24:09.336374+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#1.3
 
@@ -210,13 +218,21 @@
   - **iniciado:** 2026-11-27T13:18:10.185979+00:00
   - **finalizado:** 2026-11-27T13:18:48.076363+00:00
 
-- **evidence_id:** `EV-c2db02bd6923` — estado: `PASS`
+- **evidence_id:** `EV-c2db02bd6923` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t003.py backend/tests/adversarial/test_t009.py backend/tests/adversarial/test_t012.py backend/tests/adversarial/test_t014.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/ff4ce08183d2.log` (SHA-256: `18383cdde5c7974bd286d63ae429236dd016db008ba9510ad5f244b73e2e0e60`)
   - **iniciado:** 2026-11-27T13:44:30.224599+00:00
   - **finalizado:** 2026-11-27T13:46:55.383253+00:00
+
+- **evidence_id:** `EV-0c55f8eeb6a0` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t003.py backend/tests/adversarial/test_t009.py backend/tests/adversarial/test_t012.py backend/tests/adversarial/test_t014.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/2e064c05bd1e.log` (SHA-256: `8eae8e0c961810b971486f2dfa2d91e8c6c7c48f37b958c50cb3b71d0381e152`)
+  - **iniciado:** 2026-11-28T11:24:09.700167+00:00
+  - **finalizado:** 2026-11-28T11:24:30.068076+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#1.4
 
@@ -280,13 +296,21 @@
   - **iniciado:** 2026-11-27T13:18:48.444890+00:00
   - **finalizado:** 2026-11-27T13:19:22.375240+00:00
 
-- **evidence_id:** `EV-b1f3c0c32c5f` — estado: `PASS`
+- **evidence_id:** `EV-b1f3c0c32c5f` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t006.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/3990788db1c3.log` (SHA-256: `6f940a433fefa0ffcdd29616c104c215cfea07fd2e628af4ad6f4bd0a36c895e`)
   - **iniciado:** 2026-11-27T13:46:56.243500+00:00
   - **finalizado:** 2026-11-27T13:47:55.475804+00:00
+
+- **evidence_id:** `EV-ede226e0740e` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t006.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/ab9b9612ad11.log` (SHA-256: `83a70d827c3e5f71f125806eea93f423b2f5aad350b1fdfe6c79825d04a2138e`)
+  - **iniciado:** 2026-11-28T11:24:30.531868+00:00
+  - **finalizado:** 2026-11-28T11:24:58.163987+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#1.6
 
@@ -340,13 +364,21 @@
   - **iniciado:** 2026-11-27T13:19:22.705040+00:00
   - **finalizado:** 2026-11-27T13:19:59.680089+00:00
 
-- **evidence_id:** `EV-ce6942c3a1ac` — estado: `PASS`
+- **evidence_id:** `EV-ce6942c3a1ac` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t007.py backend/tests/adversarial/test_t008.py backend/tests/adversarial/test_t018.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/0d8392313dc5.log` (SHA-256: `c8f29cbc8631d5f82a6758b42a4d2a86dedf6e51514670340ff78371b1b16d2e`)
   - **iniciado:** 2026-11-27T13:47:56.179135+00:00
   - **finalizado:** 2026-11-27T13:49:58.930299+00:00
+
+- **evidence_id:** `EV-921f95adc72b` — estado: `PASS` (worktree sujo)
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t007.py backend/tests/adversarial/test_t008.py backend/tests/adversarial/test_t018.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/d669e924d195.log` (SHA-256: `781337d1d42acbf008dbb9e13742b55158366889bc7f28f103e8adb6a3ddde67`)
+  - **iniciado:** 2026-11-28T11:24:58.518194+00:00
+  - **finalizado:** 2026-11-28T11:25:19.689752+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#1.7
 
@@ -412,13 +444,21 @@
   - **iniciado:** 2026-11-27T13:19:59.936242+00:00
   - **finalizado:** 2026-11-27T13:20:34.125987+00:00
 
-- **evidence_id:** `EV-be8b810c7f02` — estado: `PASS`
+- **evidence_id:** `EV-be8b810c7f02` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t015.py backend/tests/adversarial/test_t016.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/e18f877df731.log` (SHA-256: `dabc0449b758facb1995b1aa4acc5d8d6e43cd1c207cb5fa9c811e34ac1edb94`)
   - **iniciado:** 2026-11-27T13:49:59.598406+00:00
   - **finalizado:** 2026-11-27T13:51:04.124296+00:00
+
+- **evidence_id:** `EV-2158c63fa8eb` — estado: `PASS` (worktree sujo)
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t015.py backend/tests/adversarial/test_t016.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/20b3d5c09336.log` (SHA-256: `c99809fb74b842573e900b6fa076c1e4aaf54c739e1154f0b55f2040b32c7e07`)
+  - **iniciado:** 2026-11-28T11:25:20.016103+00:00
+  - **finalizado:** 2026-11-28T11:25:37.908725+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#1.9
 
@@ -486,7 +526,7 @@
   - **iniciado:** 2026-11-27T12:58:35.320873+00:00
   - **finalizado:** 2026-11-27T12:59:46.083046+00:00
 
-- **evidence_id:** `EV-728cb2c941c0` — estado: `PASS`
+- **evidence_id:** `EV-728cb2c941c0` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t001.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T001
@@ -494,6 +534,15 @@
     - `docs/production-readiness/evidence/logs/3be8c94a5691.log` (SHA-256: `1e1fcccfb22688cc0923f68aef046b36d8e1054bcf52c783ee41a468d49f2ac0`)
   - **iniciado:** 2026-11-27T13:29:56.069766+00:00
   - **finalizado:** 2026-11-27T13:30:14.362780+00:00
+
+- **evidence_id:** `EV-a7b205b492b5` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t001.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T001
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/1b3767312de0.log` (SHA-256: `bf2d539329e1e1b9c3e65d73ddca3346f41b9c813c10f396ca3d7b7b9807616b`)
+  - **iniciado:** 2026-11-28T11:17:55.803508+00:00
+  - **finalizado:** 2026-11-28T11:18:12.528246+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T002
 
@@ -542,7 +591,7 @@
   - **iniciado:** 2026-11-27T12:59:46.782827+00:00
   - **finalizado:** 2026-11-27T13:00:11.889923+00:00
 
-- **evidence_id:** `EV-77340a8c8c3d` — estado: `PASS`
+- **evidence_id:** `EV-77340a8c8c3d` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t002.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T002
@@ -550,6 +599,15 @@
     - `docs/production-readiness/evidence/logs/e4b1d26fd2df.log` (SHA-256: `4ee7f383f784b8eefce3633ee310a071a180eff115ea7b5024c13335652a74cc`)
   - **iniciado:** 2026-11-27T13:30:14.815989+00:00
   - **finalizado:** 2026-11-27T13:30:34.908769+00:00
+
+- **evidence_id:** `EV-aca0bd004eba` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t002.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T002
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/de0045addd15.log` (SHA-256: `1c9211e822cd260a743b389d0cc2014a66e410cd8d6f12cdc743dfb459f0bb18`)
+  - **iniciado:** 2026-11-28T11:18:13.155550+00:00
+  - **finalizado:** 2026-11-28T11:18:38.603326+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T003
 
@@ -598,7 +656,7 @@
   - **iniciado:** 2026-11-27T13:00:12.100242+00:00
   - **finalizado:** 2026-11-27T13:01:05.432097+00:00
 
-- **evidence_id:** `EV-dbfe8e76a931` — estado: `PASS`
+- **evidence_id:** `EV-dbfe8e76a931` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t003.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T003
@@ -606,6 +664,15 @@
     - `docs/production-readiness/evidence/logs/e07fd6d7998c.log` (SHA-256: `8d8dd318cfc1288d347f6c3a3ada790c896f73ed2d2b3e60fb17b6dfc79c18d3`)
   - **iniciado:** 2026-11-27T13:30:35.055980+00:00
   - **finalizado:** 2026-11-27T13:30:53.707453+00:00
+
+- **evidence_id:** `EV-d6702c3aeb08` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t003.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T003
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/c7ddc149db68.log` (SHA-256: `fc03c8243b08ca278aa35c2f813ce73d4a5f6483cfc80da6d0a55c094b6e4384`)
+  - **iniciado:** 2026-11-28T11:18:38.878636+00:00
+  - **finalizado:** 2026-11-28T11:18:55.363369+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T004
 
@@ -654,7 +721,7 @@
   - **iniciado:** 2026-11-27T13:01:05.814689+00:00
   - **finalizado:** 2026-11-27T13:02:07.100400+00:00
 
-- **evidence_id:** `EV-96cafb3ac427` — estado: `PASS`
+- **evidence_id:** `EV-96cafb3ac427` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t004.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T004
@@ -662,6 +729,15 @@
     - `docs/production-readiness/evidence/logs/d066fff70b12.log` (SHA-256: `841ae96fc9c10f1a1a03de87d9c4cfc32b28e9231b91dab7f3707123c7d68eaa`)
   - **iniciado:** 2026-11-27T13:30:53.930081+00:00
   - **finalizado:** 2026-11-27T13:31:23.544352+00:00
+
+- **evidence_id:** `EV-25fa36120681` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t004.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T004
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/d9063be9769d.log` (SHA-256: `28aa2a83d9a99e9c90bbb84705da54265c59b73c9292f744b9e83314ef3785d8`)
+  - **iniciado:** 2026-11-28T11:18:55.563343+00:00
+  - **finalizado:** 2026-11-28T11:19:08.330227+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T005
 
@@ -710,7 +786,7 @@
   - **iniciado:** 2026-11-27T13:02:07.438338+00:00
   - **finalizado:** 2026-11-27T13:02:37.003667+00:00
 
-- **evidence_id:** `EV-63c8bf54268a` — estado: `PASS`
+- **evidence_id:** `EV-63c8bf54268a` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t005.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T005
@@ -718,6 +794,15 @@
     - `docs/production-readiness/evidence/logs/d4a9eebe3ebb.log` (SHA-256: `49311b75251f0eb02ab3354dddca90ab92640da628f435dee40ea217f1d40611`)
   - **iniciado:** 2026-11-27T13:31:23.764808+00:00
   - **finalizado:** 2026-11-27T13:31:48.940925+00:00
+
+- **evidence_id:** `EV-ac907441ee5d` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t005.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T005
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/96b941308588.log` (SHA-256: `6daaa0c20d01e5666c708bead10231b1c12b7db5985b33158bca0877e31e56fb`)
+  - **iniciado:** 2026-11-28T11:19:08.809179+00:00
+  - **finalizado:** 2026-11-28T11:19:21.581001+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T006
 
@@ -766,7 +851,7 @@
   - **iniciado:** 2026-11-27T13:02:37.262068+00:00
   - **finalizado:** 2026-11-27T13:03:04.835575+00:00
 
-- **evidence_id:** `EV-8120842d6f9b` — estado: `PASS`
+- **evidence_id:** `EV-8120842d6f9b` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t006.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T006
@@ -774,6 +859,15 @@
     - `docs/production-readiness/evidence/logs/1c29bc9d915d.log` (SHA-256: `f1ab4c8afc5abfa21c9e6162c3f7c7f9eda1a98903bd62ccdc4ce78ee1122e32`)
   - **iniciado:** 2026-11-27T13:31:49.133471+00:00
   - **finalizado:** 2026-11-27T13:32:36.840388+00:00
+
+- **evidence_id:** `EV-587bf474d7ca` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t006.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T006
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/ad9a34c40ac0.log` (SHA-256: `b88748be948e9dbbff4105af7375d2686da1559a51dc7e3296d21021288cc404`)
+  - **iniciado:** 2026-11-28T11:19:22.041582+00:00
+  - **finalizado:** 2026-11-28T11:19:38.243409+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T007
 
@@ -822,7 +916,7 @@
   - **iniciado:** 2026-11-27T13:03:05.032687+00:00
   - **finalizado:** 2026-11-27T13:03:37.726576+00:00
 
-- **evidence_id:** `EV-0f2881e7a36f` — estado: `PASS`
+- **evidence_id:** `EV-0f2881e7a36f` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t007.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T007
@@ -830,6 +924,15 @@
     - `docs/production-readiness/evidence/logs/1b3753e96945.log` (SHA-256: `83a70d827c3e5f71f125806eea93f423b2f5aad350b1fdfe6c79825d04a2138e`)
   - **iniciado:** 2026-11-27T13:32:37.179852+00:00
   - **finalizado:** 2026-11-27T13:33:05.058559+00:00
+
+- **evidence_id:** `EV-24df125b7173` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t007.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T007
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/54f13ba141ee.log` (SHA-256: `fe75e254695c0b4002f3a4ac1f7f9b05cf2568b91ad0c1142bb71b4a87dfe601`)
+  - **iniciado:** 2026-11-28T11:19:38.400100+00:00
+  - **finalizado:** 2026-11-28T11:19:51.244247+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T008
 
@@ -878,7 +981,7 @@
   - **iniciado:** 2026-11-27T13:03:38.207958+00:00
   - **finalizado:** 2026-11-27T13:04:24.411936+00:00
 
-- **evidence_id:** `EV-2ee202b55c4c` — estado: `PASS`
+- **evidence_id:** `EV-2ee202b55c4c` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t008.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T008
@@ -886,6 +989,15 @@
     - `docs/production-readiness/evidence/logs/1b458df71602.log` (SHA-256: `d3abbc1ae7dadf99c26f9bf21d2bf41025af263fc780b03c0f1b19ae15b8e60d`)
   - **iniciado:** 2026-11-27T13:33:05.244207+00:00
   - **finalizado:** 2026-11-27T13:33:31.588819+00:00
+
+- **evidence_id:** `EV-54eba34a0666` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t008.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T008
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/df6d8716a6a2.log` (SHA-256: `a23b4afffef94bcdf0f770dcf5d10d2f22156b0d38909c2f4d14030ba993ced2`)
+  - **iniciado:** 2026-11-28T11:19:51.418149+00:00
+  - **finalizado:** 2026-11-28T11:20:05.750058+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T009
 
@@ -934,7 +1046,7 @@
   - **iniciado:** 2026-11-27T13:04:24.864474+00:00
   - **finalizado:** 2026-11-27T13:05:01.687717+00:00
 
-- **evidence_id:** `EV-ad0529da0556` — estado: `PASS`
+- **evidence_id:** `EV-ad0529da0556` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t009.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T009
@@ -942,6 +1054,15 @@
     - `docs/production-readiness/evidence/logs/5dd551130516.log` (SHA-256: `9336c2b179789a5b7c2bc13c29ac8297e0806afe2c8f9087ad2783b7f97e3d74`)
   - **iniciado:** 2026-11-27T13:33:31.731604+00:00
   - **finalizado:** 2026-11-27T13:33:51.736524+00:00
+
+- **evidence_id:** `EV-933505c7e831` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t009.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T009
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/d0da54c3e217.log` (SHA-256: `57e55ba7946b79998a00e12255822d36726c93e3392d769205bfb0af43877ef5`)
+  - **iniciado:** 2026-11-28T11:20:05.923312+00:00
+  - **finalizado:** 2026-11-28T11:20:18.575027+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T010
 
@@ -990,7 +1111,7 @@
   - **iniciado:** 2026-11-27T13:05:01.850827+00:00
   - **finalizado:** 2026-11-27T13:05:34.593626+00:00
 
-- **evidence_id:** `EV-83d859c1788f` — estado: `PASS`
+- **evidence_id:** `EV-83d859c1788f` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t010.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T010
@@ -998,6 +1119,15 @@
     - `docs/production-readiness/evidence/logs/bbc0face97c6.log` (SHA-256: `d82c59cf567353ef7dbc092748fb460c1a25b07f1a59245767849a3d274bb9f5`)
   - **iniciado:** 2026-11-27T13:33:51.894445+00:00
   - **finalizado:** 2026-11-27T13:34:17.247185+00:00
+
+- **evidence_id:** `EV-5433b4e62f40` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t010.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T010
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/f0702b31996b.log` (SHA-256: `524a30a17763889e5917f4e95172922c118d8353d329cac6a29cd94718aa8b03`)
+  - **iniciado:** 2026-11-28T11:20:18.735570+00:00
+  - **finalizado:** 2026-11-28T11:20:30.732160+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T011
 
@@ -1046,7 +1176,7 @@
   - **iniciado:** 2026-11-27T13:05:34.926426+00:00
   - **finalizado:** 2026-11-27T13:06:12.235960+00:00
 
-- **evidence_id:** `EV-8263673ecffc` — estado: `PASS`
+- **evidence_id:** `EV-8263673ecffc` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t011.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T011
@@ -1054,6 +1184,15 @@
     - `docs/production-readiness/evidence/logs/a9f190cc004c.log` (SHA-256: `7468fcead0de4834bdc15d9a173229be5760bc0df76db25f6ab7a787566da3d4`)
   - **iniciado:** 2026-11-27T13:34:17.438841+00:00
   - **finalizado:** 2026-11-27T13:34:41.701687+00:00
+
+- **evidence_id:** `EV-50ae51baa819` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t011.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T011
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/83ff86287cd5.log` (SHA-256: `23da6e844c9a89bdc7a8f8491c197fc64cf6a2030589548f43dd8578081df848`)
+  - **iniciado:** 2026-11-28T11:20:30.944473+00:00
+  - **finalizado:** 2026-11-28T11:20:46.519700+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T012
 
@@ -1102,7 +1241,7 @@
   - **iniciado:** 2026-11-27T13:06:12.925402+00:00
   - **finalizado:** 2026-11-27T13:06:51.170666+00:00
 
-- **evidence_id:** `EV-a56871f97884` — estado: `PASS`
+- **evidence_id:** `EV-a56871f97884` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t012.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T012
@@ -1110,6 +1249,15 @@
     - `docs/production-readiness/evidence/logs/5373ae16d2fd.log` (SHA-256: `7d75582979e1b1fa8947c0011a145037e615322567002214bfc6ec6ee14b1a97`)
   - **iniciado:** 2026-11-27T13:34:41.850593+00:00
   - **finalizado:** 2026-11-27T13:35:04.196278+00:00
+
+- **evidence_id:** `EV-96a1b539ac19` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t012.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T012
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/d328f7ba5fe5.log` (SHA-256: `f2e420023227e646c9c3580958e52b106c4a22b79e451cab2f44ab105adf3e68`)
+  - **iniciado:** 2026-11-28T11:20:46.873431+00:00
+  - **finalizado:** 2026-11-28T11:20:59.733930+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T013
 
@@ -1158,7 +1306,7 @@
   - **iniciado:** 2026-11-27T13:06:51.461149+00:00
   - **finalizado:** 2026-11-27T13:07:16.551049+00:00
 
-- **evidence_id:** `EV-b60ce549ebd2` — estado: `NOT_RUN`
+- **evidence_id:** `EV-b60ce549ebd2` — estado: `NOT_RUN` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t013.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T013
@@ -1166,6 +1314,15 @@
     - `docs/production-readiness/evidence/logs/4ecc05c66290.log` (SHA-256: `86e77ad926cde2619e820eabd8799d42af4a640a4a14c63079b24eacebc123ba`)
   - **iniciado:** 2026-11-27T13:35:04.360251+00:00
   - **finalizado:** 2026-11-27T13:35:26.623561+00:00
+
+- **evidence_id:** `EV-c37f0074c889` — estado: `NOT_RUN`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t013.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T013
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/0f953d140982.log` (SHA-256: `be3d880a71b9fa322c3d35410d4fa8f3e1f6dff0e787d4e992af54db660f7628`)
+  - **iniciado:** 2026-11-28T11:20:59.937313+00:00
+  - **finalizado:** 2026-11-28T11:21:07.871994+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T014
 
@@ -1214,7 +1371,7 @@
   - **iniciado:** 2026-11-27T13:07:16.833441+00:00
   - **finalizado:** 2026-11-27T13:07:46.361400+00:00
 
-- **evidence_id:** `EV-fa57aaa5cda3` — estado: `PASS`
+- **evidence_id:** `EV-fa57aaa5cda3` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t014.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T014
@@ -1222,6 +1379,15 @@
     - `docs/production-readiness/evidence/logs/69cc24722085.log` (SHA-256: `71da5511ac3d813f05195b835fb5704c89b991ad8a546b68a30f084c33d0cc00`)
   - **iniciado:** 2026-11-27T13:35:26.879833+00:00
   - **finalizado:** 2026-11-27T13:35:58.514307+00:00
+
+- **evidence_id:** `EV-65d47e9242c6` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t014.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T014
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/f2e5fc826058.log` (SHA-256: `6daaa0c20d01e5666c708bead10231b1c12b7db5985b33158bca0877e31e56fb`)
+  - **iniciado:** 2026-11-28T11:21:08.050451+00:00
+  - **finalizado:** 2026-11-28T11:21:17.812603+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T015
 
@@ -1270,7 +1436,7 @@
   - **iniciado:** 2026-11-27T13:07:46.593650+00:00
   - **finalizado:** 2026-11-27T13:08:18.276375+00:00
 
-- **evidence_id:** `EV-df1377e61249` — estado: `PASS`
+- **evidence_id:** `EV-df1377e61249` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t015.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T015
@@ -1278,6 +1444,15 @@
     - `docs/production-readiness/evidence/logs/e679981f35b4.log` (SHA-256: `b0565c59782c193ebcdd6ce44cbc8b27326dbf1bc880ed824cf1d096ef52f250`)
   - **iniciado:** 2026-11-27T13:35:58.787762+00:00
   - **finalizado:** 2026-11-27T13:36:40.210734+00:00
+
+- **evidence_id:** `EV-115913d5f1d6` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t015.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T015
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/288fa42a9b2c.log` (SHA-256: `b15d1d01a5327e1f9be6b9db3d2e0d1964bb46f5642ddefd2524c189a696b9fe`)
+  - **iniciado:** 2026-11-28T11:21:17.988057+00:00
+  - **finalizado:** 2026-11-28T11:21:26.590322+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T016
 
@@ -1326,7 +1501,7 @@
   - **iniciado:** 2026-11-27T13:08:18.578891+00:00
   - **finalizado:** 2026-11-27T13:09:06.082996+00:00
 
-- **evidence_id:** `EV-9154e0014c1c` — estado: `PASS`
+- **evidence_id:** `EV-9154e0014c1c` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t016.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T016
@@ -1334,6 +1509,15 @@
     - `docs/production-readiness/evidence/logs/605bf51e867d.log` (SHA-256: `7604ec7355374bd4141d9d7918d18a1ea28e9b93e0e43f18d64a158fc11a19aa`)
   - **iniciado:** 2026-11-27T13:36:40.608778+00:00
   - **finalizado:** 2026-11-27T13:37:33.746885+00:00
+
+- **evidence_id:** `EV-4d1f5d68cabd` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t016.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T016
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/bba0a8f88783.log` (SHA-256: `98d0d46938f7aad44cf194c75bc4171039b32ef48bc8364ac55b139834d0fd40`)
+  - **iniciado:** 2026-11-28T11:21:26.894555+00:00
+  - **finalizado:** 2026-11-28T11:21:37.866204+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T017
 
@@ -1382,7 +1566,7 @@
   - **iniciado:** 2026-11-27T13:09:06.374761+00:00
   - **finalizado:** 2026-11-27T13:10:09.218321+00:00
 
-- **evidence_id:** `EV-1261bb7e67e0` — estado: `NOT_RUN`
+- **evidence_id:** `EV-1261bb7e67e0` — estado: `NOT_RUN` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t017.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T017
@@ -1390,6 +1574,15 @@
     - `docs/production-readiness/evidence/logs/3047d843facd.log` (SHA-256: `5f4dcdb7acc28a0c8439fe4109b2a39d766e5fbfd2e319903428c106216815a4`)
   - **iniciado:** 2026-11-27T13:37:34.058461+00:00
   - **finalizado:** 2026-11-27T13:38:11.394966+00:00
+
+- **evidence_id:** `EV-2c1c2376c106` — estado: `NOT_RUN`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t017.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T017
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/a8b8e673cc82.log` (SHA-256: `3409ff3477d36e77fd5210456906e25fe85f2780c74d895c1ee8e450f4316d11`)
+  - **iniciado:** 2026-11-28T11:21:38.093254+00:00
+  - **finalizado:** 2026-11-28T11:21:48.687407+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T018
 
@@ -1438,7 +1631,7 @@
   - **iniciado:** 2026-11-27T13:10:09.638008+00:00
   - **finalizado:** 2026-11-27T13:11:00.035112+00:00
 
-- **evidence_id:** `EV-9956caa4d0aa` — estado: `PASS`
+- **evidence_id:** `EV-9956caa4d0aa` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t018.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T018
@@ -1446,6 +1639,15 @@
     - `docs/production-readiness/evidence/logs/11f45d5cd40c.log` (SHA-256: `f7e7bef6e26b0a526082fcad42cd5c2dbaf3df8c17ef1ea8166eeab9d9afbb8f`)
   - **iniciado:** 2026-11-27T13:38:11.634401+00:00
   - **finalizado:** 2026-11-27T13:38:40.507205+00:00
+
+- **evidence_id:** `EV-681daa3b1741` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t018.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T018
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/f0fdfbf5ff52.log` (SHA-256: `e2fcbb732a1c3c6b950eca2aa4d062200535b4452c85e90035a059726b672e2d`)
+  - **iniciado:** 2026-11-28T11:21:48.969110+00:00
+  - **finalizado:** 2026-11-28T11:22:02.431013+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T019
 
@@ -1494,7 +1696,7 @@
   - **iniciado:** 2026-11-27T13:11:00.436589+00:00
   - **finalizado:** 2026-11-27T13:12:05.622152+00:00
 
-- **evidence_id:** `EV-52a402b9321c` — estado: `PASS`
+- **evidence_id:** `EV-52a402b9321c` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t019.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T019
@@ -1502,6 +1704,15 @@
     - `docs/production-readiness/evidence/logs/8ee87159fe5e.log` (SHA-256: `e019a073a5cb2b2db3572090d0fdb4f30b68954a90d5e392de0c2459bb5a3d6e`)
   - **iniciado:** 2026-11-27T13:38:40.869367+00:00
   - **finalizado:** 2026-11-27T13:39:14.128619+00:00
+
+- **evidence_id:** `EV-74fd74eb759b` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t019.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T019
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/8ecb45541196.log` (SHA-256: `204f0c71ce9cf004eab862edd8d3e2ffb588147e50654576ccfccc91a8ceab30`)
+  - **iniciado:** 2026-11-28T11:22:02.812304+00:00
+  - **finalizado:** 2026-11-28T11:22:14.302095+00:00
 
 ### enforce-production-engineering-contract/adversarial-test-battery#T020
 
@@ -1550,7 +1761,7 @@
   - **iniciado:** 2026-11-27T13:12:06.143869+00:00
   - **finalizado:** 2026-11-27T13:12:50.384121+00:00
 
-- **evidence_id:** `EV-dd07dc64ded9` — estado: `PASS`
+- **evidence_id:** `EV-dd07dc64ded9` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t020.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **testes:** T020
@@ -1558,6 +1769,15 @@
     - `docs/production-readiness/evidence/logs/c82b16005eae.log` (SHA-256: `e063a578f0b84b707ae7fab691deb55ee36d74dd93bcd2a1e6b7b82e605b549f`)
   - **iniciado:** 2026-11-27T13:39:14.368159+00:00
   - **finalizado:** 2026-11-27T13:39:41.950021+00:00
+
+- **evidence_id:** `EV-45639dba4681` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t020.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **testes:** T020
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/0183fe10d507.log` (SHA-256: `eefab76c7aae9c8e22a6e70490130abb733b51020d0fbb9781262348894e9202`)
+  - **iniciado:** 2026-11-28T11:22:14.787961+00:00
+  - **finalizado:** 2026-11-28T11:22:25.265238+00:00
 
 ### enforce-production-engineering-contract/ai-decision-contracts#2.10
 
@@ -1640,13 +1860,21 @@
   - **iniciado:** 2026-11-27T13:13:29.364137+00:00
   - **finalizado:** 2026-11-27T13:15:06.812168+00:00
 
-- **evidence_id:** `EV-a304f5004e0a` — estado: `PASS`
+- **evidence_id:** `EV-a304f5004e0a` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/test_evidence_and_gates.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/033ecf7228a1.log` (SHA-256: `936b5d83c7017eb2bba9e40dcf3e9a0a047d0071cdbcf83823e7b45e433b9455`)
   - **iniciado:** 2026-11-27T13:40:24.194720+00:00
   - **finalizado:** 2026-11-27T13:41:27.363336+00:00
+
+- **evidence_id:** `EV-1c75f91897ef` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/test_evidence_and_gates.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/507bff9a0605.log` (SHA-256: `8ca1376a842dc0dd1ad209a61489c840793df9f5b4fdccff0cf31e57715612c6`)
+  - **iniciado:** 2026-11-28T11:22:40.824271+00:00
+  - **finalizado:** 2026-11-28T11:23:05.364631+00:00
 
 ### enforce-production-engineering-contract/engineering-contract#0.2
 
@@ -1708,13 +1936,21 @@
   - **iniciado:** 2026-11-27T13:15:07.164019+00:00
   - **finalizado:** 2026-11-27T13:16:01.164698+00:00
 
-- **evidence_id:** `EV-0b2711b95eee` — estado: `PASS`
+- **evidence_id:** `EV-0b2711b95eee` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/test_evidence_and_gates.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/a15da7df697c.log` (SHA-256: `710299903a748bed571b250734e5554489ea5915d4b08a366dce8fd4913f9651`)
   - **iniciado:** 2026-11-27T13:41:27.611054+00:00
   - **finalizado:** 2026-11-27T13:42:15.775173+00:00
+
+- **evidence_id:** `EV-2f12bced239d` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/test_evidence_and_gates.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/c2f323a2d617.log` (SHA-256: `5e544d748c12b050095d56e1d6d32645e35941f68097d264c8c335c2c90cc373`)
+  - **iniciado:** 2026-11-28T11:23:05.681060+00:00
+  - **finalizado:** 2026-11-28T11:23:28.834715+00:00
 
 ### enforce-production-engineering-contract/engineering-contract#0.4
 
@@ -1766,13 +2002,21 @@
   - **iniciado:** 2026-11-27T13:16:01.581675+00:00
   - **finalizado:** 2026-11-27T13:16:39.861722+00:00
 
-- **evidence_id:** `EV-6f3af43ad7ca` — estado: `PASS`
+- **evidence_id:** `EV-6f3af43ad7ca` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t016.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/1b8d8f73809c.log` (SHA-256: `0da4d7064afe16ddfc70490dee9aa9acfcf9c947e7d566e50351f8c740de5408`)
   - **iniciado:** 2026-11-27T13:42:15.972787+00:00
   - **finalizado:** 2026-11-27T13:42:37.425065+00:00
+
+- **evidence_id:** `EV-0e66e4709623` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t016.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/cf4e5363d4d8.log` (SHA-256: `30195a480e53bd5144d4723c7a83cd4c7e6c69ec3e9b032111ffcb9e91364d5a`)
+  - **iniciado:** 2026-11-28T11:23:29.083345+00:00
+  - **finalizado:** 2026-11-28T11:23:41.811698+00:00
 
 ### enforce-production-engineering-contract/engineering-contract#0.5
 
@@ -1855,13 +2099,21 @@
   - **iniciado:** 2026-11-27T13:16:40.223300+00:00
   - **finalizado:** 2026-11-27T13:17:29.852144+00:00
 
-- **evidence_id:** `EV-575dc47c339c` — estado: `PASS`
+- **evidence_id:** `EV-575dc47c339c` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t004.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/c4d8c60c86c0.log` (SHA-256: `95a908a15e8e09adcd86003a145aed15747d4f2dad17b39367e0df5b93092fc2`)
   - **iniciado:** 2026-11-27T13:42:37.718385+00:00
   - **finalizado:** 2026-11-27T13:43:00.450161+00:00
+
+- **evidence_id:** `EV-06aac7f4155c` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/adversarial/test_t004.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/5e60576ae2a2.log` (SHA-256: `83cd6f25761b3a8262ec51bdb227e63036e3443d7c5d4e240502b5a0b7d4c33b`)
+  - **iniciado:** 2026-11-28T11:23:42.029614+00:00
+  - **finalizado:** 2026-11-28T11:23:53.526048+00:00
 
 ### enforce-production-engineering-contract/engineering-contract#0.7
 
@@ -1939,13 +2191,21 @@
   - **iniciado:** 2026-11-27T13:12:50.744540+00:00
   - **finalizado:** 2026-11-27T13:13:06.570596+00:00
 
-- **evidence_id:** `EV-0fd3c7b62602` — estado: `FAIL`
+- **evidence_id:** `EV-0fd3c7b62602` — estado: `FAIL` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe scripts/check_contract.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/492a4e364d1d.log` (SHA-256: `e9e66213503e87774a354b31acf24fedb4d37592a9ad1eba8b484a5b71f55fc1`)
   - **iniciado:** 2026-11-27T13:39:42.248402+00:00
   - **finalizado:** 2026-11-27T13:39:52.120315+00:00
+
+- **evidence_id:** `EV-af5db26ab0ca` — estado: `FAIL`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe scripts/check_contract.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/9d90233f380a.log` (SHA-256: `e9e66213503e87774a354b31acf24fedb4d37592a9ad1eba8b484a5b71f55fc1`)
+  - **iniciado:** 2026-11-28T11:22:25.740396+00:00
+  - **finalizado:** 2026-11-28T11:22:27.036176+00:00
 
 ### enforce-production-engineering-contract/engineering-contract#check_task_evidence
 
@@ -2021,7 +2281,7 @@
   - **iniciado:** 2026-11-27T13:22:03.741633+00:00
   - **finalizado:** 2026-11-27T13:22:10.379138+00:00
 
-- **evidence_id:** `EV-b30e4a48e600` — estado: `FAIL`
+- **evidence_id:** `EV-b30e4a48e600` — estado: `FAIL` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe scripts/check_task_evidence.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
@@ -2029,13 +2289,21 @@
   - **iniciado:** 2026-11-27T13:39:52.354316+00:00
   - **finalizado:** 2026-11-27T13:40:04.791509+00:00
 
-- **evidence_id:** `EV-0da9d067e124` — estado: `FAIL`
+- **evidence_id:** `EV-0da9d067e124` — estado: `FAIL` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe scripts/check_task_evidence.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/2e4330909267.log` (SHA-256: `baaa3dd615a7e68fdb47e90ef04ac06955fb75f32b1e3e5568547f273e92ead5`)
   - **iniciado:** 2026-11-28T06:10:09.096307+00:00
   - **finalizado:** 2026-11-28T06:10:19.330167+00:00
+
+- **evidence_id:** `EV-55c47abe38ae` — estado: `FAIL`
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe scripts/check_task_evidence.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/874771004dd0.log` (SHA-256: `81faa5fb5cbc3db125971cb55c01298fcb8153ef7da860db093e1bf0a60d70e5`)
+  - **iniciado:** 2026-11-28T11:22:27.401027+00:00
+  - **finalizado:** 2026-11-28T11:22:37.026829+00:00
 
 ### enforce-production-engineering-contract/engineering-contract#openspec_strict
 
@@ -2079,13 +2347,21 @@
   - **iniciado:** 2026-11-27T13:13:21.352106+00:00
   - **finalizado:** 2026-11-27T13:13:29.045524+00:00
 
-- **evidence_id:** `EV-380b4f383f0f` — estado: `PASS`
+- **evidence_id:** `EV-380b4f383f0f` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Roaming\npm\openspec.CMD validate enforce-production-engineering-contract --strict`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/b85ddef8606e.log` (SHA-256: `feef6956912f891818bad456efe7a78c245ed2a565383a528fcda2b8ce0577cc`)
   - **iniciado:** 2026-11-27T13:40:05.093173+00:00
   - **finalizado:** 2026-11-27T13:40:23.466054+00:00
+
+- **evidence_id:** `EV-91800f6a27fa` — estado: `PASS`
+  - **comando:** `C:\Users\estud\AppData\Roaming\npm\openspec.CMD validate enforce-production-engineering-contract --strict`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/59b36d46da70.log` (SHA-256: `feef6956912f891818bad456efe7a78c245ed2a565383a528fcda2b8ce0577cc`)
+  - **iniciado:** 2026-11-28T11:22:37.227507+00:00
+  - **finalizado:** 2026-11-28T11:22:40.435127+00:00
 
 ### enforce-production-engineering-contract/production-gate-enforcement#4.1
 
@@ -2129,13 +2405,21 @@
   - **iniciado:** 2026-11-27T13:20:34.428504+00:00
   - **finalizado:** 2026-11-27T13:21:20.708432+00:00
 
-- **evidence_id:** `EV-d2b7fb6c4e16` — estado: `PASS`
+- **evidence_id:** `EV-d2b7fb6c4e16` — estado: `PASS` (stale (commit mudado))
   - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/test_evidence_and_gates.py`
   - **commit:** `43451e63348cb9801b537c981b23a3e49cde1bbe`
   - **artefatos:**
     - `docs/production-readiness/evidence/logs/986794d43a51.log` (SHA-256: `a5a52d588075b2fa9f1dd7df525fd266036f635bbac57e2c37c7301e837bd191`)
   - **iniciado:** 2026-11-27T13:51:04.457263+00:00
   - **finalizado:** 2026-11-27T13:51:42.736798+00:00
+
+- **evidence_id:** `EV-6cfd61504ea9` — estado: `PASS` (worktree sujo)
+  - **comando:** `C:\Users\estud\AppData\Local\Programs\Python\Python312\python.exe -m pytest -p no:cacheprovider -W ignore -rs backend/tests/test_evidence_and_gates.py`
+  - **commit:** `1a2135f3a3701f0a0b11fdb0559118e1456123f4`
+  - **artefatos:**
+    - `docs/production-readiness/evidence/logs/063b42f638f1.log` (SHA-256: `ddf77670789be849a168988806a6b456f5e3c275b599eedfdcca16e3d18efd0e`)
+  - **iniciado:** 2026-11-28T11:25:38.156780+00:00
+  - **finalizado:** 2026-11-28T11:26:05.214608+00:00
 
 ### enforce-production-engineering-contract/production-gate-enforcement#4.5
 

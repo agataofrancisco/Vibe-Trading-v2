@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from time import sleep
 from uuid import uuid4
 
-from backend.domain.models import EngineConfig, PaperPosition, StrategyAnalysis, WatchlistItem
+from backend.domain.models import BrokerStatus, EngineConfig, PaperPosition, StrategyAnalysis, WatchlistItem
 from backend.services.broker import (
     CTraderCloseOutcomeAmbiguous,
     CTraderCloseRejected,
@@ -74,6 +74,30 @@ class ExecutionResult:
     mode: str = "paper_only"
     broker_position_id: int | None = None
     retryable: bool = False
+
+
+def ctrader_dispatch_binding_error(
+    analysis: StrategyAnalysis,
+    broker: BrokerStatus,
+) -> str | None:
+    """Fail closed if the cTrader identity changed after inference."""
+
+    binding = analysis.context.get("ctrader_binding")
+    if not isinstance(binding, dict) or not binding:
+        return None
+    expected_account = binding.get("account_id")
+    expected_type = str(binding.get("account_type") or "unknown").lower()
+    if expected_account is None or expected_type not in {"demo", "live"}:
+        return "ACCOUNT_BINDING_UNKNOWN"
+    if broker.account_switch_in_progress:
+        return "ACCOUNT_SWITCH_IN_PROGRESS"
+    if not broker.connected or not broker.socket_connected or not broker.account_authorized:
+        return "ACCOUNT_BINDING_UNVERIFIED"
+    if broker.account_id != int(expected_account):
+        return "ACCOUNT_CHANGED"
+    if broker.account_type != expected_type or broker.active_host_type != expected_type:
+        return "ENVIRONMENT_CHANGED"
+    return None
 
 
 class BrokerPositionIdentityError(RuntimeError):
@@ -1079,6 +1103,19 @@ def execute_paper_signal(
         and risk.intent_type == "open"
     ):
         broker = get_broker_status()
+        binding_error = ctrader_dispatch_binding_error(analysis, broker)
+        if binding_error:
+            risk.accepted = False
+            risk.intent_type = "skip"
+            risk.reasons.insert(0, binding_error)
+            risk.details["ctrader_dispatch_binding"] = {
+                "status": "rejected",
+                "reason": binding_error,
+                "expected": analysis.context.get("ctrader_binding"),
+                "observed_account_id": broker.account_id,
+                "observed_account_type": broker.account_type,
+                "observed_host_type": broker.active_host_type,
+            }
         live_block_reason = live_entry_block_reason(
             broker.account_type,
             broker.account_id,

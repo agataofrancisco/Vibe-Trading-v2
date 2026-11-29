@@ -26,7 +26,7 @@ import hashlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from backend.domain.agent_models import AnalystVerdict, JevVerdict, TradeProposal
 from backend.domain.models import utcnow_naive
@@ -261,12 +261,14 @@ class JevDecisionProvider:
         timeout_seconds: float = 8.0,
         max_calls_per_min: int = 20,
         fallback_approved: bool = False,
+        client: Callable[..., JevDecisionResult] | None = None,
     ) -> None:
         self.model = model
         self.question_set = question_set
         self.timeout_seconds = timeout_seconds
         self.max_calls_per_min = max_calls_per_min
         self.fallback_approved = fallback_approved
+        self.client = client
         self._call_count = 0
         self._call_window_start = utcnow_naive()
 
@@ -292,7 +294,7 @@ class JevDecisionProvider:
         # Check rate limit
         self._enforce_rate_limit()
 
-        # Call the external provider (placeholder - actual HTTP call in jev_llm)
+        # Call the configured external provider adapter.
         try:
             result = self._call_decisions_api(proposal, answers)
         except Exception as exc:
@@ -341,24 +343,18 @@ class JevDecisionProvider:
         proposal: TradeProposal,
         answers: JevAnswers,
     ) -> JevDecisionResult:
-        """Call the TypeJeV Decisions API. Placeholder for actual HTTP client."""
-        # In production this calls jev_llm.JevClient. Here we return a
-        # deterministic advisory based on the answers.
-        advisory = answers.answers.get("advisory_action", "reduce")
-        size_mult = {"approve": 1.0, "reduce": 0.5, "reject": 0.0}.get(
-            advisory, 0.5
-        )
-        return JevDecisionResult(
-            source="jev_external",
+        """Call the configured TypeJeV Decisions API adapter, failing closed."""
+        if self.client is None:
+            raise IntelligenceError("TypeJeV Decisions API client is not configured.")
+        result = self.client(
+            proposal=proposal,
+            answers=answers,
             model=self.model,
-            question_set_version=self.question_set.version,
-            advisory_action=advisory,  # type: ignore[arg-type]
-            size_multiplier=size_mult,
-            latency_ms=0.0,
-            reasons=[f"jev_q={answers.answers}"],
-            signals={},
-            raw_answers=answers.answers,
+            timeout_seconds=self.timeout_seconds,
         )
+        if not isinstance(result, JevDecisionResult):
+            raise IntelligenceError("TypeJeV Decisions API returned an invalid result type.")
+        return result
 
 
 @dataclass(frozen=True)
@@ -392,12 +388,14 @@ class ReasoningProvider:
         timeout_seconds: float = 12.0,
         max_calls_per_min: int = 20,
         fallback_approved: bool = False,
+        client: Callable[..., ReasoningResult] | None = None,
     ) -> None:
         self.model = model
         self.enabled = enabled
         self.timeout_seconds = timeout_seconds
         self.max_calls_per_min = max_calls_per_min
         self.fallback_approved = fallback_approved
+        self.client = client
         self._call_count = 0
         self._call_window_start = utcnow_naive()
 
@@ -420,7 +418,7 @@ class ReasoningProvider:
         # Build price-free state for the analyst
         state = self._build_price_free_state(proposal, context or {})
 
-        # Call the external analyst (placeholder - actual HTTP call in llm_analyst)
+        # Call the configured external analyst adapter.
         try:
             result = self._call_analyst_api(state)
         except Exception as exc:
@@ -494,19 +492,17 @@ class ReasoningProvider:
         self,
         state: dict[str, Any],
     ) -> ReasoningResult:
-        """Call the analyst API. Placeholder for actual HTTP client."""
-        # In production this calls llm_analyst with the price-free state.
-        return ReasoningResult(
-            source="analyst",
+        """Call the configured analyst adapter, failing closed when absent."""
+        if self.client is None:
+            raise IntelligenceError("Reasoning analyst client is not configured.")
+        result = self.client(
+            state=state,
             model=self.model,
-            recommendation="RETAIN",
-            confidence=0.5,
-            summary="Analyst placeholder: no price-free signal detected.",
-            regime=None,
-            conflict=None,
-            risk_flags=[],
-            latency_ms=0.0,
+            timeout_seconds=self.timeout_seconds,
         )
+        if not isinstance(result, ReasoningResult):
+            raise IntelligenceError("Reasoning analyst returned an invalid result type.")
+        return result
 
 
 @dataclass(frozen=True)

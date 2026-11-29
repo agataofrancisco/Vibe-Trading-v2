@@ -23,6 +23,27 @@ from backend.agents.features import (
 from backend.domain.agent_models import TradeProposal
 
 
+def select_pattern_candidate(candidates: list[dict]) -> dict | None:
+    """Choose one coherent pattern atomically (type, strength, level, origin)."""
+
+    eligible = [
+        candidate
+        for candidate in candidates
+        if float(candidate.get("strength", 0.0)) >= 0.5
+        and candidate.get("level") is not None
+    ]
+    if not eligible:
+        return None
+    return max(
+        eligible,
+        key=lambda candidate: (
+            float(candidate["strength"]),
+            str(candidate.get("origin", "")),
+            str(candidate.get("type", "")),
+        ),
+    )
+
+
 class DayTraderAgent(BaseAgent):
     key = "day_trader"
     timeframes = ("M15", "H1", "H4")
@@ -103,29 +124,36 @@ class DayTraderAgent(BaseAgent):
         pattern_strength = 0.0
         pattern_level: float | None = None
         pattern_type: str | None = None
+        pattern_origin: str | None = None
+        pattern_candidates: list[dict] = []
 
         if triangle is not None and triangle["direction"] == signal_direction:
             if float(triangle["strength"]) >= 0.5:
-                pattern_direction = signal_direction
-                pattern_strength = max(pattern_strength, float(triangle["strength"]))
-                pattern_type = triangle["triangle_type"]
-                pattern_level = (
-                    float(triangle["upper_level"])
-                    if direction == "long"
-                    else float(triangle["lower_level"])
-                )
+                pattern_candidates.append({
+                    "direction": signal_direction,
+                    "strength": float(triangle["strength"]),
+                    "type": triangle["triangle_type"],
+                    "level": float(triangle["upper_level"] if direction == "long" else triangle["lower_level"]),
+                    "origin": "triangle",
+                })
         if triple is not None and triple["direction"] == signal_direction:
             if float(triple["strength"]) >= 0.5:
-                pattern_direction = signal_direction
-                pattern_strength = max(pattern_strength, float(triple["strength"]))
-                pattern_type = triple["type"]
-                pattern_level = float(triple["level"])
+                pattern_candidates.append({
+                    "direction": signal_direction,
+                    "strength": float(triple["strength"]),
+                    "type": triple["type"],
+                    "level": float(triple["level"]),
+                    "origin": "triple",
+                })
         if hands is not None and hands["direction"] == signal_direction:
             if float(hands["strength"]) >= 0.5:
-                pattern_direction = signal_direction
-                pattern_strength = max(pattern_strength, float(hands["strength"]))
-                pattern_type = hands["type"]
-                pattern_level = float(hands["level"])
+                pattern_candidates.append({
+                    "direction": signal_direction,
+                    "strength": float(hands["strength"]),
+                    "type": hands["type"],
+                    "level": float(hands["level"]),
+                    "origin": "head_and_shoulders",
+                })
 
         # Support/resistance bounce: long near support, short near resistance.
         if sr_levels:
@@ -134,15 +162,25 @@ class DayTraderAgent(BaseAgent):
                 if not level.get("near"):
                     continue
                 if level["type"] == "support" and signal_direction == "bullish":
-                    pattern_direction = "bullish"
-                    pattern_strength = max(pattern_strength, float(level["strength"]))
-                    pattern_type = "support_bounce"
-                    pattern_level = float(level["level"])
+                    pattern_candidates.append({
+                        "direction": "bullish", "strength": float(level["strength"]),
+                        "type": "support_bounce", "level": float(level["level"]),
+                        "origin": "support_resistance",
+                    })
                 elif level["type"] == "resistance" and signal_direction == "bearish":
-                    pattern_direction = "bearish"
-                    pattern_strength = max(pattern_strength, float(level["strength"]))
-                    pattern_type = "resistance_bounce"
-                    pattern_level = float(level["level"])
+                    pattern_candidates.append({
+                        "direction": "bearish", "strength": float(level["strength"]),
+                        "type": "resistance_bounce", "level": float(level["level"]),
+                        "origin": "support_resistance",
+                    })
+
+        selected_pattern = select_pattern_candidate(pattern_candidates)
+        if selected_pattern is not None:
+            pattern_direction = str(selected_pattern["direction"])
+            pattern_strength = float(selected_pattern["strength"])
+            pattern_type = str(selected_pattern["type"])
+            pattern_level = float(selected_pattern["level"])
+            pattern_origin = str(selected_pattern["origin"])
 
         pattern_match = pattern_direction is not None
 
@@ -280,6 +318,7 @@ class DayTraderAgent(BaseAgent):
                 "pattern_type": pattern_type,
                 "pattern_level": pattern_level,
                 "pattern_strength": float(pattern_strength),
+                "pattern_origin": pattern_origin,
                 "spread_bps": context.spread_bps,
             },
         )

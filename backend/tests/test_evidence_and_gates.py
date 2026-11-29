@@ -59,7 +59,19 @@ def test_pytest_run_with_skips_is_not_run(registry, tmp_path):
     rec = registry.run_and_record(
         requirement_ref="r#skip",
         test_ids=["T999"],
-        argv=[sys.executable, "-m", "pytest", str(test_file), "-q", "-p", "no:cacheprovider"],
+        argv=[
+            sys.executable,
+            "-m",
+            "pytest",
+            str(test_file),
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "--rootdir",
+            str(tmp_path),
+            "-o",
+            "addopts=",
+        ],
     )
     assert rec.status == "NOT_RUN"
 

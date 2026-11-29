@@ -215,6 +215,15 @@ class BaseAgent(ABC):
         if proposal is None:
             return None
 
+        if proposal.strategy_id is None:
+            raise ProposalValidationError("PLAYBOOK_CONTRACT_MISSING: proposal has no strategy_id")
+        from backend.strategies.playbooks import require_registered_playbook
+
+        try:
+            require_registered_playbook(proposal.strategy_id, proposal.strategy_version)
+        except KeyError as exc:
+            raise ProposalValidationError(str(exc)) from exc
+
         validate_proposal(proposal, expected_agent=self.key, min_rr=self.min_rr)
         min_quality, min_confidence = self._thresholds(context)
         if proposal.quality_score < min_quality:

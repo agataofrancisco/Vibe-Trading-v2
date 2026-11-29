@@ -120,6 +120,23 @@ def test_jev_answers_missing_question():
 
 def test_jev_decision_provider_fallback_not_approved():
     provider = JevDecisionProvider(fallback_approved=False)
+    with pytest.raises(IntelligenceError, match="not configured"):
+        provider.decide(_make_proposal(), context=_JEV_CONTEXT)
+
+
+def test_jev_decision_provider_uses_configured_client():
+    def client(**_kwargs):
+        return JevDecisionResult(
+            source="jev_external",
+            model="typesafe/jev-1.14",
+            question_set_version="jev-1.14",
+            advisory_action="approve",
+            size_multiplier=1.0,
+            latency_ms=5.0,
+            reasons=["controlled_client"],
+        )
+
+    provider = JevDecisionProvider(fallback_approved=False, client=client)
     result = provider.decide(_make_proposal(), context=_JEV_CONTEXT)
     assert result.source in {"jev_external", "jev_fallback"}
     assert result.advisory_action in {"approve", "reduce", "reject"}
@@ -237,7 +254,18 @@ def test_compute_source_hash_deterministic():
 
 
 def test_jev_decision_provider_rate_limit():
-    provider = JevDecisionProvider(max_calls_per_min=2)
+    def client(**_kwargs):
+        return JevDecisionResult(
+            source="jev_external",
+            model="typesafe/jev-1.14",
+            question_set_version="jev-1.14",
+            advisory_action="reduce",
+            size_multiplier=0.5,
+            latency_ms=1.0,
+            reasons=["rate_limit_fixture"],
+        )
+
+    provider = JevDecisionProvider(max_calls_per_min=2, client=client)
     provider.decide(_make_proposal(), context=_JEV_CONTEXT)
     provider.decide(_make_proposal(), context=_JEV_CONTEXT)
     with pytest.raises(IntelligenceError):

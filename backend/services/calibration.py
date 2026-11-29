@@ -417,7 +417,9 @@ def calibrate(
     if method == "platt":
         _a, _b = fit_platt(probs, outcomes)
     elif method == "isotonic":
-        _a, _b = 1.0, 0.0  # placeholder
+        # Isotonic calibration is represented by the empirical monotonic bins,
+        # so it has no Platt slope/intercept pair.
+        _a, _b = math.nan, math.nan
     else:
         raise CalibrationError(f"unknown calibration method: {method}")
 

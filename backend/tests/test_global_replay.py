@@ -218,6 +218,36 @@ def test_portfolio_equity_includes_all_symbols():
     assert len(result["equity_curve"]) > 0
 
 
+def test_simultaneous_symbol_events_are_invariant_to_input_permutation():
+    frames = {
+        "XAUUSD": {"M15": _make_df(n=8)},
+        "EURUSD": {"M15": _make_df(n=8)},
+    }
+
+    def event_log(data):
+        engine = GlobalReplayEngine(
+            symbols=data.keys(),
+            timeframes=["M15"],
+            config=_make_config(),
+            cost_model=_FakeCostModel(),
+            starting_equity=10_000.0,
+            lookback_bars=0,
+        )
+        engine.load_data(data)
+        engine.run()
+        return [
+            (row["event_time"], row["event_type"], row["symbol"])
+            for row in engine._event_log
+        ]
+
+    forward = event_log(frames)
+    reversed_input = event_log(dict(reversed(list(frames.items()))))
+
+    assert forward == reversed_input
+    first_time = forward[0][0]
+    assert [row[2] for row in forward if row[0] == first_time][:2] == ["EURUSD", "XAUUSD"]
+
+
 # ---------------------------------------------------------------------------
 # Global replay: gap through stop
 # ---------------------------------------------------------------------------

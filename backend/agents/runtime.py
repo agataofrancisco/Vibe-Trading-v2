@@ -40,9 +40,13 @@ from backend.domain.agent_models import (
     OrchestratorDecision,
     TradeProposal,
 )
-from backend.core.clock import Clock, resolve_clock
-from backend.domain.models import EngineConfig
+from backend.domain.models import EngineConfig, utcnow_naive
 from backend.services.risk_reservation import default_store, ReservationError
+from backend.services.setup_lifecycle import (
+    SetupLifecycleStore,
+    SetupState,
+    setup_identity_for_proposal,
+)
 from backend.storage.agent_repositories import (
     create_agent_decision,
     create_agent_proposal,
@@ -132,7 +136,7 @@ def run_multi_agent_cycle(
     daily_loss_pct: float | None = None,
     manual_kill_switch: bool = False,
     kill_switch_sink: Any = None,
-    clock: Clock | None = None,
+    setup_store: SetupLifecycleStore | None = None,
 ) -> AgentCycleResult:
     """Run one deterministic multi-agent proposal/selection/risk cycle.
 
@@ -143,8 +147,7 @@ def run_multi_agent_cycle(
 
     normalized_symbol = str(symbol).strip().upper()
     selected_agents = list(agents or default_agents())
-    time_source = resolve_clock(clock)
-    cycle_now = now or time_source.now()
+    cycle_now = now or utcnow_naive()
     if jev_client is None and str(config.jev_mode).strip().lower() != "deterministic":
         # Direct callers get a lazily-created client. The long-running engine
         # owns and reuses one client so the cache and circuit breaker persist
@@ -156,7 +159,6 @@ def run_multi_agent_cycle(
             enabled_timeframes(config, selected_agents),
             venue=venue,
             alpaca_asset_class=alpaca_asset_class,
-            clock=time_source,
         )
 
     context = AgentContext(
@@ -174,12 +176,24 @@ def run_multi_agent_cycle(
         if not config.agent_enabled.get(agent.key, False):
             continue
         try:
-            proposal = agent.analyze(context)
+            # ``propose`` is the authoritative agent boundary used by replay:
+            # it enforces enabled state, cooldown, contract validation and
+            # configured quality/confidence thresholds. Calling ``analyze``
+            # directly here made identical frozen inputs diverge.
+            proposal = agent.propose(context)
         except Exception as exc:
             agent_errors.append(f"{agent.key}:{type(exc).__name__}")
             continue
         if proposal is None:
             continue
+        if venue == "ctrader":
+            # Preserve the broker identity used while evaluating this market
+            # snapshot. Execution verifies it again immediately before dispatch.
+            proposal.context["ctrader_binding"] = {
+                "account_id": config.selected_ctrader_account_id,
+                "account_type": config.selected_ctrader_account_type,
+                "venue": "ctrader",
+            }
         jev_context = _jev_context_for_proposal(
             proposal,
             config=config,
@@ -254,6 +268,25 @@ def run_multi_agent_cycle(
             summary="duplicate_proposal",
         )
 
+    setup_claim = None
+    if setup_store is not None:
+        opportunity_key = setup_identity_for_proposal(selected)
+        setup_claim = setup_store.claim_signal(opportunity_key, now=cycle_now)
+        selected.context["setup_id"] = setup_claim.setup_id
+        selected.context["opportunity_key"] = opportunity_key
+        if not setup_claim.accepted:
+            create_agent_decision(decision, None)
+            return AgentCycleResult(
+                symbol=normalized_symbol,
+                proposals=proposals,
+                verdicts=verdicts,
+                decision=decision,
+                risk=None,
+                analysis=None,
+                action_taken=False,
+                summary="duplicate_active_setup",
+            )
+
     verdict_by_id = {verdict.proposal_id: verdict for verdict in verdicts}
     selected_verdict = verdict_by_id[selected.proposal_id]
     risk_context = RiskGateContext(
@@ -275,6 +308,8 @@ def run_multi_agent_cycle(
     create_agent_decision(decision, risk)
 
     if not risk.approved:
+        if setup_store is not None and setup_claim is not None:
+            setup_store.transition(setup_claim.setup_id, SetupState.INVALIDATED, now=cycle_now)
         update_agent_proposal_status(
             selected.proposal_id,
             "rejected",
@@ -310,6 +345,8 @@ def run_multi_agent_cycle(
         risk.details["reservation_id"] = reservation_id
         risk.details["reservation_state"] = "RESERVED"
     except ReservationError as exc:
+        if setup_store is not None and setup_claim is not None:
+            setup_store.transition(setup_claim.setup_id, SetupState.INVALIDATED, now=cycle_now)
         update_agent_proposal_status(
             selected.proposal_id,
             "rejected",
@@ -327,6 +364,8 @@ def run_multi_agent_cycle(
         )
 
     update_agent_proposal_status(selected.proposal_id, "selected")
+    if setup_store is not None and setup_claim is not None:
+        setup_store.transition(setup_claim.setup_id, SetupState.INTENT, now=cycle_now)
     analysis = proposal_to_analysis(
         selected,
         risk=risk,
@@ -360,6 +399,5 @@ async def run_multi_agent_cycle_async(
             enabled_timeframes(config, kwargs.get("agents")),
             venue=str(kwargs.get("venue") or "ctrader"),
             alpaca_asset_class=kwargs.get("alpaca_asset_class"),
-            clock=kwargs.get("clock"),
         )
     return run_multi_agent_cycle(symbol, config, snapshot=snapshot, **kwargs)

@@ -6,7 +6,8 @@ from pydantic import ValidationError
 from backend.domain.models import EngineConfig
 
 
-def test_multi_agent_defaults_are_safe() -> None:
+def test_multi_agent_defaults_are_safe(monkeypatch) -> None:
+    monkeypatch.delenv("AGENT_JEV_MODE", raising=False)
     config = EngineConfig()
     assert config.multi_agent_enabled is False
     assert config.jev_mode == "deterministic"

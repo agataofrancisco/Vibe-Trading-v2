@@ -23,7 +23,14 @@ def _evaluator() -> QuantEvaluator:
     )
 
 
-_GREAT = {"expectancy_r": 0.5, "profit_factor": 3.0, "max_drawdown_r": 2.0, "trades": 500, "net_r_total": 250.0}
+_GREAT = {
+    "expectancy_r": 0.5,
+    "profit_factor": 3.0,
+    "max_drawdown_r": 2.0,
+    "max_drawdown_pct": 2.0,
+    "trades": 500,
+    "net_r_total": 250.0,
+}
 
 
 def test_t016_verdict_without_cost_stress_is_not_validated():

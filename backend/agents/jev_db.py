@@ -73,8 +73,8 @@ class _FallbackStore:
 class JevStore:
     """PostgreSQL-backed store with an in-memory fallback."""
 
-    def __init__(self, database_url: str | None = None) -> None:
-        self.database_url = database_url or os.environ.get("DATABASE_URL")
+    def __init__(self, database_url: str | None = None, *, allow_remote: bool = True) -> None:
+        self.database_url = (database_url or os.environ.get("DATABASE_URL")) if allow_remote else None
         self._psycopg2: Any = None
         self._conn: Any = None
         self._fallback = _FallbackStore()

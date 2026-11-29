@@ -167,6 +167,7 @@ class GlobalReplayEngine:
 
         # State
         self._equity = float(starting_equity)
+        self._realized_equity_curve = [float(starting_equity)]
         self._positions: dict[str, OpenPosition] = {}  # symbol -> position
         self._closed_trades: list[ClosedTrade] = []
         self._unresolved: list[OpenPosition] = []
@@ -193,7 +194,11 @@ class GlobalReplayEngine:
         Each DataFrame must have a DatetimeIndex and OHLCV columns. Bars are
         treated as closed at their index timestamp.
         """
-        for symbol, tf_map in data.items():
+        # Canonical ordering makes simultaneous cross-symbol events invariant
+        # to caller/dict insertion order. The queue sequence then provides a
+        # stable tie-breaker while the shared risk gate enforces portfolio caps.
+        for symbol in sorted(data, key=lambda item: str(item).upper()):
+            tf_map = data[symbol]
             sym_upper = str(symbol).upper()
             self._data[sym_upper] = {}
             self._cursors[sym_upper] = {}
@@ -479,6 +484,7 @@ class GlobalReplayEngine:
 
     def _apply_fill(self, position: OpenPosition, fill: Fill) -> None:
         self._equity += fill.net_r * position.risk_r
+        self._realized_equity_curve.append(self._equity)
         position.quantity = 0.0  # closed
 
     def _update_equity(
@@ -532,6 +538,7 @@ class GlobalReplayEngine:
             cost_r = self._cost_r(position.entry_price, risk)
             net_r = float(gross_r) - cost_r
             self._equity += net_r * position.risk_r
+            self._realized_equity_curve.append(self._equity)
             self._closed_trades.append(
                 ClosedTrade(
                     symbol=position.symbol,
@@ -608,6 +615,15 @@ class GlobalReplayEngine:
             max_dd = max(max_dd, peak - cumulative)
 
         total_cost_r = sum(t.cost_r for t in resolved)
+        equity_peak = self._realized_equity_curve[0]
+        max_drawdown_currency = 0.0
+        max_drawdown_pct = 0.0
+        for equity in self._realized_equity_curve:
+            equity_peak = max(equity_peak, equity)
+            drawdown_currency = equity_peak - equity
+            max_drawdown_currency = max(max_drawdown_currency, drawdown_currency)
+            if equity_peak > 0:
+                max_drawdown_pct = max(max_drawdown_pct, drawdown_currency / equity_peak * 100.0)
 
         return {
             "starting_equity": self.starting_equity,
@@ -619,6 +635,8 @@ class GlobalReplayEngine:
             "win_rate": wins / len(resolved) if resolved else 0.0,
             "profit_factor": profit_factor,
             "max_drawdown_r": max_dd,
+            "max_drawdown_currency": max_drawdown_currency,
+            "max_drawdown_pct": max_drawdown_pct,
             "trades": len(resolved),
             "wins": wins,
             "losses": losses,

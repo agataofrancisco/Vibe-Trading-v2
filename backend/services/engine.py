@@ -36,6 +36,7 @@ from backend.services.protection_safety import (
 )
 from backend.services.paper_book import apply_mark, reconcile_position
 from backend.services.runtime_state import market_data_dependency_state
+from backend.services.setup_lifecycle import SetupLifecycleStore
 from backend.services.broker_ledger import (
     close_local_position_from_broker,
     reconcile_open_position_ledger,
@@ -80,6 +81,7 @@ class V2Engine:
         self._multi_agent_disabled_items: set[str] = set()
         self._jev_client: JevClient | None = None
         self._analyst_client: AnalystClient | None = None
+        self._setup_store = SetupLifecycleStore()
 
     async def start(self) -> None:
         if self._task and not self._task.done():
@@ -529,6 +531,7 @@ class V2Engine:
             agent_daily_risk_used=daily_risk_used,
             consecutive_losses=consecutive_losses,
             open_position=open_position,
+            setup_store=self._setup_store,
         )
 
         if result.analysis is None:

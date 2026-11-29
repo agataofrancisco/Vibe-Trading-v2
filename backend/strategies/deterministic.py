@@ -27,6 +27,21 @@ def _atr(df: pd.DataFrame, length: int = 14) -> float | None:
     return float(value)
 
 
+def _rsi(series: pd.Series, length: int = 14) -> pd.Series:
+    """Wilder-style RSI with explicit monotonic and flat semantics."""
+
+    close = series.astype(float)
+    delta = close.diff()
+    gain = delta.clip(lower=0.0).ewm(alpha=1 / length, adjust=False, min_periods=length).mean()
+    loss = (-delta.clip(upper=0.0)).ewm(alpha=1 / length, adjust=False, min_periods=length).mean()
+    denominator = gain + loss
+    result = 100.0 * gain / denominator
+    result = result.mask((gain > 0) & (loss == 0), 100.0)
+    result = result.mask((gain == 0) & (loss > 0), 0.0)
+    result = result.mask((gain == 0) & (loss == 0), 50.0)
+    return result
+
+
 def _sltp(entry: float, side: str, atr: float | None, rr: float = 2.0) -> tuple[float | None, float | None]:
     if atr is None or atr <= 0:
         return None, None
@@ -61,14 +76,22 @@ class SmaCrossStrategy(StrategyV2):
             f"slow_ma={slow_ma.iloc[-1]:.4f}" if pd.notna(slow_ma.iloc[-1]) else "slow_ma=unavailable",
         ]
 
-        if pd.notna(fast_ma.iloc[-1]) and pd.notna(slow_ma.iloc[-1]):
+        if (
+            len(close) >= 2
+            and pd.notna(fast_ma.iloc[-1])
+            and pd.notna(slow_ma.iloc[-1])
+            and pd.notna(fast_ma.iloc[-2])
+            and pd.notna(slow_ma.iloc[-2])
+        ):
             gap = float((fast_ma.iloc[-1] - slow_ma.iloc[-1]) / entry) if entry else 0.0
-            if fast_ma.iloc[-1] > slow_ma.iloc[-1]:
+            if fast_ma.iloc[-1] > slow_ma.iloc[-1] and fast_ma.iloc[-2] <= slow_ma.iloc[-2]:
                 signal = "long"
-                reasons.append("Fast SMA is above slow SMA.")
-            elif fast_ma.iloc[-1] < slow_ma.iloc[-1]:
+                reasons.append("Fast SMA crossed above slow SMA on this closed bar.")
+            elif fast_ma.iloc[-1] < slow_ma.iloc[-1] and fast_ma.iloc[-2] >= slow_ma.iloc[-2]:
                 signal = "short"
-                reasons.append("Fast SMA is below slow SMA.")
+                reasons.append("Fast SMA crossed below slow SMA on this closed bar.")
+            else:
+                reasons.append("No new SMA crossover on this closed bar.")
             confidence = min(0.85, 0.5 + abs(gap) * 400)
         else:
             confidence = 0.0
@@ -102,11 +125,7 @@ class RsiReversalStrategy(StrategyV2):
         rr = float(params.get("rr", 1.8))
 
         close = df["close"].astype(float)
-        delta = close.diff()
-        gain = delta.clip(lower=0.0).ewm(alpha=1 / length, adjust=False).mean()
-        loss = (-delta.clip(upper=0.0)).ewm(alpha=1 / length, adjust=False).mean()
-        rs = gain / loss.replace(0.0, pd.NA)
-        rsi = 100.0 - (100.0 / (1.0 + rs))
+        rsi = _rsi(close, length)
         rsi_last = float(rsi.iloc[-1]) if pd.notna(rsi.iloc[-1]) else None
         entry = float(close.iloc[-1])
         atr = _atr(df)

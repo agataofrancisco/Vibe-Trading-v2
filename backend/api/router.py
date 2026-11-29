@@ -104,6 +104,7 @@ from backend.services.live_trading_guard import (
     get_live_trading_armed_account_id,
     is_live_trading_armed,
 )
+from backend.services.live_eligibility import live_eligibility_blockers
 from backend.services import model_service
 from backend.services import studio_llm
 from backend.services.studio_backtests import load_saved_strategy_source, list_saved_strategy_files, run_saved_strategy_backtest
@@ -1115,6 +1116,17 @@ async def v2_live_trading_arm(
             detail=(
                 "The selected Live cTrader account must be the authenticated active "
                 "Live transport before Live Trading can be armed."
+            ),
+        )
+
+    gate_blockers = live_eligibility_blockers()
+    if gate_blockers:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Live Trading is not eligible: current G0-G6 evidence and "
+                "recorded human approval must all PASS. Blockers: "
+                + ", ".join(gate_blockers)
             ),
         )
 

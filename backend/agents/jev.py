@@ -97,6 +97,7 @@ def deterministic_verdict(
         proposal_id=proposal.proposal_id,
         source="deterministic",
         probability=probability,
+        score_semantics="heuristic_decision_score",
         confidence=confidence,
         regime=ctx.regime,
         recommendation=recommendation,
@@ -109,7 +110,7 @@ def deterministic_verdict(
             f"volatility_fit={ctx.volatility_fit:.2f}",
             f"spread_quality={ctx.spread_quality:.2f}",
             f"recent_expectancy={expectancy:.2f}",
-            f"score={score:.3f}",
+            f"heuristic_decision_score={score:.3f}",
         ],
         latency_ms=0.0,
     )
@@ -157,6 +158,9 @@ def compose_hybrid(deterministic: JevVerdict, llm: JevVerdict) -> JevVerdict:
         proposal_id=deterministic.proposal_id,
         source="hybrid",
         probability=probability,
+        # A weighted combination has not been calibrated OOS. Preserve the
+        # compatibility field but never present it as P(win).
+        score_semantics="heuristic_decision_score",
         confidence=_clamp(
             0.7 * deterministic.confidence + 0.3 * llm.confidence,
             0.0,
@@ -337,9 +341,42 @@ def evaluate_proposal(
 ) -> JevVerdict:
     deterministic = deterministic_verdict(proposal, context)
     normalized_mode = str(mode).strip().lower()
+    if normalized_mode == "baseline":
+        # Strategy-only control arm: the proposal still passes through the
+        # orchestrator and Risk Gate, but no intelligence scorer can veto or
+        # resize it.  This is intentionally distinct from ``deterministic``.
+        return JevVerdict(
+            proposal_id=proposal.proposal_id,
+            source="deterministic",
+            probability=1.0,
+            score_semantics="heuristic_decision_score",
+            confidence=1.0,
+            recommendation="approve",
+            size_multiplier=1.0,
+            reasons=["ablation_baseline:no_intelligence_component"],
+            latency_ms=0.0,
+        )
     if normalized_mode == "deterministic":
         return deterministic
-    if normalized_mode not in {"llm", "hybrid"}:
+    if normalized_mode in {"analyst", "analyst_shadow"}:
+        if analyst_client is None:
+            return fallback_verdict(deterministic, "analyst_client_unavailable")
+        try:
+            analyst = analyst_client.evaluate(proposal, context, jev_verdict=deterministic)
+        except Exception as exc:
+            return fallback_verdict(deterministic, f"analyst_error:{type(exc).__name__}")
+        if analyst is None:
+            return fallback_verdict(deterministic, "analyst_unavailable")
+        composed = compose_with_analyst(deterministic, analyst)
+        if normalized_mode == "analyst_shadow":
+            return deterministic.model_copy(
+                update={
+                    "reasons": [*deterministic.reasons, "analyst_shadow_observed"],
+                    "analyst": analyst,
+                }
+            )
+        return composed
+    if normalized_mode not in {"llm", "hybrid", "hybrid_shadow"}:
         raise ValueError(f"Unsupported Jev mode {mode!r}.")
     if llm_client is None:
         return fallback_verdict(deterministic, "llm_client_unavailable")
@@ -354,7 +391,9 @@ def evaluate_proposal(
 
     composed = compose_hybrid(deterministic, llm_verdict)
     if analyst_client is None:
-        return composed
+        return deterministic.model_copy(
+            update={"reasons": [*deterministic.reasons, "jev_shadow_observed"]}
+        ) if normalized_mode == "hybrid_shadow" else composed
 
     try:
         analyst = analyst_client.evaluate(
@@ -377,7 +416,15 @@ def evaluate_proposal(
                 ]
             }
         )
-    return compose_with_analyst(composed, analyst)
+    combined = compose_with_analyst(composed, analyst)
+    if normalized_mode == "hybrid_shadow":
+        return deterministic.model_copy(
+            update={
+                "reasons": [*deterministic.reasons, "hybrid_shadow_observed"],
+                "analyst": analyst,
+            }
+        )
+    return combined
 
 
 @dataclass(frozen=True)

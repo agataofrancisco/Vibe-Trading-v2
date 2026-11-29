@@ -59,6 +59,7 @@ def test_live_arm_endpoint_arms_only_active_verified_live_account(monkeypatch) -
     )
     monkeypatch.setattr(router_module, "_current_config", lambda: config)
     monkeypatch.setattr(router_module, "get_broker_status", lambda: _live_broker(account_id))
+    monkeypatch.setattr(router_module, "live_eligibility_blockers", lambda: [])
 
     response = asyncio.run(
         router_module.v2_live_trading_arm(LiveTradingArmRequest(armed=True))
@@ -69,6 +70,29 @@ def test_live_arm_endpoint_arms_only_active_verified_live_account(monkeypatch) -
     assert response.active_account_id == account_id
     assert response.account_type == "live"
     assert is_live_trading_armed(account_id) is True
+
+
+def test_live_arm_endpoint_rejects_incomplete_gates_and_human_approval(monkeypatch) -> None:
+    account_id = 48922568
+    config = EngineConfig(
+        enabled=False,
+        ctrader_autotrade=True,
+        selected_ctrader_account_id=account_id,
+        selected_ctrader_account_type="live",
+    )
+    monkeypatch.setattr(router_module, "_current_config", lambda: config)
+    monkeypatch.setattr(router_module, "get_broker_status", lambda: _live_broker(account_id))
+    monkeypatch.setattr(
+        router_module,
+        "live_eligibility_blockers",
+        lambda: ["G3:FAIL", "G6:BLOCKED"],
+    )
+
+    with pytest.raises(HTTPException, match="G3:FAIL") as exc:
+        asyncio.run(router_module.v2_live_trading_arm(LiveTradingArmRequest(armed=True)))
+
+    assert exc.value.status_code == 409
+    assert get_live_trading_armed_account_id() is None
 
 
 def test_live_arm_endpoint_requires_engine_stopped(monkeypatch) -> None:

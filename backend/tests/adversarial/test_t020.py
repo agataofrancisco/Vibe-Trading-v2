@@ -30,3 +30,5 @@ def test_t020_open_position_reported_unresolved_with_mtm(engine_config):
     assert result.realized_equity == pytest.approx(10.0)
     assert result.ending_equity == pytest.approx(10.0 + row["mtm_pnl_currency"])
     assert result.ending_equity > result.realized_equity
+    assert row["mfe_r"] >= row["mtm_r"]
+    assert row["mae_r"] <= 0.0

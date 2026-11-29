@@ -125,7 +125,13 @@ class AnalystVerdict(BaseModel):
 class JevVerdict(BaseModel):
     proposal_id: str = Field(..., min_length=1)
     source: JevSource = "deterministic"
+    # Compatibility wire field.  For deterministic verdicts it is a bounded
+    # *decision score*, not an estimated P(win); calibration is required
+    # before any consumer may interpret it as a probability.
     probability: float = Field(ge=0.0, le=1.0)
+    score_semantics: Literal[
+        "heuristic_decision_score", "calibrated_probability", "provider_probability"
+    ] = "heuristic_decision_score"
     confidence: float = Field(ge=0.0, le=1.0)
     regime: Optional[str] = None
     conflict: Optional[str] = None
@@ -140,6 +146,16 @@ class JevVerdict(BaseModel):
     # Optional qualitative analysis. Advisory only: code composes it and may
     # only use it to downgrade, never to set prices or bypass the Risk Gate.
     analyst: Optional[AnalystVerdict] = None
+
+    @property
+    def decision_score(self) -> float:
+        """Explicit name for the compatibility `probability` transport value."""
+
+        return self.probability
+
+    @property
+    def is_calibrated_probability(self) -> bool:
+        return self.score_semantics == "calibrated_probability"
 
 
 class OrchestratorDecision(BaseModel):
