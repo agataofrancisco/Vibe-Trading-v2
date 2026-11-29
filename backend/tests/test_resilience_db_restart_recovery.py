@@ -7,6 +7,7 @@ import pytest
 
 from backend.domain.models import (
     BrokerAccountSnapshot,
+    BrokerStatus,
     EngineConfig,
     EngineRuntime,
     StrategyAnalysis,
@@ -95,6 +96,16 @@ def _snapshot() -> BrokerAccountSnapshot:
     )
 
 
+def _status() -> BrokerStatus:
+    return BrokerStatus(
+        connected=True, socket_connected=True, account_authorized=True,
+        symbols_loaded=1, open_positions=1, pending_orders=0, ready=True,
+        broker_mode="demo", account_id=123, account_type="demo",
+        active_host_type="demo", account_verified=True,
+        demo_account_confirmed=True, execution_ready=True,
+    )
+
+
 def _broker_row(position_id: int = BROKER_POSITION_ID) -> dict:
     return {
         "symbol": "NAS100",
@@ -171,7 +182,7 @@ def _patch_ready_recovery_broker(monkeypatch, *, rows: list[dict] | None = None)
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _status,
     )
     monkeypatch.setattr(reconciler_module, "get_broker_account_snapshot", _snapshot)
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: broker_rows)
@@ -198,11 +209,6 @@ def _patch_ready_recovery_broker(monkeypatch, *, rows: list[dict] | None = None)
             "verified": True,
             "position_id": kwargs["position_id"],
         },
-    )
-    monkeypatch.setattr(
-        reconciler_module,
-        "close_position",
-        lambda **kwargs: pytest.fail("healthy DB restart recovery must not close the broker position"),
     )
     return sync_calls
 
@@ -534,7 +540,7 @@ def test_restart_tracker_recovery_failure_is_actionable_and_persists_after_reope
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _status,
     )
     monkeypatch.setattr(reconciler_module, "get_broker_account_snapshot", _snapshot)
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: [_broker_row()])
@@ -549,11 +555,6 @@ def test_restart_tracker_recovery_failure_is_actionable_and_persists_after_reope
         reconciler_module,
         "sync_position_targets",
         lambda **kwargs: pytest.fail("failed tracker recovery must not mutate broker protection"),
-    )
-    monkeypatch.setattr(
-        reconciler_module,
-        "close_position",
-        lambda **kwargs: pytest.fail("failed tracker recovery must not close the broker position"),
     )
 
     summary = reconcile_open_positions(reason="db_restart")

@@ -7,6 +7,7 @@ import pytest
 
 from backend.adapters.ctrader import CTraderCloseRejected
 from backend.domain.models import (
+    BrokerStatus,
     BrokerAccountSnapshot,
     EngineConfig,
     StrategyAnalysis,
@@ -113,6 +114,17 @@ def _broker_order(position_id: int = BROKER_POSITION_ID) -> dict:
 def _mock_demo_ready(monkeypatch) -> None:
     monkeypatch.setattr(
         execution_engine,
+        "get_broker_status",
+        lambda: BrokerStatus(
+            connected=True, socket_connected=True, account_authorized=True,
+            symbols_loaded=1, open_positions=0, pending_orders=0, ready=True,
+            broker_mode="demo", account_id=123, account_type="demo",
+            active_host_type="demo", account_verified=True,
+            demo_account_confirmed=True, execution_ready=True,
+        ),
+    )
+    monkeypatch.setattr(
+        execution_engine,
         "get_symbol_execution_readiness",
         lambda symbol: (True, "ready"),
     )
@@ -141,10 +153,19 @@ def _run_signal():
 
 
 def _patch_recovery_broker(monkeypatch, rows: list[dict]) -> None:
+    # Recovery requires the broker-persisted client order label, not a
+    # coincidental symbol/volume match with a local intent.
+    label = list_order_intents(10)[0].details["client_msg_id"]
+    rows = [{**row, "client_order_label": label} for row in rows]
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        lambda: type("S", (), {
+            "execution_ready": True,
+            "account_id": 123,
+            "account_type": "demo",
+            "active_host_type": "demo",
+        })(),
     )
     monkeypatch.setattr(reconciler_module, "get_broker_account_snapshot", _snapshot)
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: rows)

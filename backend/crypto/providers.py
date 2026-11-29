@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import time
 from decimal import Decimal, InvalidOperation
-from threading import Lock
+from threading import Condition, Thread
 from typing import Any
 
 import httpx
@@ -17,6 +17,7 @@ SPOT_SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
 BINANCE_BASE = "https://data-api.binance.vision"
 SOL_ADDRESS = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 GMGN_COMMAND = ("market", "trending", "--chain", "sol", "--interval", "1h", "--limit", "10", "--raw")
+GMGN_MAX_OUTPUT_BYTES = 1_000_000
 
 
 class ProviderError(Exception):
@@ -118,13 +119,41 @@ def gmgn_trending() -> list[dict[str, Any]]:
     env = {k: v for k, v in os.environ.items() if k.upper() in allowed}
     env["GMGN_API_KEY"] = key
     try:
-        result = subprocess.run(
-            [executable, *GMGN_COMMAND], env=env, capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=20, check=False,
+        process = subprocess.Popen(
+            [executable, *GMGN_COMMAND], env=env, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, close_fds=True,
         )
-        if result.returncode != 0 or len(result.stdout) > 1_000_000:
+        output = bytearray()
+        oversized = False
+
+        def read_output() -> None:
+            nonlocal oversized
+            assert process.stdout is not None
+            while chunk := process.stdout.read(64 * 1024):
+                remaining = GMGN_MAX_OUTPUT_BYTES - len(output)
+                if len(chunk) > remaining:
+                    output.extend(chunk[:max(remaining, 0)])
+                    oversized = True
+                    process.kill()
+                    return
+                output.extend(chunk)
+
+        reader = Thread(target=read_output, daemon=True)
+        reader.start()
+        try:
+            return_code = process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            raise
+        finally:
+            reader.join(timeout=2)
+            if process.stdout:
+                process.stdout.close()
+        if oversized or return_code != 0:
             raise ProviderError("gmgn_cli_failed")
-        lines = [line for line in result.stdout.splitlines() if not line.startswith("[gmgn-cli]")]
+        stdout = output.decode("utf-8", errors="replace")
+        lines = [line for line in stdout.splitlines() if not line.startswith("[gmgn-cli]")]
         data = json.loads("\n".join(lines))
     except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
         raise ProviderError("gmgn_unavailable") from exc
@@ -136,16 +165,30 @@ class ScanCache:
 
     def __init__(self, ttl: int = 60):
         self.ttl = ttl
-        self.lock = Lock()
+        self.condition = Condition()
         self.value = None
         self.expires = 0.0
+        self.fetching = False
 
     def get(self, fetch):
-        with self.lock:
-            if time.monotonic() >= self.expires:
-                try:
-                    self.value = (fetch(), None, int(time.time() * 1000))
-                except ProviderError as exc:
-                    self.value = ([], str(exc), int(time.time() * 1000))
+        with self.condition:
+            while True:
+                if self.value is not None and time.monotonic() < self.expires:
+                    return self.value
+                if not self.fetching:
+                    self.fetching = True
+                    break
+                self.condition.wait()
+        try:
+            try:
+                value = (fetch(), None, int(time.time() * 1000))
+            except ProviderError as exc:
+                value = ([], str(exc), int(time.time() * 1000))
+            with self.condition:
+                self.value = value
                 self.expires = time.monotonic() + self.ttl
-            return self.value
+                return value
+        finally:
+            with self.condition:
+                self.fetching = False
+                self.condition.notify_all()

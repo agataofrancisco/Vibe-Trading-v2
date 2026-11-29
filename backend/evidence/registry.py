@@ -221,7 +221,7 @@ class EvidenceRegistry:
         return digest.hexdigest()
 
     def _make_evidence_id(self, requirement_ref: str, command: str) -> str:
-        payload = f"{requirement_ref}|{command}|{resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat()}"
+        payload = f"{requirement_ref}|{command}|{resolve_clock(None).now().replace(tzinfo=UTC).isoformat()}"
         return "EV-" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
 
     # ------------------------------------------------------------------
@@ -272,9 +272,9 @@ class EvidenceRegistry:
         if environment is None:
             environment = self._environment_snapshot()
         if started_at is None:
-            started_at = resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat()
+            started_at = resolve_clock(None).now().replace(tzinfo=UTC).isoformat()
         if finished_at is None:
-            finished_at = resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat()
+            finished_at = resolve_clock(None).now().replace(tzinfo=UTC).isoformat()
 
         artifact_paths = list(artifact_paths or [])
         if output_log and output_log not in artifact_paths:

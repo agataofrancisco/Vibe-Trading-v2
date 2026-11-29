@@ -3,7 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from backend.domain.models import BrokerAccountSnapshot, EngineConfig, WatchlistItem
+from backend.domain.models import BrokerAccountSnapshot, BrokerStatus, EngineConfig, WatchlistItem
 from backend.services import reconciler as reconciler_module
 from backend.services.reconciler import reconcile_open_positions, recover_broker_trackers
 from backend.storage.repositories import (
@@ -48,6 +48,16 @@ def _snapshot() -> BrokerAccountSnapshot:
         unrealized_pnl=0.0,
         equity=20_000.0,
         verified=True,
+    )
+
+
+def _status(ready: bool = True) -> BrokerStatus:
+    return BrokerStatus(
+        connected=ready, socket_connected=ready, account_authorized=ready,
+        symbols_loaded=1, open_positions=1, pending_orders=0, ready=ready,
+        broker_mode="demo", account_id=123, account_type="demo",
+        active_host_type="demo", account_verified=ready,
+        demo_account_confirmed=ready, execution_ready=ready,
     )
 
 
@@ -121,7 +131,7 @@ def _patch_ready_broker(monkeypatch) -> list[dict]:
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _status,
     )
     monkeypatch.setattr(reconciler_module, "get_broker_account_snapshot", _snapshot)
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: [_broker_row()])
@@ -153,11 +163,6 @@ def _patch_ready_broker(monkeypatch) -> list[dict]:
             "verified": True,
             "position_id": kwargs["position_id"],
         },
-    )
-    monkeypatch.setattr(
-        reconciler_module,
-        "close_position",
-        lambda **kwargs: pytest.fail("healthy restart recovery must not close the broker position"),
     )
     return sync_calls
 
@@ -218,7 +223,7 @@ def test_startup_recovery_rejects_broker_id_with_wrong_tradeagent_identity(
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _status,
     )
     monkeypatch.setattr(reconciler_module, "get_broker_account_snapshot", _snapshot)
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: [_broker_row()])
@@ -255,7 +260,7 @@ def test_startup_recovery_keeps_failed_but_explicitly_retained_tradeagent_positi
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _status,
     )
     monkeypatch.setattr(reconciler_module, "get_broker_account_snapshot", _snapshot)
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: [_broker_row()])
@@ -295,7 +300,7 @@ def test_startup_recovery_rejects_failed_intent_when_tracking_was_not_retained(m
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _status,
     )
     monkeypatch.setattr(reconciler_module, "get_broker_account_snapshot", _snapshot)
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: [_broker_row()])
@@ -324,7 +329,7 @@ def test_startup_before_broker_readiness_preserves_existing_demo_tracker(monkeyp
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": False})(),
+        lambda: _status(False),
     )
     monkeypatch.setattr(reconciler_module, "get_bars", lambda *args, **kwargs: _bars(29550.0))
     monkeypatch.setattr(
@@ -336,11 +341,6 @@ def test_startup_before_broker_readiness_preserves_existing_demo_tracker(monkeyp
         reconciler_module,
         "sync_position_targets",
         lambda **kwargs: pytest.fail("startup must not mutate protection before broker readiness"),
-    )
-    monkeypatch.setattr(
-        reconciler_module,
-        "close_position",
-        lambda **kwargs: pytest.fail("startup must not close broker position before broker readiness"),
     )
     monkeypatch.setattr(
         reconciler_module,

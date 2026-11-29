@@ -85,7 +85,7 @@ DemoCloseOutcomeAmbiguous = CTraderCloseOutcomeAmbiguous
 
 
 def _utc_now() -> datetime:
-    return resolve_clock(None).now().replace(tzinfo=timezone.utc)
+    return resolve_clock(None).now().replace(tzinfo=UTC)
 
 
 class CTraderBrokerAdapter:

@@ -564,7 +564,6 @@ def test_run_once_repairs_demo_protection_on_already_processed_bar(monkeypatch) 
 
     calls = []
     monkeypatch.setattr(engine_module, "get_bars", lambda *args, **kwargs: bars)
-    monkeypatch.setattr(engine_module, "recover_broker_trackers", lambda config: {"ready": True})
     monkeypatch.setattr(
         engine_module,
         "get_broker_status",

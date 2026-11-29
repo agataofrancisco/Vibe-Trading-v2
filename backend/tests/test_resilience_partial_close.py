@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pandas as pd
 import pytest
 
-from backend.domain.models import EngineConfig, WatchlistItem
+from backend.domain.models import BrokerStatus, EngineConfig, WatchlistItem
 from backend.services import broker_ledger, reconciler as reconciler_module
 from backend.services.broker_ledger import reconcile_open_position_ledger
 from backend.services.reconciler import reconcile_open_positions
@@ -232,7 +232,13 @@ def test_reconciler_waits_for_deal_history_then_converges_without_close_submissi
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        lambda: BrokerStatus(
+            connected=True, socket_connected=True, account_authorized=True,
+            symbols_loaded=1, open_positions=1, pending_orders=0, ready=True,
+            broker_mode="demo", account_id=123, account_type="demo",
+            active_host_type="demo", account_verified=True,
+            demo_account_confirmed=True, execution_ready=True,
+        ),
     )
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: broker_rows["rows"])
     monkeypatch.setattr(reconciler_module, "get_bars", lambda *args, **kwargs: _bars())

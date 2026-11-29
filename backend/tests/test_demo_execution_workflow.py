@@ -69,6 +69,8 @@ def _watch() -> WatchlistItem:
 
 
 def _mock_demo_ready(monkeypatch) -> None:
+    # An empty, successfully read broker inventory is required before entry.
+    monkeypatch.setattr("backend.services.execution_engine.list_positions", lambda: [])
     monkeypatch.setattr(
         "backend.services.execution_engine.get_symbol_execution_readiness",
         lambda symbol: (True, "ready"),

@@ -680,7 +680,10 @@ def test_deal_history_uses_ctrader_sdk_response_timeout_keyword(monkeypatch) -> 
         lambda raw: SimpleNamespace(deal=[]),
     )
     monkeypatch.setattr(ctd, "ACCOUNT_ID", 123)
-    monkeypatch.setattr(ctd.time, "time", lambda: 1_790_188_000.0)
+    monkeypatch.setattr(
+        ctd, "resolve_clock",
+        lambda _: SimpleNamespace(now=lambda: datetime.fromtimestamp(1_790_188_000, UTC).replace(tzinfo=None)),
+    )
 
     result = ctd.get_deals_by_position_id(456)
 

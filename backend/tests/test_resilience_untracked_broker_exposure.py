@@ -145,6 +145,7 @@ def _patch_new_entry_dependencies(monkeypatch) -> None:
                 "execution_ready": True,
                 "account_type": "demo",
                 "account_id": 44089601,
+                "active_host_type": "demo",
             },
         )(),
     )

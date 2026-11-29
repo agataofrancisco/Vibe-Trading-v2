@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from backend.agents.quant_evaluation import ABLATION_GROUPS, QuantEvaluator
+from backend.agents.quant_evaluation import ABLATION_GROUPS, AblationPipelineFactory, QuantEvaluator
 from backend.research.trial_ledger import HoldoutViolationError, TrialLedger
-from backend.tests.test_quant_evaluation import _FakeCostModel, _make_config, _make_df
+from backend.tests.test_quant_evaluation import _FakeCostModel, _instrument_reality, _make_config, _make_df
 
 DATA = {"XAUUSD": {"M15": _make_df(n=300)}}
 
@@ -19,6 +19,7 @@ def _evaluator(ledger=None, family=None, primary="B") -> QuantEvaluator:
         timeframes=["M15"],
         cost_model=_FakeCostModel(),
         starting_equity=10_000.0,
+        pipeline_factory=AblationPipelineFactory(instrument_realities={"XAUUSD": _instrument_reality()}),
         ledger=ledger,
         family_id=family,
         primary_group=primary,
@@ -62,8 +63,9 @@ def test_every_fold_and_holdout_replay_is_recorded(tmp_path):
 def test_primary_arm_needing_external_models_is_blocked_not_faked():
     result = _evaluator(primary="F").evaluate(DATA)
     criteria = _criteria(result)
-    assert result["groups"]["F"]["holdout_result"]["state"] == "BLOCKED"
-    assert {criteria[k]["state"] for k in ("P1", "P2", "P7", "P8")} == {"BLOCKED"}
+    assert result["groups"]["F"]["holdout_result"]["state"] == "NOT_RUN"
+    assert {criteria[k]["state"] for k in ("P1", "P2")} == {"BLOCKED"}
+    assert {criteria[k]["state"] for k in ("P7", "P8")} == {"NOT_RUN"}
     assert result["verdict"]["verdict_state"] == "BLOCKED"
     assert result["verdict"]["quantitatively_validated"] is False
 
@@ -93,6 +95,7 @@ def test_holdout_can_stay_reserved(tmp_path):
         config=_make_config(), data_loader=lambda symbol, tf: DATA[symbol][tf], symbols=["XAUUSD"],
         timeframes=["M15"], cost_model=_FakeCostModel(), ledger=ledger, family_id="exploratory:reserved",
         primary_group="B", include_holdout=False,
+        pipeline_factory=AblationPipelineFactory(instrument_realities={"XAUUSD": _instrument_reality()}),
     )
     result = ev.evaluate(DATA)
     trials = ledger.trials("exploratory:reserved")

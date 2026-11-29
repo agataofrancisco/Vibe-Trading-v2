@@ -287,7 +287,7 @@ def test_daily_summary_drawdown_orders_offset_timestamps_by_utc_instant(monkeypa
 
 def test_daily_summary_empty_day_is_deterministic(monkeypatch) -> None:
     save_engine_config(EngineConfig(account_currency="CHF"))
-    monkeypatch.setattr(daily_summary, "_utc_day", lambda: REPORT_DAY)
+    monkeypatch.setattr(daily_summary, "_utc_day", lambda clock=None: REPORT_DAY)
 
     summary = build_daily_summary()
 

@@ -44,7 +44,7 @@ import calendar, time, threading, os, json, math
 # environment variables remain a non-Windows/CI fallback.
 from dotenv import load_dotenv, find_dotenv
 from backend.security.credential_store import get_ctrader_secret
-from backend.core.clock import resolve_clock
+from backend.core.clock import resolve_clock, utc_timestamp
 
 dotenv_path = find_dotenv() or "backend/.env"
 load_dotenv(dotenv_path)
@@ -1790,7 +1790,7 @@ def get_deals_by_position_id(position_id: int, *, from_timestamp: int | None = N
     serialization asynchronously, so leaving a required proto2 field unset can
     surface only as a response timeout. Always populate both fields.
     """
-    now_ms = int(resolve_clock(None).now().timestamp() * 1000)
+    now_ms = int(utc_timestamp(resolve_clock(None).now()) * 1000)
     # Historical endpoints reject future period boundaries.
     end_ms = now_ms if to_timestamp is None else min(now_ms, max(0, int(to_timestamp)))
     start_ms = (
@@ -1826,7 +1826,7 @@ def get_deals_by_position_id(position_id: int, *, from_timestamp: int | None = N
 def get_account_deals(*, from_timestamp: int, to_timestamp: int, max_rows: int = 500):
     """Return raw cTrader account deals for a bounded history window."""
     start_ms = max(0, int(from_timestamp))
-    now_ms = int(resolve_clock(None).now().timestamp() * 1000)
+    now_ms = int(utc_timestamp(resolve_clock(None).now()) * 1000)
     end_ms = min(now_ms, max(0, int(to_timestamp)), 2_147_483_646_000)
     if end_ms < start_ms:
         start_ms, end_ms = end_ms, start_ms
@@ -1851,7 +1851,7 @@ def get_account_deals(*, from_timestamp: int, to_timestamp: int, max_rows: int =
 def get_account_orders(*, from_timestamp: int, to_timestamp: int):
     """Return raw cTrader account orders for a bounded history window."""
     start_ms = max(0, int(from_timestamp))
-    now_ms = int(resolve_clock(None).now().timestamp() * 1000)
+    now_ms = int(utc_timestamp(resolve_clock(None).now()) * 1000)
     end_ms = min(now_ms, max(0, int(to_timestamp)), 2_147_483_646_000)
     if end_ms < start_ms:
         start_ms, end_ms = end_ms, start_ms
@@ -1935,7 +1935,8 @@ def decode_market_execution(event, *, account_id, client_order_id=None,
     """Classify an actual broker event; acceptance alone never confirms a fill."""
     if getattr(event, "ctidTraderAccountId", None) != account_id:
         return {"status": "ambiguous", "error": "Broker response account mismatch"}
-    if hasattr(event, "errorCode"):
+    # Protobuf exposes optional fields as attributes even when absent.
+    if event.HasField("errorCode"):
         return {"status": "order_rejected", "error": str(event.errorCode)}
     try:
         field = event.DESCRIPTOR.fields_by_name["executionType"]
@@ -1998,7 +1999,7 @@ def place_order(
         reference_price=reference_price,
     )
     global _LAST_ORDER_CTX
-    _LAST_ORDER_CTX = {"symbol_id": int(symbol_id), "ts": int(resolve_clock(None).now().timestamp())}
+    _LAST_ORDER_CTX = {"symbol_id": int(symbol_id), "ts": int(utc_timestamp(resolve_clock(None).now()))}
     d = client.send(req, clientMsgId=client_msg_id, responseTimeoutInSeconds=12)
     if order_type.upper() == "MARKET":
         # The execution engine owns post-fill target verification and fail-safe

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from backend.domain.models import BrokerAccountSnapshot, EngineConfig, EngineRuntime, WatchlistItem
+from backend.domain.models import BrokerAccountSnapshot, BrokerStatus, EngineConfig, EngineRuntime, WatchlistItem
 from backend.services.market_data import MarketDataError
 from backend.services.reconciler import reconcile_open_positions, recover_broker_trackers, recover_runtime_state
 from backend.storage.repositories import (
@@ -22,6 +22,16 @@ def _verified_demo_snapshot() -> BrokerAccountSnapshot:
         unrealized_pnl=0.0,
         equity=20_000.0,
         verified=True,
+    )
+
+
+def _ready_demo_status() -> BrokerStatus:
+    return BrokerStatus(
+        connected=True, socket_connected=True, account_authorized=True,
+        symbols_loaded=1, open_positions=1, pending_orders=0, ready=True,
+        broker_mode="demo", account_id=123, account_type="demo",
+        active_host_type="demo", account_verified=True,
+        demo_account_confirmed=True, execution_ready=True,
     )
 
 
@@ -240,7 +250,7 @@ def test_recover_demo_broker_tracker_from_tradeagent_intent(monkeypatch) -> None
 
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _ready_demo_status,
     )
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_account_snapshot",
@@ -347,7 +357,7 @@ def test_recover_demo_broker_tracker_attaches_id_to_legacy_local_tracker(monkeyp
 
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _ready_demo_status,
     )
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_account_snapshot",
@@ -416,7 +426,7 @@ def test_demo_reconcile_does_not_replace_missing_persisted_id_with_same_side_pos
     monkeypatch.setattr("backend.services.reconciler.get_bars", _fake_bars)
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _ready_demo_status,
     )
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_account_snapshot",
@@ -490,7 +500,7 @@ def test_demo_reconcile_does_not_locally_close_while_broker_position_is_open(mon
     monkeypatch.setattr("backend.services.reconciler.get_bars", _fake_bars)
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _ready_demo_status,
     )
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_account_snapshot",
@@ -568,7 +578,7 @@ def test_demo_reconcile_closes_broker_when_take_profit_was_already_crossed(monke
     monkeypatch.setattr("backend.services.reconciler.get_bars", _fake_bars)
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_status",
-        lambda: type("S", (), {"execution_ready": True})(),
+        _ready_demo_status,
     )
     monkeypatch.setattr(
         "backend.services.reconciler.get_broker_account_snapshot",

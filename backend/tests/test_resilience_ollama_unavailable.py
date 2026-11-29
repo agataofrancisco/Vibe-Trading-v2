@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -42,7 +44,11 @@ def test_model_failure_cache_rechecks_after_five_seconds_and_recovers(monkeypatc
 
     monkeypatch.setattr(model_service, "_CACHED_TAGS", failure)
     monkeypatch.setattr(model_service, "_LAST_FETCH_TS", 100.0)
-    monkeypatch.setattr(model_service.time, "time", lambda: clock["now"])
+    monkeypatch.setattr(
+        model_service,
+        "resolve_clock",
+        lambda _: SimpleNamespace(now=lambda: datetime.fromtimestamp(clock["now"], UTC)),
+    )
 
     class FakeResponse:
         status_code = 200

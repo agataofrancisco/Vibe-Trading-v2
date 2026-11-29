@@ -113,7 +113,9 @@ def _healthy_broker() -> BrokerStatus:
         ready=True,
         market_data_ready=True,
         broker_mode="demo",
+        account_id=123,
         account_type="demo",
+        active_host_type="demo",
         account_verified=True,
         demo_account_confirmed=True,
         execution_ready=True,
@@ -377,7 +379,7 @@ def test_startup_reconciliation_applies_same_failsafe_close_policy(monkeypatch) 
     monkeypatch.setattr(
         reconciler_module,
         "get_broker_status",
-        lambda: type("Status", (), {"execution_ready": True})(),
+        _healthy_broker,
     )
     monkeypatch.setattr(reconciler_module, "list_positions", lambda: [row])
     monkeypatch.setattr(

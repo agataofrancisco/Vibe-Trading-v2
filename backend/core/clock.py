@@ -27,6 +27,11 @@ def to_naive_utc(value: datetime) -> datetime:
     return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo is not None else value
 
 
+def utc_timestamp(value: datetime) -> float:
+    """Convert the project's naive UTC clock value to Unix seconds."""
+    return value.replace(tzinfo=UTC).timestamp() if value.tzinfo is None else value.timestamp()
+
+
 class SystemClock:
     """Wall clock. The only place in production code that reads it."""
 
