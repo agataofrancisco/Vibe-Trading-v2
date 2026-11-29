@@ -1,0 +1,1 @@
+{"at": "2026-11-28T15:25:34.946560", "event": "register", "family_id": "g3_protocol_v1", "hypothesis": "02-quant-protocol.md (26/11/2026): the deterministic pipeline (agents -> local score -> Risk Gate) with realistic costs yields positive net out-of-sample expectancy on XAUUSD, EURUSD and GBPUSD; external Jev and DeepSeek are promoted only with measurable incremental value."}

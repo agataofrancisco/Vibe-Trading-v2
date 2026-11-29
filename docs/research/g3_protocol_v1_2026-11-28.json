@@ -1,0 +1,1345 @@
+{
+ "family": "g3_protocol_v1",
+ "evaluate_holdout": false,
+ "symbols": {
+  "XAUUSD": {
+   "folds": {
+    "A": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "A": {
+        "trades": 2,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 6,
+        "orchestrator_rejected": 3,
+        "orchestrator_reasons": {
+         "agent_concurrent_cap": 3
+        },
+        "net_r_total": -2.0331847558218987,
+        "gross_r_total": -1.9987134570296579,
+        "cost_r_total": 0.034471298792241166,
+        "expectancy_r": -1.0165923779109494,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 2.0331847558218987,
+        "unresolved": 1,
+        "mtm_pnl_currency": 0.01098559262667266,
+        "event_count": 2095,
+        "group": "A",
+        "group_hash": "0badac3c",
+        "components": [
+         "deterministic"
+        ],
+        "shadow_only": false,
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ],
+    "B": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "B": {
+        "trades": 3,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 3,
+        "orchestrator_rejected": 6,
+        "orchestrator_reasons": {
+         "agent_concurrent_cap": 5,
+         "below_jev_probability": 1
+        },
+        "net_r_total": -3.0546740558577508,
+        "gross_r_total": -2.999388324541716,
+        "cost_r_total": 0.05528573131603462,
+        "expectancy_r": -1.018224685285917,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 3.0546740558577503,
+        "unresolved": 0,
+        "mtm_pnl_currency": 0,
+        "event_count": 2095,
+        "group": "B",
+        "group_hash": "83efee8e",
+        "components": [
+         "deterministic",
+         "local"
+        ],
+        "shadow_only": false,
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ],
+    "C": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "C": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "C",
+        "components": [
+         "deterministic",
+         "local",
+         "jev"
+        ],
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ],
+    "D": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "D": {
+        "state": "BLOCKED",
+        "reason": "no client configured for deepseek (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "D",
+        "components": [
+         "deterministic",
+         "local",
+         "deepseek"
+        ],
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ],
+    "E": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "E": {
+        "state": "BLOCKED",
+        "reason": "no client configured for qwen (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "E",
+        "components": [
+         "deterministic",
+         "local",
+         "qwen"
+        ],
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ],
+    "F": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "F": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, deepseek (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "F",
+        "components": [
+         "deterministic",
+         "local",
+         "jev",
+         "deepseek"
+        ],
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ],
+    "G": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "G": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, qwen (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "G",
+        "components": [
+         "deterministic",
+         "local",
+         "jev",
+         "qwen"
+        ],
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ],
+    "H": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T22:00:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T16:15:00",
+      "group_results": {
+       "H": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, reasoning (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "H",
+        "components": [
+         "jev",
+         "reasoning"
+        ],
+        "test_window": {
+         "start": 2408,
+         "end": 2922
+        }
+       }
+      }
+     }
+    ]
+   },
+   "aggregate": {
+    "A": {
+     "folds": 1,
+     "mean_net_r": -2.0331847558218987,
+     "total_net_r": -2.0331847558218987,
+     "positive_folds": 0
+    },
+    "B": {
+     "folds": 1,
+     "mean_net_r": -3.0546740558577508,
+     "total_net_r": -3.0546740558577508,
+     "positive_folds": 0
+    },
+    "C": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "D": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "E": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "F": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "G": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "H": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    }
+   },
+   "verdict": {
+    "quantitatively_validated": false,
+    "verdict_state": "FAIL",
+    "criteria": [
+     {
+      "id": "P1",
+      "name": "Positive expectancy",
+      "passed": false,
+      "value": 0.0,
+      "threshold": "> 0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P2",
+      "name": "Profit factor",
+      "passed": false,
+      "value": null,
+      "threshold": ">= 1.2",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P3",
+      "name": "Max drawdown",
+      "passed": false,
+      "value": 0.0,
+      "threshold": "<= 15.0%",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P4",
+      "name": "Sample size",
+      "passed": false,
+      "value": 0,
+      "threshold": ">= 300",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P5",
+      "name": "Hybrid beats baseline",
+      "passed": false,
+      "value": 0.0,
+      "threshold": ">= baseline 0.0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P6",
+      "name": "Cost stress robustness",
+      "passed": false,
+      "value": null,
+      "threshold": "spread \u00d71.5 and \u00d72.0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P7",
+      "name": "Deflated Sharpe",
+      "threshold": ">= 0.95",
+      "passed": false,
+      "value": 1.3718634006121277e-05,
+      "n_trials": 2,
+      "state": "FAIL"
+     },
+     {
+      "id": "P8",
+      "name": "Probability of backtest overfitting",
+      "threshold": "<= 0.2",
+      "passed": false,
+      "value": null,
+      "state": "INSUFFICIENT_EVIDENCE",
+      "reason": "needs at least 32 aligned observations"
+     }
+    ],
+    "primary_group": "B",
+    "holdout_trades": 0,
+    "holdout_expectancy_r": 0.0,
+    "holdout_profit_factor": null,
+    "holdout_max_drawdown_r": 0.0,
+    "baseline_net_r": 0.0,
+    "hybrid_net_r": 0.0,
+    "reason": "One or more criteria failed"
+   },
+   "manifest": {
+    "commit": "3ebad6b7a8387c5437910260bf943bfbdedb9f39",
+    "data_hash": "c3b5643ffc0e021780bdbac9",
+    "symbols": [
+     "XAUUSD"
+    ],
+    "timeframes": [
+     "D1",
+     "H1",
+     "H4",
+     "M15",
+     "W1"
+    ],
+    "starting_equity": 10.0,
+    "cost_model": {
+     "spread_bps": 1.0,
+     "commission_bps": 0.5,
+     "slippage_bps": 0.5,
+     "total_bps": 3.0,
+     "adverse_stop_gap": true
+    },
+    "wf_config": {
+     "train_pct": 0.7,
+     "validation_pct": 0.15,
+     "holdout_pct": 0.15,
+     "purge_bars": 5,
+     "embargo_bars": 5,
+     "min_train_bars": 100,
+     "min_test_bars": 30,
+     "folds": 3
+    },
+    "n_bars": 4038,
+    "include_holdout": false,
+    "holdout_start": 3433,
+    "holdout_end": 4038,
+    "min_sample_size": 300,
+    "max_drawdown_tolerance_pct": 15.0,
+    "profit_factor_min": 1.2,
+    "generated_at": "2026-11-28T15:28:29.582488"
+   }
+  },
+  "EURUSD": {
+   "folds": {
+    "A": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "A": {
+        "trades": 1,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 5,
+        "orchestrator_rejected": 3,
+        "orchestrator_reasons": {
+         "agent_concurrent_cap": 3
+        },
+        "net_r_total": -1.058686625766868,
+        "gross_r_total": -1.0047938364959297,
+        "cost_r_total": 0.05389278927093813,
+        "expectancy_r": -1.058686625766868,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 1.058686625766868,
+        "unresolved": 1,
+        "mtm_pnl_currency": -0.00585911141851177,
+        "event_count": 2161,
+        "group": "A",
+        "group_hash": "0badac3c",
+        "components": [
+         "deterministic"
+        ],
+        "shadow_only": false,
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "B": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "B": {
+        "trades": 3,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 3,
+        "orchestrator_rejected": 5,
+        "orchestrator_reasons": {
+         "agent_concurrent_cap": 2,
+         "below_jev_probability": 3
+        },
+        "net_r_total": -3.4987289200803833,
+        "gross_r_total": -3.037763601473916,
+        "cost_r_total": 0.460965318606467,
+        "expectancy_r": -1.1662429733601278,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 3.4987289200803833,
+        "unresolved": 0,
+        "mtm_pnl_currency": 0,
+        "event_count": 2161,
+        "group": "B",
+        "group_hash": "83efee8e",
+        "components": [
+         "deterministic",
+         "local"
+        ],
+        "shadow_only": false,
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "C": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "C": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "C",
+        "components": [
+         "deterministic",
+         "local",
+         "jev"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "D": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "D": {
+        "state": "BLOCKED",
+        "reason": "no client configured for deepseek (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "D",
+        "components": [
+         "deterministic",
+         "local",
+         "deepseek"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "E": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "E": {
+        "state": "BLOCKED",
+        "reason": "no client configured for qwen (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "E",
+        "components": [
+         "deterministic",
+         "local",
+         "qwen"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "F": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "F": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, deepseek (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "F",
+        "components": [
+         "deterministic",
+         "local",
+         "jev",
+         "deepseek"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "G": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "G": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, qwen (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "G",
+        "components": [
+         "deterministic",
+         "local",
+         "jev",
+         "qwen"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "H": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "H": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, reasoning (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "H",
+        "components": [
+         "jev",
+         "reasoning"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ]
+   },
+   "aggregate": {
+    "A": {
+     "folds": 1,
+     "mean_net_r": -1.058686625766868,
+     "total_net_r": -1.058686625766868,
+     "positive_folds": 0
+    },
+    "B": {
+     "folds": 1,
+     "mean_net_r": -3.4987289200803833,
+     "total_net_r": -3.4987289200803833,
+     "positive_folds": 0
+    },
+    "C": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "D": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "E": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "F": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "G": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "H": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    }
+   },
+   "verdict": {
+    "quantitatively_validated": false,
+    "verdict_state": "FAIL",
+    "criteria": [
+     {
+      "id": "P1",
+      "name": "Positive expectancy",
+      "passed": false,
+      "value": 0.0,
+      "threshold": "> 0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P2",
+      "name": "Profit factor",
+      "passed": false,
+      "value": null,
+      "threshold": ">= 1.2",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P3",
+      "name": "Max drawdown",
+      "passed": false,
+      "value": 0.0,
+      "threshold": "<= 15.0%",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P4",
+      "name": "Sample size",
+      "passed": false,
+      "value": 0,
+      "threshold": ">= 300",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P5",
+      "name": "Hybrid beats baseline",
+      "passed": false,
+      "value": 0.0,
+      "threshold": ">= baseline 0.0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P6",
+      "name": "Cost stress robustness",
+      "passed": false,
+      "value": null,
+      "threshold": "spread \u00d71.5 and \u00d72.0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P7",
+      "name": "Deflated Sharpe",
+      "threshold": ">= 0.95",
+      "passed": false,
+      "value": 0.0,
+      "n_trials": 4,
+      "state": "FAIL"
+     },
+     {
+      "id": "P8",
+      "name": "Probability of backtest overfitting",
+      "threshold": "<= 0.2",
+      "passed": false,
+      "value": null,
+      "state": "INSUFFICIENT_EVIDENCE",
+      "reason": "needs at least 32 aligned observations"
+     }
+    ],
+    "primary_group": "B",
+    "holdout_trades": 0,
+    "holdout_expectancy_r": 0.0,
+    "holdout_profit_factor": null,
+    "holdout_max_drawdown_r": 0.0,
+    "baseline_net_r": 0.0,
+    "hybrid_net_r": 0.0,
+    "reason": "One or more criteria failed"
+   },
+   "manifest": {
+    "commit": "3ebad6b7a8387c5437910260bf943bfbdedb9f39",
+    "data_hash": "2cc022853fe3f9eba4dc50e1",
+    "symbols": [
+     "EURUSD"
+    ],
+    "timeframes": [
+     "D1",
+     "H1",
+     "H4",
+     "M15",
+     "W1"
+    ],
+    "starting_equity": 10.0,
+    "cost_model": {
+     "spread_bps": 1.0,
+     "commission_bps": 0.5,
+     "slippage_bps": 0.5,
+     "total_bps": 3.0,
+     "adverse_stop_gap": true
+    },
+    "wf_config": {
+     "train_pct": 0.7,
+     "validation_pct": 0.15,
+     "holdout_pct": 0.15,
+     "purge_bars": 5,
+     "embargo_bars": 5,
+     "min_train_bars": 100,
+     "min_test_bars": 30,
+     "folds": 3
+    },
+    "n_bars": 4220,
+    "include_holdout": false,
+    "holdout_start": 3587,
+    "holdout_end": 4220,
+    "min_sample_size": 300,
+    "max_drawdown_tolerance_pct": 15.0,
+    "profit_factor_min": 1.2,
+    "generated_at": "2026-11-28T15:30:04.369028"
+   }
+  },
+  "GBPUSD": {
+   "folds": {
+    "A": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "A": {
+        "trades": 2,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 6,
+        "orchestrator_rejected": 3,
+        "orchestrator_reasons": {
+         "agent_concurrent_cap": 3
+        },
+        "net_r_total": -2.1638904994868757,
+        "gross_r_total": -2.001073030253584,
+        "cost_r_total": 0.16281746923329152,
+        "expectancy_r": -1.0819452497434379,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 2.1638904994868757,
+        "unresolved": 1,
+        "mtm_pnl_currency": 0.030801057981065454,
+        "event_count": 2161,
+        "group": "A",
+        "group_hash": "0badac3c",
+        "components": [
+         "deterministic"
+        ],
+        "shadow_only": false,
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "B": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "B": {
+        "trades": 2,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 2,
+        "orchestrator_rejected": 7,
+        "orchestrator_reasons": {
+         "agent_concurrent_cap": 3,
+         "below_jev_probability": 4
+        },
+        "net_r_total": -2.221968297207368,
+        "gross_r_total": -2.0061224753587945,
+        "cost_r_total": 0.21584582184857323,
+        "expectancy_r": -1.110984148603684,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 2.221968297207368,
+        "unresolved": 0,
+        "mtm_pnl_currency": 0,
+        "event_count": 2161,
+        "group": "B",
+        "group_hash": "83efee8e",
+        "components": [
+         "deterministic",
+         "local"
+        ],
+        "shadow_only": false,
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "C": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "C": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "C",
+        "components": [
+         "deterministic",
+         "local",
+         "jev"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "D": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "D": {
+        "state": "BLOCKED",
+        "reason": "no client configured for deepseek (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "D",
+        "components": [
+         "deterministic",
+         "local",
+         "deepseek"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "E": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "E": {
+        "state": "BLOCKED",
+        "reason": "no client configured for qwen (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "E",
+        "components": [
+         "deterministic",
+         "local",
+         "qwen"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "F": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "F": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, deepseek (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "F",
+        "components": [
+         "deterministic",
+         "local",
+         "jev",
+         "deepseek"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "G": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "G": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, qwen (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "G",
+        "components": [
+         "deterministic",
+         "local",
+         "jev",
+         "qwen"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ],
+    "H": [
+     {
+      "fold": 1,
+      "train_start": "2026-09-27T21:15:00",
+      "train_end": "2026-11-03T01:30:00",
+      "test_start": "2026-11-03T03:00:00",
+      "test_end": "2026-11-10T17:15:00",
+      "group_results": {
+       "H": {
+        "state": "BLOCKED",
+        "reason": "no client configured for jev, reasoning (record cassettes or pass ai_clients)",
+        "trades": 0,
+        "group": "H",
+        "components": [
+         "jev",
+         "reasoning"
+        ],
+        "test_window": {
+         "start": 2515,
+         "end": 3053
+        }
+       }
+      }
+     }
+    ]
+   },
+   "aggregate": {
+    "A": {
+     "folds": 1,
+     "mean_net_r": -2.1638904994868757,
+     "total_net_r": -2.1638904994868757,
+     "positive_folds": 0
+    },
+    "B": {
+     "folds": 1,
+     "mean_net_r": -2.221968297207368,
+     "total_net_r": -2.221968297207368,
+     "positive_folds": 0
+    },
+    "C": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "D": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "E": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "F": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "G": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    },
+    "H": {
+     "folds": 1,
+     "mean_net_r": 0.0,
+     "total_net_r": 0.0,
+     "positive_folds": 0
+    }
+   },
+   "verdict": {
+    "quantitatively_validated": false,
+    "verdict_state": "FAIL",
+    "criteria": [
+     {
+      "id": "P1",
+      "name": "Positive expectancy",
+      "passed": false,
+      "value": 0.0,
+      "threshold": "> 0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P2",
+      "name": "Profit factor",
+      "passed": false,
+      "value": null,
+      "threshold": ">= 1.2",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P3",
+      "name": "Max drawdown",
+      "passed": false,
+      "value": 0.0,
+      "threshold": "<= 15.0%",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P4",
+      "name": "Sample size",
+      "passed": false,
+      "value": 0,
+      "threshold": ">= 300",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P5",
+      "name": "Hybrid beats baseline",
+      "passed": false,
+      "value": 0.0,
+      "threshold": ">= baseline 0.0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P6",
+      "name": "Cost stress robustness",
+      "passed": false,
+      "value": null,
+      "threshold": "spread \u00d71.5 and \u00d72.0",
+      "state": "NOT_RUN",
+      "reason": "holdout reserved: not evaluated until the operator's decision"
+     },
+     {
+      "id": "P7",
+      "name": "Deflated Sharpe",
+      "threshold": ">= 0.95",
+      "passed": false,
+      "value": 0.0,
+      "n_trials": 6,
+      "state": "FAIL"
+     },
+     {
+      "id": "P8",
+      "name": "Probability of backtest overfitting",
+      "threshold": "<= 0.2",
+      "passed": false,
+      "value": null,
+      "state": "INSUFFICIENT_EVIDENCE",
+      "reason": "needs at least 32 aligned observations"
+     }
+    ],
+    "primary_group": "B",
+    "holdout_trades": 0,
+    "holdout_expectancy_r": 0.0,
+    "holdout_profit_factor": null,
+    "holdout_max_drawdown_r": 0.0,
+    "baseline_net_r": 0.0,
+    "hybrid_net_r": 0.0,
+    "reason": "One or more criteria failed"
+   },
+   "manifest": {
+    "commit": "3ebad6b7a8387c5437910260bf943bfbdedb9f39",
+    "data_hash": "831ef6db854aecc1782737e5",
+    "symbols": [
+     "GBPUSD"
+    ],
+    "timeframes": [
+     "D1",
+     "H1",
+     "H4",
+     "M15",
+     "W1"
+    ],
+    "starting_equity": 10.0,
+    "cost_model": {
+     "spread_bps": 1.0,
+     "commission_bps": 0.5,
+     "slippage_bps": 0.5,
+     "total_bps": 3.0,
+     "adverse_stop_gap": true
+    },
+    "wf_config": {
+     "train_pct": 0.7,
+     "validation_pct": 0.15,
+     "holdout_pct": 0.15,
+     "purge_bars": 5,
+     "embargo_bars": 5,
+     "min_train_bars": 100,
+     "min_test_bars": 30,
+     "folds": 3
+    },
+    "n_bars": 4220,
+    "include_holdout": false,
+    "holdout_start": 3587,
+    "holdout_end": 4220,
+    "min_sample_size": 300,
+    "max_drawdown_tolerance_pct": 15.0,
+    "profit_factor_min": 1.2,
+    "generated_at": "2026-11-28T15:31:18.274161"
+   }
+  }
+ },
+ "family_report": {
+  "family_id": "g3_protocol_v1",
+  "exploratory": false,
+  "state": {
+   "family_id": "g3_protocol_v1",
+   "registered": true,
+   "preregistered": true,
+   "hypothesis": "02-quant-protocol.md (26/11/2026): the deterministic pipeline (agents -> local score -> Risk Gate) with realistic costs yields positive net out-of-sample expectancy on XAUUSD, EURUSD and GBPUSD; external Jev and DeepSeek are promoted only with measurable incremental value.",
+   "frozen": false,
+   "arms": [],
+   "invalidated": null
+  },
+  "n_trials": 6,
+  "n_recorded": 6,
+  "n_invalid_leakage": 0,
+  "selected_candidate": "5fee1d3040af32bfc2b720c9",
+  "dsr": {
+   "sharpe": -6.222961385904173,
+   "n_obs": 3,
+   "n_trials": 6,
+   "sharpe_variance": 21857.077842278803,
+   "threshold": 192.21462674579556,
+   "psr": 1.1307621505807219e-13,
+   "dsr": 0.0,
+   "basis": "trade_returns"
+  },
+  "dsr_passed": false,
+  "pbo": {
+   "pbo": null,
+   "n_strategies": 6,
+   "n_observations": 4,
+   "partitions": 16,
+   "combinations": 0,
+   "reason": "needs at least 32 aligned observations"
+  },
+  "pbo_candidates": [
+   "25ef7823f2036f04e28de76a",
+   "57be349f823f9da61aa64271",
+   "5b6ed8274d9cf88beab280fb",
+   "5fee1d3040af32bfc2b720c9",
+   "94e1e0acffef273c8c5a3473",
+   "b87a9475e908e7465e743230"
+  ],
+  "pbo_passed": false,
+  "evaporation": [
+   {
+    "trial": 1,
+    "best_sharpe": -324.0454448563355,
+    "threshold": 0.0
+   },
+   {
+    "trial": 2,
+    "best_sharpe": -283.3405768633816,
+    "threshold": 14.959956006978521
+   },
+   {
+    "trial": 4,
+    "best_sharpe": -6.222961385904173,
+    "threshold": 147.48924004752962
+   },
+   {
+    "trial": 5,
+    "best_sharpe": -6.222961385904173,
+    "threshold": 174.94259112900613
+   },
+   {
+    "trial": 6,
+    "best_sharpe": -6.222961385904173,
+    "threshold": 176.31475983780803
+   }
+  ],
+  "search_exhausted": true,
+  "holdout": [],
+  "promotion_eligible": true,
+  "recommendation": "stop searching: the deflation threshold has caught up with the best result"
+ }
+}

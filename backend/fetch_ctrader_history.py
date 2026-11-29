@@ -43,6 +43,7 @@ from twisted.internet import reactor
 from twisted.internet.defer import inlineCallbacks
 
 from backend.security.credential_store import get_ctrader_secret
+from backend.core.clock import resolve_clock
 
 PRICE_SCALE = 100_000.0
 DEFAULT_OUTPUT_DIR = Path("data/ctrader_history")
@@ -218,7 +219,7 @@ def _download(
     summary: dict[str, object] = {
         "host": host_type,
         "account_id": account_id,
-        "downloaded_at": datetime.now(timezone.utc).isoformat(),
+        "downloaded_at": resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat(),
         "files": {},
     }
 
@@ -283,7 +284,7 @@ def _download(
             for s in getattr(details_payload, "symbol", [])
         }
 
-        to_dt = datetime.now(timezone.utc)
+        to_dt = resolve_clock(None).now().replace(tzinfo=timezone.utc)
         from_dt = to_dt - timedelta(days=days)
         to_ms = int(to_dt.timestamp() * 1000)
         from_ms = int(from_dt.timestamp() * 1000)

@@ -196,7 +196,7 @@ def test_run_once_counts_stale_market_skip_without_consuming_bar(monkeypatch) ->
 
 def test_fresh_bar_recovery_processes_once_and_prevents_duplicate_replay(monkeypatch) -> None:
     stale_at = datetime.now(UTC) - timedelta(minutes=20)
-    fresh_at = datetime.now(UTC) - timedelta(minutes=1)
+    fresh_at = datetime.now(UTC) - timedelta(minutes=6)  # closed M5 bar, still fresh
     current = {"bars": _bars(stale_at)}
     engine = V2Engine()
     bar_state: dict[str, int] = {}

@@ -1,32 +1,30 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any, Dict
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import EngineConfig
 from backend.services.broker import (
     CTraderProtectionSyncFailure,
-    close_position,
     get_broker_account_snapshot,
     get_broker_status,
     get_instrument_spec,
     list_positions,
     sync_position_targets,
 )
-from backend.services.market_data import MarketDataError, get_bars
-from backend.services.close_safety import attempt_verified_close
-from backend.services.financial_units import resolve_monetary_basis
 from backend.services.broker_ledger import (
     close_local_position_from_broker,
     reconcile_open_position_ledger,
 )
 from backend.services.broker_position_match import match_broker_position
+from backend.services.close_safety import attempt_verified_close
+from backend.services.financial_units import resolve_monetary_basis
+from backend.services.market_data import MarketDataError, get_bars
 from backend.services.paper_book import apply_mark, reconcile_position
 from backend.services.protection_safety import fail_safe_close_unverified_position
 from backend.storage.repositories import (
     add_paper_event,
     add_trade_audit,
-    close_paper_position,
     get_position_by_id,
     list_order_intents,
     list_paper_positions,
@@ -285,14 +283,17 @@ def recover_demo_broker_trackers(config: EngineConfig | None = None) -> Dict[str
     return recover_broker_trackers(config)
 
 
-def recover_runtime_state(config: EngineConfig | None = None) -> Dict[str, Any]:
+def recover_runtime_state(
+    config: EngineConfig | None = None,
+    clock: Clock | None = None,
+) -> Dict[str, Any]:
     cfg = config or load_engine_config(EngineConfig())
     runtime = load_runtime()
     runtime.running = cfg.enabled
     runtime.loop_active = False
     runtime.last_error = None
     runtime.active_watchlist = [f"{item.symbol.upper()}:{item.timeframe.upper()}" for item in cfg.watchlist if item.enabled]
-    runtime.last_reconcile_at = datetime.now(UTC).replace(tzinfo=None)
+    runtime.last_reconcile_at = resolve_clock(clock).now()
     runtime.last_reconcile_summary = f"runtime_recovered watchlist={len(runtime.active_watchlist)} enabled={cfg.enabled}"
     save_runtime(runtime)
     add_paper_event(
@@ -306,7 +307,10 @@ def recover_runtime_state(config: EngineConfig | None = None) -> Dict[str, Any]:
     }
 
 
-def reconcile_open_positions(reason: str = "manual") -> Dict[str, Any]:
+def reconcile_open_positions(
+    reason: str = "manual",
+    clock: Clock | None = None,
+) -> Dict[str, Any]:
     cfg = load_engine_config(EngineConfig())
     if cfg.ctrader_autotrade:
         try:
@@ -525,7 +529,7 @@ def reconcile_open_positions(reason: str = "manual") -> Dict[str, Any]:
             closed += 1
 
     runtime = load_runtime()
-    runtime.last_reconcile_at = datetime.now(UTC).replace(tzinfo=None)
+    runtime.last_reconcile_at = resolve_clock(clock).now()
     runtime.last_reconcile_summary = f"checked={checked} closed={closed} skipped={skipped} reason={reason}"
     save_runtime(runtime)
     add_paper_event(

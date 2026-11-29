@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any, Mapping
 
 from backend.agents.performance import AgentMetrics
+from backend.core.clock import resolve_clock
 from backend.domain.agent_models import (
     GlobalRiskDecision,
     JevVerdict,
@@ -15,7 +16,7 @@ from backend.storage.db import get_db
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return resolve_clock(None).now()
 
 
 def _iso(value: datetime | None) -> str:

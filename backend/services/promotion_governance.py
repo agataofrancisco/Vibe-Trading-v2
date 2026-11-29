@@ -7,11 +7,12 @@ Every promotion is recorded with operator, reason, SHA-256, window, metrics
 and policy version. A strategy without a promotion record is not eligible.
 """
 
-import hashlib
 import threading
-from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Optional
+
+from backend.core.clock import Clock, resolve_clock
 
 
 class PromotionError(RuntimeError):
@@ -106,11 +107,12 @@ class PromotionStore:
         window: str,
         metrics: dict[str, Any],
         policy_version: str,
+        clock: Clock | None = None,
     ) -> PromotionRecord:
         """Record a promotion. Returns the PromotionRecord."""
         import json
 
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = resolve_clock(clock).now()
         metrics_json = json.dumps(metrics, sort_keys=True)
 
         with self._lock:

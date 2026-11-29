@@ -3,6 +3,7 @@ from typing import Any, Dict, List
 
 import httpx
 
+from backend.core.clock import resolve_clock
 from backend.llm_analyzer import FALLBACK_MODEL, MODEL_DEFAULT, OLLAMA_URL, warm_ollama
 
 # Simple cache to prevent blocking the UI
@@ -52,7 +53,7 @@ def _cache_ttl(entry: Dict[str, Any]) -> float:
 
 async def fetch_tags(timeout: float = 10.0, force_refresh: bool = False) -> Dict[str, Any]:
     global _CACHED_TAGS, _LAST_FETCH_TS
-    now = time.time()
+    now = resolve_clock(None).now().timestamp()
     if (
         not force_refresh
         and _CACHED_TAGS

@@ -9,6 +9,8 @@ from typing import Callable, Iterable, Mapping
 
 import pandas as pd
 
+from backend.core.clock import Clock, resolve_clock
+from backend.core.market_data_gateway import closed_bars
 from backend.domain.models import utcnow_naive
 from backend.services.causal_snapshot import (
     CausalSnapshot,
@@ -223,7 +225,14 @@ def _build_snapshot_from_results(
     symbol: str,
     timeframes: tuple[str, ...],
     results: Mapping[str, object],
+    decision_time: datetime | None = None,
 ) -> MarketSnapshot:
+    """Assemble frames, keeping only bars already closed at ``decision_time``.
+
+    Brokers are queried up to "now", so the last bar returned can still be
+    forming. Agents must never decide on it: replay never shows it to them, and
+    live must match replay (same rule: ``backend.core.market_data_gateway.closed_bars``).
+    """
     snapshot = MarketSnapshot(symbol=symbol.upper())
     for timeframe in timeframes:
         result = results.get(timeframe)
@@ -237,8 +246,54 @@ def _build_snapshot_from_results(
         if frame is None or frame.empty:
             snapshot.errors[timeframe] = "No bars returned."
             continue
+        source = str(frame.attrs.get("bar_source", "broker"))
+        if decision_time is not None:
+            closed = closed_bars(frame, timeframe, decision_time)
+            if closed is None or closed.empty:
+                snapshot.errors[timeframe] = (
+                    f"No closed bars at {decision_time.isoformat()} (only a forming bar was returned)."
+                )
+                continue
+            if len(closed) != len(frame):
+                closed = closed.copy()
+                closed.attrs.update(frame.attrs)
+                closed.attrs["forming_bars_dropped"] = len(frame) - len(closed)
+                if "close" in frame.columns:
+                    # Freshest price, for marking open positions only (never a signal input).
+                    closed.attrs["forming_close"] = float(frame["close"].iloc[-1])
+            frame = closed
         snapshot.frames[timeframe] = frame
-        snapshot.sources[timeframe] = str(frame.attrs.get("bar_source", "broker"))
+        snapshot.sources[timeframe] = source
+    return snapshot
+
+
+def _finish_snapshot(
+    symbol: str,
+    normalized: tuple[str, ...],
+    results: Mapping[str, object],
+    *,
+    key: tuple,
+    as_of: datetime | None,
+    session_timezone: str,
+    clock: Clock | None,
+) -> MarketSnapshot:
+    """Shared tail of the sync and async builders (one place, so they cannot drift)."""
+    decision_time = resolve_clock(clock).now()
+    snapshot = _build_snapshot_from_results(symbol, normalized, results, decision_time)
+    trigger_df = snapshot.frames.get(normalized[0].upper())
+    # The trigger timeframe may have timed out or held only a forming bar (degraded snapshot).
+    trigger_ok = trigger_df is not None and isinstance(trigger_df.index, pd.DatetimeIndex) and len(trigger_df) > 0
+
+    # Pin as_of to the latest closed bar of the trigger timeframe when not given.
+    if as_of is None:
+        as_of = trigger_df.index[-1].to_pydatetime() if trigger_ok else utcnow_naive()
+    snapshot.as_of = _utc_naive(as_of)
+
+    # Session from the latest closed bar of the primary timeframe.
+    session_ts = trigger_df.index[-1].to_pydatetime() if trigger_ok else None
+    snapshot.session = compute_session(session_ts, timezone_name=session_timezone)
+
+    _store_snapshot(key, snapshot)
     return snapshot
 
 
@@ -254,6 +309,7 @@ def build_market_snapshot(
     cache_ttl_sec: float = 5.0,
     as_of: datetime | None = None,
     session_timezone: str = "Europe/London",
+    clock: Clock | None = None,
 ) -> MarketSnapshot:
     """Fetch several timeframes synchronously, degrading missing ones.
 
@@ -262,7 +318,8 @@ def build_market_snapshot(
     multi-timeframe view repeatedly.
 
     ``as_of`` pins the decision time; when omitted it is derived from the
-    latest closed bar of the primary timeframe. ``session_timezone`` selects
+    latest closed bar of the primary timeframe. Bars still forming at
+    ``clock.now()`` (default: system clock) are dropped before agents see them. ``session_timezone`` selects
     the IANA timezone used for session labels (DST is handled by zoneinfo).
     """
 
@@ -295,31 +352,9 @@ def build_market_snapshot(
         except Exception as exc:  # one bad timeframe must not kill the bundle
             results[timeframe] = exc
 
-    snapshot = _build_snapshot_from_results(symbol, normalized, results)
-
-    # Pin as_of to the latest closed bar of the trigger timeframe when not given.
-    if as_of is None:
-        trigger_df = snapshot.frames.get(normalized[0].upper())
-        # The trigger timeframe may have timed out (degraded snapshot).
-        if (
-            trigger_df is not None
-            and isinstance(trigger_df.index, pd.DatetimeIndex)
-            and len(trigger_df) > 0
-        ):
-            as_of = trigger_df.index[-1].to_pydatetime()
-        else:
-            as_of = utcnow_naive()
-    snapshot.as_of = _utc_naive(as_of)
-
-    # Compute session from the latest bar of the primary timeframe.
-    primary_df = snapshot.frames.get(normalized[0].upper())
-    session_ts = None
-    if isinstance(primary_df.index, pd.DatetimeIndex) and len(primary_df) > 0:
-        session_ts = primary_df.index[-1].to_pydatetime()
-    snapshot.session = compute_session(session_ts, timezone_name=session_timezone)
-
-    _store_snapshot(key, snapshot)
-    return snapshot
+    return _finish_snapshot(
+        symbol, normalized, results, key=key, as_of=as_of, session_timezone=session_timezone, clock=clock
+    )
 
 
 async def build_market_snapshot_async(
@@ -336,6 +371,7 @@ async def build_market_snapshot_async(
     symbol_timeout_sec: float = 30.0,
     as_of: datetime | None = None,
     session_timezone: str = "Europe/London",
+    clock: Clock | None = None,
 ) -> MarketSnapshot:
     """Async wrapper with a per-timeframe and a per-symbol timeout."""
 
@@ -394,23 +430,6 @@ async def build_market_snapshot_async(
                 f"Snapshot timed out after {symbol_timeout_sec:.1f}s for {symbol}:{timeframe}."
             )
 
-    snapshot = _build_snapshot_from_results(symbol, normalized, results)
-
-    # Pin as_of to the latest closed bar of the trigger timeframe when not given.
-    if as_of is None:
-        trigger_df = snapshot.frames.get(normalized[0].upper())
-        if isinstance(trigger_df.index, pd.DatetimeIndex) and len(trigger_df) > 0:
-            as_of = trigger_df.index[-1].to_pydatetime()
-        else:
-            as_of = utcnow_naive()
-    snapshot.as_of = _utc_naive(as_of)
-
-    # Compute session from the latest bar of the primary timeframe.
-    primary_df = snapshot.frames.get(normalized[0].upper())
-    session_ts = None
-    if isinstance(primary_df.index, pd.DatetimeIndex) and len(primary_df) > 0:
-        session_ts = primary_df.index[-1].to_pydatetime()
-    snapshot.session = compute_session(session_ts, timezone_name=session_timezone)
-
-    _store_snapshot(key, snapshot)
-    return snapshot
+    return _finish_snapshot(
+        symbol, normalized, results, key=key, as_of=as_of, session_timezone=session_timezone, clock=clock
+    )

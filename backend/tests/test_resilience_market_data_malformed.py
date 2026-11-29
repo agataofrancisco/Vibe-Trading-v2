@@ -82,7 +82,7 @@ def _frame(
     close: object = 100.0,
     at: datetime | None = None,
 ) -> pd.DataFrame:
-    timestamp = at or (datetime.now(UTC) - timedelta(minutes=1))
+    timestamp = at or (datetime.now(UTC) - timedelta(minutes=6))  # closed M5 bar, still fresh
     return pd.DataFrame(
         [{"open": open_, "high": high, "low": low, "close": close, "volume": 1000}],
         index=pd.DatetimeIndex([timestamp]),
@@ -203,7 +203,7 @@ def test_malformed_auto_scan_suppresses_strategy_maintenance_and_intent(monkeypa
 
 def test_valid_bar_recovery_processes_once_after_malformed_episode(monkeypatch) -> None:
     malformed = _frame(high=99.0, low=101.0)
-    valid = _frame(at=datetime.now(UTC) - timedelta(minutes=1))
+    valid = _frame(at=datetime.now(UTC) - timedelta(minutes=6))
     current = {"frame": malformed}
     engine = V2Engine()
     state: dict[str, int] = {}

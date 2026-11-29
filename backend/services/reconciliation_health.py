@@ -14,6 +14,7 @@ from backend.services.broker import get_broker_status, list_positions
 from backend.services.broker_position_match import match_broker_position
 from backend.services.reconciler import _is_canonical_tradeagent_recovery_intent
 from backend.storage.repositories import list_order_intents, list_paper_positions
+from backend.core.clock import resolve_clock
 
 
 _STATUS_PRIORITY = {
@@ -102,7 +103,7 @@ def _unavailable_response(
         status="unavailable",
         broker_truth_available=False,
         broker_execution_ready=bool(broker.execution_ready),
-        checked_at=datetime.now(UTC).replace(tzinfo=None),
+        checked_at=resolve_clock(None).now(),
         local_managed_positions=len(tracked),
         canonical_broker_positions=None,
         ignored_broker_positions=0,
@@ -391,7 +392,7 @@ def build_reconciliation_health() -> ReconciliationHealthResponse:
         status=overall,
         broker_truth_available=True,
         broker_execution_ready=True,
-        checked_at=datetime.now(UTC).replace(tzinfo=None),
+        checked_at=resolve_clock(None).now(),
         local_managed_positions=len(positive_locals),
         canonical_broker_positions=canonical_count,
         ignored_broker_positions=ignored_broker_positions,

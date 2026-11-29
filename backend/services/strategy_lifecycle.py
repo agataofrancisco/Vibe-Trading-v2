@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from backend.core.clock import resolve_clock
 from backend.domain.models import (
     StrategyLifecycle,
     StrategyLifecycleEvidence,
     StrategyLifecycleTransition,
 )
 from backend.storage.db import get_db
-
 
 STAGES = ("draft", "backtested", "validated", "paper", "eligible")
 DEFAULT_GATES: dict[str, Any] = {
@@ -33,7 +33,7 @@ class StrategyLifecycleError(ValueError):
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return resolve_clock(None).now()
 
 
 def source_hash(source: str) -> str:

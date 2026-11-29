@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timezone
 from typing import Iterator
 
+from backend.core.clock import Clock, resolve_clock
 from backend.storage.db import get_db
 
 
@@ -24,7 +25,10 @@ _UNSAFE_STATUSES = frozenset({
 
 
 def check_monitor_heartbeat(
-    *, max_age_seconds: int = 120, observed_at: datetime | None = None,
+    *,
+    max_age_seconds: int = 120,
+    observed_at: datetime | None = None,
+    clock: Clock | None = None,
 ) -> dict[str, object]:
     """Compare the last *completed* sweep with the wall clock and log transitions.
 
@@ -35,7 +39,7 @@ def check_monitor_heartbeat(
     if (isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int)
             or not 30 <= max_age_seconds <= 86400):
         raise ValueError("Watchdog stale threshold must be 30..86400 seconds")
-    now = observed_at if observed_at is not None else datetime.now(timezone.utc)
+    now = observed_at if observed_at is not None else resolve_clock(clock).now().replace(tzinfo=timezone.utc)
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("Watchdog timestamp must have an explicit timezone")
     now = now.astimezone(timezone.utc)

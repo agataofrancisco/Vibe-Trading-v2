@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 import pandas as pd
 
+from backend.core.clock import Clock, resolve_clock
 from backend.security.credential_store import get_alpaca_secret
 
 
@@ -149,6 +150,7 @@ def _lookback_start(
     num_bars: int,
     asset_class: str,
     now: datetime | None = None,
+    clock: Clock | None = None,
 ) -> str:
     timeframe_key = timeframe.upper()
     seconds_per_bar = _TIMEFRAME_SECONDS[timeframe_key]
@@ -160,7 +162,7 @@ def _lookback_start(
         multiplier = 1.5
         minimum_seconds = 2 * 86_400
     lookback_seconds = max(minimum_seconds, int(horizon_seconds * multiplier))
-    evaluated_at = now or datetime.now(UTC)
+    evaluated_at = now or resolve_clock(clock).now().replace(tzinfo=UTC)
     start = evaluated_at - timedelta(seconds=lookback_seconds)
     return start.isoformat().replace("+00:00", "Z")
 

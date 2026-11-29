@@ -9,6 +9,7 @@ import requests
 import pandas as pd
 from backend.smc_features import build_feature_snapshot
 from backend import data_fetcher as _dfetch
+from backend.core.clock import resolve_clock
 
 
 # =========================
@@ -285,7 +286,7 @@ async def analyze_data_with_llm(
     ollama_url: Optional[str] = None,
 ) -> TradeDecision:
     async with _ANALYZE_LOCK:
-        start = time.time()
+        start = resolve_clock(None).now().timestamp()
 
         indicators = indicators or []
         model = (model or MODEL_DEFAULT).strip()
@@ -380,7 +381,7 @@ async def analyze_data_with_llm(
         latest_reasons: List[str] = []
 
         def budget_left() -> float:
-            return OVERALL_BUDGET_S - (time.time() - start)
+            return OVERALL_BUDGET_S - (resolve_clock(None).now().timestamp() - start)
 
         # Optional gate: skip LLM on weak votes to save time
         GATE_ENABLED = (os.getenv("LLM_GATE_WEAK_VOTES", "1").strip() == "1")

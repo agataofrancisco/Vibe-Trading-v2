@@ -34,13 +34,9 @@ from backend.agents.base import AgentContext, BaseAgent
 from backend.agents.global_replay import GlobalReplayEngine
 from backend.agents.jev import evaluate_proposal, jev_context_for_proposal
 from backend.agents.orchestrator import AgentUsage, OrchestratorContext, select_proposal
-from backend.agents.pipeline_replay import (
-    _TIMEFRAME_MINUTES,
-    _PortfolioState,
-    _closed_bars_until,
-    _daily_loss_pct,
-    _roll_day,
-)
+from backend.agents.replay_state import PortfolioState as _PortfolioState
+from backend.agents.replay_state import daily_loss_pct as _daily_loss_pct
+from backend.agents.replay_state import roll_day as _roll_day
 from backend.agents.risk_gate import (
     EquitySnapshot,
     PositionRisk,
@@ -48,6 +44,9 @@ from backend.agents.risk_gate import (
     evaluate_global_risk,
 )
 from backend.agents.snapshot import MarketSnapshot
+from backend.core.clock import ReplayClock
+from backend.core.market_data_gateway import bar_close_times, closed_bars
+from backend.core.timeframes import TIMEFRAME_MINUTES
 from backend.domain.agent_models import GlobalRiskDecision, JevVerdict, TradeProposal
 from backend.domain.models import EngineConfig
 
@@ -100,6 +99,7 @@ class ReplayPipelineResult:
     decisions: list[dict[str, Any]] = field(default_factory=list)
     cancelled_intents: list[dict[str, Any]] = field(default_factory=list)
     realized_equity: float = 0.0
+    orchestrator_rejections: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -119,6 +119,14 @@ class _OpenTrade:
     opened_at: datetime
     opened_index: int
     size: float  # price units → currency, from planned risk distance
+
+
+def _reason_counts(rows: list[dict[str, Any]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in rows:
+        for reason in row.get("reasons", []):
+            counts[str(reason)] = counts.get(str(reason), 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _proposal_key(proposal: TradeProposal) -> str:
@@ -191,8 +199,12 @@ class ReplayPipelineDriver:
         starting_equity: float = 10.0,
         primary_timeframe: str | None = None,
         lookback: int = 300,
+        clock: ReplayClock | None = None,
     ) -> None:
         self.engine = engine
+        # Advanced on every primary bar close; moving backwards raises, which
+        # turns an event-ordering bug into an immediate failure.
+        self.clock = clock if clock is not None else ReplayClock()
         self.agents = list(agents)
         self.config = config
         self.cost_model = cost_model
@@ -205,11 +217,11 @@ class ReplayPipelineDriver:
         timeframes = list(engine.timeframes)
         if primary_timeframe is None:
             primary_timeframe = min(
-                timeframes, key=lambda tf: _TIMEFRAME_MINUTES.get(str(tf).upper(), 10**9)
+                timeframes, key=lambda tf: TIMEFRAME_MINUTES.get(str(tf).upper(), 10**9)
             )
         self.primary_timeframe = primary_timeframe
         self._primary_delta = timedelta(
-            minutes=_TIMEFRAME_MINUTES.get(str(primary_timeframe).upper(), 15)
+            minutes=TIMEFRAME_MINUTES.get(str(primary_timeframe).upper(), 15)
         )
 
         self.state = _PortfolioState(
@@ -226,6 +238,8 @@ class ReplayPipelineDriver:
         self.duplicates_rejected: list[dict[str, Any]] = []
         self.decisions: list[dict[str, Any]] = []
         self.cancelled_intents: list[dict[str, Any]] = []
+        # Proposals the orchestrator turned down (why a strategy is not trading).
+        self.orchestrator_rejections: list[dict[str, Any]] = []
 
         engine.on_signal_available = self._on_bar_close
 
@@ -247,6 +261,8 @@ class ReplayPipelineDriver:
             "duplicates_rejected": len(self.duplicates_rejected),
             "cancelled_intents": len(self.cancelled_intents),
             "decisions": len(self.decisions),
+            "orchestrator_rejected": len(self.orchestrator_rejections),
+            "orchestrator_reasons": _reason_counts(self.orchestrator_rejections),
             "net_r_total": sum(t.net_r for t in closed),
             "gross_r_total": sum(t.gross_r for t in closed),
             "cost_r_total": sum(t.cost_r for t in closed),
@@ -274,6 +290,7 @@ class ReplayPipelineDriver:
             unresolved=unresolved,
             decisions=self.decisions,
             cancelled_intents=self.cancelled_intents,
+            orchestrator_rejections=self.orchestrator_rejections,
         )
 
     # ------------------------------------------------------------------
@@ -291,6 +308,7 @@ class ReplayPipelineDriver:
             return
 
         decision_time = _naive(df.index[idx]) + self._primary_delta
+        self.clock.advance_to(decision_time)
         _roll_day(self.state, decision_time)
         self._last_bar[symbol] = (idx, df)
 
@@ -496,20 +514,17 @@ class ReplayPipelineDriver:
     # ------------------------------------------------------------------
 
     def _build_snapshot(self, symbol: str, decision_time: datetime) -> MarketSnapshot:
-        """Per timeframe, only bars whose close time is ≤ the decision time."""
+        """Per timeframe, only bars whose close time is <= the decision time.
+
+        Same rule as the live snapshot (:func:`backend.core.market_data_gateway.closed_bars`).
+        """
         frames: dict[str, pd.DataFrame] = {}
-        decision = pd.Timestamp(decision_time)
         for tf, df in self.engine._data.get(symbol, {}).items():
             if df is None or df.empty:
                 continue
-            closes = self._close_index(symbol, tf, df)
-            if closes is None:  # unknown timeframe duration: generic filter
-                window = _closed_bars_until(df, tf, decision_time, self.lookback)
-            else:
-                # Same rule as _closed_bars_until (close time <= decision),
-                # via binary search on the precomputed, sorted close times.
-                pos = int(closes.searchsorted(decision, side="right"))
-                window = df.iloc[max(0, pos - self.lookback) : pos]
+            window = closed_bars(
+                df, tf, decision_time, self.lookback, close_times=self._close_index(symbol, tf, df)
+            )
             if window is not None and not window.empty:
                 frames[tf] = window
         return MarketSnapshot(symbol=symbol, frames=frames)
@@ -518,14 +533,7 @@ class ReplayPipelineDriver:
         key = (symbol, tf)
         cache = self.__dict__.setdefault("_close_cache", {})
         if key not in cache:
-            minutes = _TIMEFRAME_MINUTES.get(str(tf).upper())
-            if minutes is None or not df.index.is_monotonic_increasing:
-                cache[key] = None
-            else:
-                index = df.index
-                if index.tz is not None:
-                    index = index.tz_convert("UTC").tz_localize(None)
-                cache[key] = index + timedelta(minutes=minutes)
+            cache[key] = bar_close_times(df, tf)
         return cache[key]
 
     def _positions(self) -> list[PositionRisk]:
@@ -617,6 +625,15 @@ class ReplayPipelineDriver:
                 ),
             ),
         )
+        for rejected in decision.rejected:
+            self.orchestrator_rejections.append(
+                {
+                    "time": now.isoformat(),
+                    "proposal_id": rejected.get("proposal_id"),
+                    "agent": rejected.get("agent"),
+                    "reasons": list(rejected.get("reasons", [])),
+                }
+            )
         if decision.selected is None:
             return
         selected = decision.selected

@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from backend.core.clock import resolve_clock
 from backend.domain.models import StrategyPerformanceResponse, StrategyPerformanceSlice
 from backend.storage.db import get_db
 
@@ -15,7 +16,7 @@ def _utc_naive(value: datetime) -> datetime:
 
 
 def _now_utc() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return resolve_clock(None).now()
 
 
 def _parse_instant(value: str) -> datetime:

@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Callable
 
+from backend.core.clock import resolve_clock
+
 from backend.config import SETTINGS
 
 
@@ -41,7 +43,7 @@ class ComponentHealth:
     status: str  # healthy | unhealthy | degraded | unknown
     detail: str = ""
     last_checked: str = field(
-        default_factory=lambda: datetime.now(UTC).replace(tzinfo=None).isoformat()
+        default_factory=lambda: resolve_clock(None).now().isoformat()
     )
 
 
@@ -53,7 +55,7 @@ class SystemHealth:
     new_entry_ready: str
     components: list[ComponentHealth] = field(default_factory=list)
     timestamp: str = field(
-        default_factory=lambda: datetime.now(UTC).replace(tzinfo=None).isoformat()
+        default_factory=lambda: resolve_clock(None).now().isoformat()
     )
 
 
@@ -84,7 +86,7 @@ class HealthRegistry:
 
     def check_all(self) -> dict[str, ComponentHealth]:
         results: dict[str, ComponentHealth] = {}
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = resolve_clock(None).now()
         with self._lock:
             checks = dict(self._checks)
         for name, check in checks.items():
@@ -119,7 +121,7 @@ class HealthRegistry:
             checked = datetime.fromisoformat(result.last_checked)
         except (ValueError, TypeError):
             return False
-        age = (datetime.now(UTC).replace(tzinfo=None) - checked).total_seconds()
+        age = (resolve_clock(None).now() - checked).total_seconds()
         return age <= max_age
 
 
@@ -198,7 +200,7 @@ class MetricPoint:
     value: float
     labels: dict[str, str] = field(default_factory=dict)
     timestamp: str = field(
-        default_factory=lambda: datetime.now(UTC).replace(tzinfo=None).isoformat()
+        default_factory=lambda: resolve_clock(None).now().isoformat()
     )
 
 

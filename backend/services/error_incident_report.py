@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import ErrorIncidentGroup, ErrorIncidentReportResponse
 from backend.storage.db import get_db
 
@@ -13,8 +14,8 @@ def _utc_naive(value: datetime) -> datetime:
     return value.astimezone(UTC).replace(tzinfo=None)
 
 
-def _now_utc() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+def _now_utc(clock: Clock | None = None) -> datetime:
+    return resolve_clock(clock).now()
 
 
 def _parse_instant(value: str) -> datetime:

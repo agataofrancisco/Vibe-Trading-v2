@@ -4,13 +4,14 @@ from datetime import UTC, datetime
 from threading import Lock
 
 from backend.domain.models import BrokerApiLatencyResponse, LatencyObservation
+from backend.core.clock import Clock, resolve_clock
 
 
 _LOCK = Lock()
 
 
-def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+def _now(clock: Clock | None = None) -> datetime:
+    return resolve_clock(clock).now()
 
 
 def _empty(scope: str) -> LatencyObservation:

@@ -14,7 +14,7 @@ import pandas as pd
 
 from backend.agents.base import AgentContext, BaseAgent, build_proposal
 from backend.agents.global_replay import GlobalReplayEngine
-from backend.agents.pipeline_replay import CostModel
+from backend.agents.replay_state import CostModel
 from backend.agents.replay_pipeline import ReplayPipelineDriver
 from backend.domain.agent_models import AgentFeatures, TradeProposal
 

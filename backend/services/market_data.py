@@ -14,6 +14,7 @@ from backend.services.alpaca_market_data import (
 from backend.storage.repositories import load_cached_market_bars, upsert_market_bars
 from backend.services.runtime_state import market_data_dependency_state
 from backend.services.market_bar_validation import assess_market_frame
+from backend.core.clock import resolve_clock
 
 
 class MarketDataError(RuntimeError):
@@ -51,7 +52,7 @@ def assess_market_bar_freshness(
     *,
     now: datetime | None = None,
 ) -> tuple[bool, dict[str, object], str | None]:
-    evaluated_at = now or datetime.now(UTC)
+    evaluated_at = now or resolve_clock(None).now()
     details: dict[str, object] = {
         "bar_timestamp": bar_timestamp.isoformat() if bar_timestamp else None,
         "evaluated_at": evaluated_at.isoformat(),
@@ -92,7 +93,7 @@ def record_market_bar_freshness(
         bar_timestamp,
         now=now,
     )
-    checked_at = now or datetime.now(UTC)
+    checked_at = now or resolve_clock(None).now()
     normalized_checked = (
         checked_at.astimezone(UTC).replace(tzinfo=None)
         if checked_at.tzinfo is not None
@@ -217,7 +218,7 @@ def _persistent_cache_fresh_enough(
         return False
     tf_seconds = _TIMEFRAME_SECONDS.get((timeframe or "").upper(), 300)
     max_age = max(30, tf_seconds * 2)
-    evaluated_at = _utc_naive(now or datetime.now(UTC))
+    evaluated_at = _utc_naive(now or resolve_clock(None).now())
     normalized_fetched = _utc_naive(fetched_at)
     age_seconds = (evaluated_at - normalized_fetched).total_seconds()
     return -_MAX_FUTURE_CLOCK_SKEW_SECONDS <= age_seconds <= max_age
@@ -250,7 +251,7 @@ def get_bars(
     )
     market_data_dependency_state.last_symbol = symbol.upper()
     market_data_dependency_state.last_timeframe = timeframe.upper()
-    market_data_dependency_state.last_checked_at = datetime.now(UTC).replace(tzinfo=None)
+    market_data_dependency_state.last_checked_at = resolve_clock(None).now()
 
     if cached is not None:
         cached = _require_valid_market_frame(
@@ -260,7 +261,7 @@ def get_bars(
             source=f"{normalized_venue}_memory_cache",
         )
         market_data_dependency_state.last_success = True
-        market_data_dependency_state.last_success_at = datetime.now(UTC).replace(tzinfo=None)
+        market_data_dependency_state.last_success_at = resolve_clock(None).now()
         market_data_dependency_state.market_data_ready = True
         market_data_dependency_state.last_reason = (
             f"Served {len(cached)} cached {normalized_venue} bars "
@@ -279,7 +280,7 @@ def get_bars(
             )
             _store_cached_bars(symbol, timeframe, persisted)
             market_data_dependency_state.last_success = True
-            market_data_dependency_state.last_success_at = datetime.now(UTC).replace(tzinfo=None)
+            market_data_dependency_state.last_success_at = resolve_clock(None).now()
             market_data_dependency_state.market_data_ready = True
             market_data_dependency_state.last_reason = f"Served {len(persisted)} persisted bars for {symbol.upper()}:{timeframe.upper()}"
             return persisted.tail(num_bars).copy()
@@ -332,7 +333,7 @@ def get_bars(
         upsert_market_bars(symbol, timeframe, df)
 
     market_data_dependency_state.last_success = True
-    market_data_dependency_state.last_success_at = datetime.now(UTC).replace(tzinfo=None)
+    market_data_dependency_state.last_success_at = resolve_clock(None).now()
     market_data_dependency_state.market_data_ready = True
     market_data_dependency_state.last_reason = (
         f"Fetched {len(df)} {normalized_venue} bars "
@@ -343,7 +344,7 @@ def get_bars(
 
 def get_market_data_status(symbol: str, timeframe: str) -> dict[str, object]:
     status = adapter.get_market_data_status(symbol=symbol, timeframe=timeframe)
-    checked_at = datetime.now(UTC).replace(tzinfo=None)
+    checked_at = resolve_clock(None).now()
     market_data_dependency_state.last_checked_at = checked_at
     market_data_dependency_state.last_symbol = symbol.upper()
     market_data_dependency_state.last_timeframe = timeframe.upper()

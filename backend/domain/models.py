@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
 from backend.config import resolve_jev_mode
+from backend.core.clock import SYSTEM_CLOCK
 
 
 SignalValue = Literal["long", "short", "flat", "no_trade"]
@@ -28,7 +29,8 @@ StudioTaskType = Literal[
 
 
 def utcnow_naive() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    """System time as naive UTC (delegates to the single wall-clock source)."""
+    return SYSTEM_CLOCK.now()
 
 
 class BrokerAccountSnapshot(BaseModel):

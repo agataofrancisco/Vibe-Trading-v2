@@ -57,10 +57,9 @@ _load_env_file()
 import backend.ctrader_client as ctd  # noqa: E402
 from backend.adapters.ctrader import adapter  # noqa: E402
 from backend.agents.day_trader import DayTraderAgent  # noqa: E402
-from backend.agents.pipeline_replay import (  # noqa: E402
-    CostModel,
-    replay_pipeline_walk_forward,
-)
+from backend.agents.replay_state import CostModel  # noqa: E402
+from backend.research.kernel_walk_forward import walk_forward_on_kernel  # noqa: E402
+from backend.research.trial_ledger import TrialLedger  # noqa: E402
 from backend.agents.scalper import ScalperAgent  # noqa: E402
 from backend.agents.swing import SwingAgent  # noqa: E402
 from backend.domain.models import EngineConfig  # noqa: E402
@@ -226,6 +225,7 @@ def _summary(payload: dict[str, Any]) -> str:
         m = result["metrics"]
         g = result["gross_metrics"]
         stats = result["stats"]
+        m.setdefault("max_drawdown_r", 0.0)
         pf = m.get("profit_factor")
         lines.append(
             f"{result['symbol']:<7}  {','.join(result['agents']):<21}  "
@@ -353,6 +353,11 @@ def main() -> int:
         default=Path("docs/research/multi_agent_pipeline_walk_forward.json"),
         help="JSON output path. Use '-' to skip writing.",
     )
+    parser.add_argument(
+        "--family",
+        default=None,
+        help="Trial-ledger family (default: exploratory:pipeline:<agents>:<primary>).",
+    )
     args = parser.parse_args()
 
     symbols = [item.strip().upper() for item in args.symbols.split(",") if item.strip()]
@@ -441,6 +446,13 @@ def main() -> int:
         config.agent_max_consecutive_losses = {
             agent: int(args.loss_streak_limit) for agent in agents
         }
+    # Every symbol run is one trial: it counts toward the family's Deflated Sharpe N.
+    ledger = TrialLedger()
+    family_id = args.family or f"exploratory:pipeline:{'+'.join(sorted(agents))}:{primary.lower()}"
+    if args.step is not None and args.step != 1:
+        print("note: --step is ignored; the kernel evaluates every closed primary bar.", file=sys.stderr)
+    if args.enforce_kill_switch:
+        config.kill_switch = True
     results: dict[str, Any] = {}
     for symbol in symbols:
         run_key = symbol
@@ -464,38 +476,29 @@ def main() -> int:
             flush=True,
         )
         try:
-            result = replay_pipeline_walk_forward(
+            payload, trial = walk_forward_on_kernel(
                 symbol,
                 symbol_frames,
                 config,
+                agents_factory=lambda: [AGENT_FACTORY[agent]() for agent in agents],
                 primary_timeframe=primary,
                 folds=args.folds,
-                step=step,
                 cost_model=cost_model,
+                ledger=ledger,
+                family_id=family_id,
+                starting_equity=args.starting_equity,
                 jev_mode=args.jev_mode,
                 jev_client=jev_client,
                 analyst_client=analyst_client,
-                starting_equity=args.starting_equity,
-                agents=[AGENT_FACTORY[agent]() for agent in agents],
-                enforce_kill_switch=args.enforce_kill_switch,
+                candidate_config={
+                    "agents": agents,
+                    "jev_mode": args.jev_mode,
+                    "jev_min_probability": args.jev_min_probability,
+                    "loss_streak_limit": args.loss_streak_limit,
+                    "cost_model": cost_model.to_dict(),
+                },
             )
-            payload = result.to_dict()
-            payload["equity_metrics"] = {
-                "starting_equity": result.starting_equity,
-                "ending_equity": result.ending_equity,
-                "return_pct": (
-                    (result.ending_equity / result.starting_equity - 1.0) * 100.0
-                    if result.starting_equity > 0
-                    else 0.0
-                ),
-                "max_drawdown_pct": max(
-                    (
-                        (peak - value) / peak * 100.0
-                        for peak, value in _drawdown_pairs(result.equity_curve)
-                    ),
-                    default=0.0,
-                ),
-            }
+            payload["trial_id"] = trial.trial_id
             results[run_key] = payload
         except Exception as exc:  # pragma: no cover - live environment
             errors[run_key] = str(exc)
@@ -536,6 +539,8 @@ def main() -> int:
             "target_fill": "capped at take-profit",
         },
         "same_bar_policy": "stop loss wins when a bar touches both stop and target",
+        "engine": "GlobalReplayEngine + ReplayPipelineDriver (entry at next bar open)",
+        "trial_family": family_id,
         "results": results,
         "errors": errors,
     }
@@ -553,14 +558,6 @@ def main() -> int:
         args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         print(f"\nWrote {args.output}")
     return 0
-
-
-def _drawdown_pairs(equity_curve: list[dict[str, Any]]):
-    peak: float | None = None
-    for point in equity_curve:
-        value = float(point["equity"])
-        peak = value if peak is None else max(peak, value)
-        yield peak, value
 
 
 if __name__ == "__main__":

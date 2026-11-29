@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Dict, List
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import EngineConfig, PaperPosition, StrategyAnalysis, WatchlistItem
 from backend.storage.repositories import daily_realized_pnl, daily_trade_count, list_paper_positions
 from backend.services.financial_units import MonetaryBasis, daily_loss_budget, resolve_monetary_basis
@@ -96,10 +97,16 @@ def _same_symbol_positions(open_positions: List[PaperPosition], symbol: str) -> 
 
 
 
-def _in_symbol_cooldown(config: EngineConfig, open_positions: List[PaperPosition], symbol: str, timeframe: str) -> bool:
+def _in_symbol_cooldown(
+    config: EngineConfig,
+    open_positions: List[PaperPosition],
+    symbol: str,
+    timeframe: str,
+    clock: Clock | None = None,
+) -> bool:
     if config.cooldown_minutes <= 0:
         return False
-    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=int(config.cooldown_minutes))
+    cutoff = resolve_clock(clock).now() - timedelta(minutes=int(config.cooldown_minutes))
     for position in list_paper_positions():
         if position.symbol.upper() != symbol.upper() or position.timeframe.upper() != timeframe.upper():
             continue
@@ -120,8 +127,9 @@ def evaluate_risk(
     source: str = "auto",
     monetary_basis: MonetaryBasis | None = None,
     portfolio_snapshot: RiskPortfolioSnapshot | None = None,
+    clock: Clock | None = None,
 ) -> RiskDecision:
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = resolve_clock(clock).now()
     open_positions = list_paper_positions("open")
     same_symbol_positions = _same_symbol_positions(open_positions, analysis.symbol)
     open_positions_count = (

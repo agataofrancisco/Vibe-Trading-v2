@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any, Dict, Iterable, List
 
+from backend.core.clock import Clock, resolve_clock
 from backend.domain.models import PaperPosition
 from backend.services.broker_position_match import match_broker_position
 
@@ -36,10 +37,11 @@ def attach_broker_truth(
     broker_rows: Iterable[Dict[str, Any]] | None,
     *,
     synced_at: datetime | None = None,
+    clock: Clock | None = None,
 ) -> List[PaperPosition]:
     """Attach read-only cTrader truth without overwriting the local position ledger."""
     rows = None if broker_rows is None else list(broker_rows)
-    observed_at = synced_at or datetime.now(UTC).replace(tzinfo=None)
+    observed_at = synced_at or resolve_clock(clock).now()
     enriched: List[PaperPosition] = []
 
     for position in positions:
