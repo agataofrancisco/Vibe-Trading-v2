@@ -25,6 +25,7 @@ from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.config import SETTINGS
+from backend.core.clock import resolve_clock
 
 # ---------------------------------------------------------------------------
 # Role model
@@ -109,7 +110,7 @@ class AuthAuditLog:
             "method": method,
             "allowed": allowed,
             "reason": reason,
-            "at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
+            "at": resolve_clock(None).now().isoformat(),
         }
         with self._lock:
             self.entries.append(entry)
@@ -224,7 +225,7 @@ def authenticate_request(
             user_id="operator",
             role=ROLE_ADMIN,
             request_id=request_id,
-            authenticated_at=datetime.now(UTC).replace(tzinfo=None),
+            authenticated_at=resolve_clock(None).now(),
             auth_method="api-key",
             is_production=prod,
             is_development=dev,
@@ -244,7 +245,7 @@ def authenticate_request(
         user_id="developer",
         role=ROLE_ADMIN,
         request_id=request_id,
-        authenticated_at=datetime.now(UTC).replace(tzinfo=None),
+        authenticated_at=resolve_clock(None).now(),
         auth_method="development",
         is_production=prod,
         is_development=dev,

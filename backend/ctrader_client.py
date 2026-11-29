@@ -44,6 +44,7 @@ import calendar, time, threading, os, json, math
 # environment variables remain a non-Windows/CI fallback.
 from dotenv import load_dotenv, find_dotenv
 from backend.security.credential_store import get_ctrader_secret
+from backend.core.clock import resolve_clock
 
 dotenv_path = find_dotenv() or "backend/.env"
 load_dotenv(dotenv_path)
@@ -582,7 +583,7 @@ def account_auth_cb(_, source_client=None, expected_account_id: int | None = Non
     AUTHORIZED = True
     AUTH_ERROR = None
     ACCOUNT_VERIFICATION_ERROR = None
-    LAST_AUTH_ATTEMPT_AT = datetime.now(timezone.utc)
+    LAST_AUTH_ATTEMPT_AT = resolve_clock(None).now().replace(tzinfo=timezone.utc)
     ACTIVE_ACCOUNT_ID = active_account_id
     ACTIVE_HOST_TYPE = CLIENT_HOST_TYPE
     ACCOUNT_SWITCH_IN_PROGRESS = False
@@ -955,7 +956,7 @@ def app_auth_cb(_, source_client=None):
     if source_client is not None and source_client is not client:
         return None
     active_client = source_client or client
-    LAST_AUTH_ATTEMPT_AT = datetime.now(timezone.utc)
+    LAST_AUTH_ATTEMPT_AT = resolve_clock(None).now().replace(tzinfo=timezone.utc)
     ACCOUNT_VERIFICATION_ERROR = None
 
     if CLIENT_HOST_TYPE == "live":
@@ -1463,7 +1464,7 @@ def get_ohlc_data(symbol: str, tf: str = "D1", n: int = 10):
     if sid is None:
         raise ValueError(f"Unknown symbol '{symbol}'")
 
-    now = datetime.utcnow()
+    now = resolve_clock(None).now().replace(tzinfo=timezone.utc)
     buffer_minutes = _trendbar_lookback_minutes(tf, n)
     from_time = now - timedelta(minutes=buffer_minutes)
 
@@ -1720,7 +1721,7 @@ def get_account_snapshot() -> dict[str, object]:
         "deposit_asset_id": deposit_asset_id,
         "source": "ctrader",
         "verified": True,
-        "as_of": datetime.now(timezone.utc).isoformat(),
+        "as_of": resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat(),
     }
 
 
@@ -1736,7 +1737,7 @@ def get_deals_by_position_id(position_id: int, *, from_timestamp: int | None = N
     serialization asynchronously, so leaving a required proto2 field unset can
     surface only as a response timeout. Always populate both fields.
     """
-    now_ms = int(time.time() * 1000)
+    now_ms = int(resolve_clock(None).now().timestamp() * 1000)
     # Historical endpoints reject future period boundaries.
     end_ms = now_ms if to_timestamp is None else min(now_ms, max(0, int(to_timestamp)))
     start_ms = (
@@ -1772,7 +1773,7 @@ def get_deals_by_position_id(position_id: int, *, from_timestamp: int | None = N
 def get_account_deals(*, from_timestamp: int, to_timestamp: int, max_rows: int = 500):
     """Return raw cTrader account deals for a bounded history window."""
     start_ms = max(0, int(from_timestamp))
-    now_ms = int(time.time() * 1000)
+    now_ms = int(resolve_clock(None).now().timestamp() * 1000)
     end_ms = min(now_ms, max(0, int(to_timestamp)), 2_147_483_646_000)
     if end_ms < start_ms:
         start_ms, end_ms = end_ms, start_ms
@@ -1797,7 +1798,7 @@ def get_account_deals(*, from_timestamp: int, to_timestamp: int, max_rows: int =
 def get_account_orders(*, from_timestamp: int, to_timestamp: int):
     """Return raw cTrader account orders for a bounded history window."""
     start_ms = max(0, int(from_timestamp))
-    now_ms = int(time.time() * 1000)
+    now_ms = int(resolve_clock(None).now().timestamp() * 1000)
     end_ms = min(now_ms, max(0, int(to_timestamp)), 2_147_483_646_000)
     if end_ms < start_ms:
         start_ms, end_ms = end_ms, start_ms
@@ -1836,7 +1837,7 @@ def place_order(
     # Capture context for potential TRADING_BAD_VOLUME correction
     try:
         global _LAST_ORDER_CTX
-        _LAST_ORDER_CTX = {"symbol_id": int(symbol_id), "ts": int(time.time())}
+        _LAST_ORDER_CTX = {"symbol_id": int(symbol_id), "ts": int(resolve_clock(None).now().timestamp())}
     except Exception:
         pass
 
@@ -1991,8 +1992,8 @@ def place_order(
                     max_dur = float(os.getenv("SLTP_AMEND_MAX_DURATION_SEC", "600"))
                 except Exception:
                     max_dur = 600.0
-                deadline = time.time() + max(30.0, max_dur)
-                while time.time() < deadline:
+                deadline = resolve_clock(None).now().timestamp() + max(30.0, max_dur)
+                while resolve_clock(None).now().timestamp() < deadline:
                     time.sleep(interval)
                     try:
                         open_pos = get_open_positions()

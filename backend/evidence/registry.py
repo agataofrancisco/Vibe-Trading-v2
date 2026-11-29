@@ -19,6 +19,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
+from backend.core.clock import Clock, resolve_clock
+
 # ---------------------------------------------------------------------------
 # Status model
 # ---------------------------------------------------------------------------
@@ -219,7 +221,7 @@ class EvidenceRegistry:
         return digest.hexdigest()
 
     def _make_evidence_id(self, requirement_ref: str, command: str) -> str:
-        payload = f"{requirement_ref}|{command}|{datetime.now(UTC).isoformat()}"
+        payload = f"{requirement_ref}|{command}|{resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat()}"
         return "EV-" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
 
     # ------------------------------------------------------------------
@@ -270,9 +272,9 @@ class EvidenceRegistry:
         if environment is None:
             environment = self._environment_snapshot()
         if started_at is None:
-            started_at = datetime.now(UTC).isoformat()
+            started_at = resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat()
         if finished_at is None:
-            finished_at = datetime.now(UTC).isoformat()
+            finished_at = resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat()
 
         artifact_paths = list(artifact_paths or [])
         if output_log and output_log not in artifact_paths:
@@ -322,7 +324,7 @@ class EvidenceRegistry:
         a pytest run whose summary has no ``passed`` (only skipped / no tests),
         or containing skipped tests, which is NOT_RUN; any other exit code → FAIL.
         """
-        started = datetime.now(UTC)
+        started = resolve_clock(None).now()
         try:
             proc = subprocess.run(
                 argv, capture_output=True, text=True, timeout=timeout
@@ -332,7 +334,7 @@ class EvidenceRegistry:
         except subprocess.TimeoutExpired as exc:
             exit_code = -1
             output = f"TIMEOUT after {timeout}s\n{exc}"
-        finished = datetime.now(UTC)
+        finished = resolve_clock(None).now()
 
         command = " ".join(argv)
         log_dir = self.evidence_dir / "logs"

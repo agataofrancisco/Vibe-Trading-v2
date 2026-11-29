@@ -11,6 +11,7 @@ import pandas as pd
 from backend.domain.models import BrokerAccountSnapshot, BrokerStatus, CTraderAccount, InstrumentSpec, SymbolLimits
 from backend.services.runtime_state import external_dependency_state, market_data_dependency_state
 from backend.services.market_bar_validation import assess_market_frame
+from backend.core.clock import resolve_clock
 
 
 class CTraderOrderAcknowledgementTimeout(RuntimeError):
@@ -83,7 +84,7 @@ DemoCloseOutcomeAmbiguous = CTraderCloseOutcomeAmbiguous
 
 
 def _utc_now() -> datetime:
-    return datetime.now(UTC)
+    return resolve_clock(None).now().replace(tzinfo=timezone.utc)
 
 
 class CTraderBrokerAdapter:
@@ -1314,7 +1315,7 @@ class CTraderBrokerAdapter:
         import numpy as np
         from datetime import UTC, datetime, timedelta
 
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = resolve_clock(None).now()
         intervals = {"M1": 1, "M5": 5, "M15": 15, "M30": 30, "H1": 60, "H4": 240, "D1": 1440}
         minutes = intervals.get(timeframe, 5)
 
@@ -1447,7 +1448,7 @@ class CTraderBrokerAdapter:
     def get_market_data_status(self, symbol: str, timeframe: str) -> Dict[str, Any]:
         sym = (symbol or "").strip().upper()
         tf = (timeframe or "M5").strip().upper()
-        checked_at = datetime.now(UTC).replace(tzinfo=None).isoformat()
+        checked_at = resolve_clock(None).now().isoformat()
         status: Dict[str, Any] = {
             "checked_at": checked_at,
             "symbol": sym,
