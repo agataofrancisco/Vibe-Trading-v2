@@ -266,6 +266,7 @@ def test_unique_new_broker_position_reconciles_without_resubmission(monkeypatch)
 
     def _place(**kwargs):
         calls["place"] += 1
+        confirmed["client_order_label"] = kwargs.get("client_msg_id")
         raise CTraderOrderAcknowledgementTimeout(
             "ack timeout after submission",
             client_msg_id=kwargs.get("client_msg_id"),

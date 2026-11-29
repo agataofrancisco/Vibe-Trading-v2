@@ -290,6 +290,7 @@ def _reconcile_order_ack_timeout(
     symbol: str,
     direction: str,
     quantity_lots: float,
+    client_msg_id: str | None = None,
 ) -> tuple[dict[str, object] | None, dict[str, object]]:
     if not baseline_available:
         return None, {
@@ -316,17 +317,22 @@ def _reconcile_order_ack_timeout(
             direction=direction,
             quantity_lots=quantity_lots,
         )
-        if len(candidates) == 1:
-            return candidates[0], {
+        exact = [
+            row for row in candidates
+            if client_msg_id and row.get("client_order_label") == client_msg_id
+        ]
+        if len(exact) == 1:
+            return exact[0], {
                 "status": "broker_position_confirmed",
                 "attempt": attempt + 1,
                 "candidate_count": 1,
-                "broker_position_id": _broker_position_id(candidates[0]),
+                "broker_position_id": _broker_position_id(exact[0]),
+                "identity_basis": "exact_broker_client_order_label",
                 "automatic_adoption": True,
             }
-        if len(candidates) > 1:
+        if candidates:
             return None, {
-                "status": "multiple_new_candidates",
+                "status": "multiple_new_candidates" if len(candidates) > 1 else "unproven_order_identity",
                 "attempt": attempt + 1,
                 "candidate_count": len(candidates),
                 "candidate_position_ids": [
@@ -392,6 +398,7 @@ def _resolve_reserved_ctrader_submission(intent) -> ExecutionResult:
         symbol=intent.symbol,
         direction=intent.direction,
         quantity_lots=quantity_lots,
+        client_msg_id=details.get("client_msg_id"),
     )
 
     if confirmed_row is not None:
@@ -474,65 +481,9 @@ def _resolve_reserved_ctrader_submission(intent) -> ExecutionResult:
             retryable=False,
         )
 
-    if reconciliation.get("status") == "broker_position_not_observed":
-        try:
-            update_order_intent_status(
-                intent.id,
-                "failed",
-                {
-                    "outcome_state": "submission_resolved_no_position",
-                    "submission_may_have_succeeded": True,
-                    "ambiguity_resolved": True,
-                    "broker_position_confirmed": False,
-                    "tracking_retained": False,
-                    "automatic_retry": False,
-                    "retryable": True,
-                    "persistence_recovered": True,
-                    "reconciliation": reconciliation,
-                },
-                reason="sqlite_persistence_submission_resolved_no_position",
-            )
-        except SQLiteBusyError as exc:
-            log_incident(
-                "error",
-                "sqlite_persistence_busy_post_submit",
-                f"SQLite remained busy while resolving a submitted cTrader order for {intent.symbol}:{intent.timeframe}.",
-                {
-                    "intent_id": intent.id,
-                    "phase": "submission_reservation_recovery",
-                    "error": str(exc),
-                    "automatic_resubmission": False,
-                    "action_required": "Keep automatic resubmission blocked and retry local persistence only.",
-                },
-            )
-            return ExecutionResult(
-                action_taken=False,
-                intent_id=intent.id,
-                status="persistence_pending",
-                summary="SQLite persistence is still busy; automatic resubmission remains blocked.",
-                mode=_ctrader_execution_mode(),
-                retryable=False,
-            )
-
-        log_incident(
-            "warning",
-            "sqlite_persistence_submission_resolved",
-            f"Resolved SQLite-interrupted cTrader submission for {intent.symbol}:{intent.timeframe}; no broker position remains.",
-            {
-                "intent_id": intent.id,
-                "reconciliation": reconciliation,
-                "automatic_resubmission": False,
-                "action_required": "The interrupted submission is resolved; a later engine cycle may evaluate a fresh signal.",
-            },
-        )
-        return ExecutionResult(
-            action_taken=False,
-            intent_id=intent.id,
-            status="deferred",
-            summary="Interrupted submission resolved with no broker position; a later cycle may evaluate a fresh order.",
-            mode=_ctrader_execution_mode(),
-            retryable=True,
-        )
+    # An empty position snapshot does not prove that the order was never
+    # accepted, filled and closed, or remains pending. Keep the reservation
+    # blocked until explicit broker order/deal evidence resolves the outcome.
 
     log_incident(
         "error",
@@ -1721,6 +1672,26 @@ def execute_paper_signal(
                 retryable=True,
             )
 
+        # Revalidate after persistence: account selection or Live arm may have
+        # changed while the reservation was being written.
+        dispatch_broker = get_broker_status()
+        dispatch_error = ctrader_dispatch_binding_error(analysis, dispatch_broker)
+        if (
+            dispatch_error
+            or live_entry_block_reason(dispatch_broker.account_type, dispatch_broker.account_id)
+        ):
+            update_order_intent_status(
+                intent.id, "cancelled",
+                {"outcome_state": "dispatch_cancelled", "submission_may_have_succeeded": False,
+                 "ambiguity_resolved": True, "automatic_retry": False},
+                reason=dispatch_error or "live_entry_blocked_before_dispatch",
+            )
+            return ExecutionResult(
+                action_taken=False, intent_id=intent.id, status="blocked",
+                summary="Account binding or Live authorization changed before dispatch.",
+                mode=_ctrader_execution_mode(), retryable=False,
+            )
+
         try:
             broker_order = place_market_order(
                 symbol=analysis.symbol,
@@ -1737,6 +1708,7 @@ def execute_paper_signal(
                 symbol=analysis.symbol,
                 direction=analysis.signal,
                 quantity_lots=trade_quantity,
+                client_msg_id=client_msg_id,
             )
             if confirmed_row is not None:
                 broker_order = {
@@ -1837,11 +1809,12 @@ def execute_paper_signal(
                     "broker": "ctrader",
                     "account_type": _ctrader_account_type(),
                     "error": str(exc),
-                    "outcome_state": "submission_failed",
-                    "submission_may_have_succeeded": False,
-                    "ambiguity_resolved": True,
+                    "outcome_state": "ambiguous_post_submit",
+                    "submission_may_have_succeeded": True,
+                    "ambiguity_resolved": False,
                     "automatic_retry": False,
-                    "retryable": True,
+                    "retryable": False,
+                    "client_msg_id": client_msg_id,
                 },
                 reason="ctrader_order_failed",
             )
@@ -1857,7 +1830,7 @@ def execute_paper_signal(
                 timeframe=analysis.timeframe,
                 strategy=analysis.strategy,
                 intent_id=intent.id,
-                summary="cTrader order was not executed.",
+                summary="cTrader submission outcome was not confirmed; automatic resubmission is blocked.",
                 details={"error": str(exc), "quantity": trade_quantity},
             )
             return ExecutionResult(

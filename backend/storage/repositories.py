@@ -496,14 +496,24 @@ def update_order_intent_status(
     if details:
         merged_details.update(details)
     with get_db() as db:
-        db.execute(
+        # Compare-and-swap prevents another worker's transition/details from
+        # being silently overwritten (including accepted -> accepted updates).
+        row = db.execute(
+            "SELECT status, details_json FROM order_intents WHERE id = ?", (intent_id,)
+        ).fetchone()
+        if row is None or row["status"] != current.status or json.loads(row["details_json"] or "{}") != current.details:
+            raise ValueError(f"Concurrent order intent modification: {intent_id}")
+        changed = db.execute(
             """
             UPDATE order_intents
             SET status = ?, details_json = ?
-            WHERE id = ?
+            WHERE id = ? AND status = ? AND details_json IS ?
             """,
-            (status, json.dumps(merged_details, ensure_ascii=False), intent_id),
+            (status, json.dumps(merged_details, ensure_ascii=False), intent_id, current.status, row["details_json"]),
         )
+        if changed.rowcount != 1:
+            db.rollback()
+            raise ValueError(f"Concurrent order intent modification: {intent_id}")
         db.execute(
             """
             INSERT INTO order_intent_transitions(intent_id, created_at, from_status, to_status, reason, details_json)

@@ -417,9 +417,11 @@ class CTraderBrokerAdapter:
             raise RuntimeError(f"cTrader order blocked: unsupported direction {direction!r}.")
 
         volume = ctd.volume_lots_to_units(symbol_id, quantity_lots)
+        account_id = ctd.ACCOUNT_ID
+        account_type = ctd.get_active_host_type()
         deferred = ctd.place_order(
             client=ctd.client,
-            account_id=ctd.ACCOUNT_ID,
+            account_id=account_id,
             symbol_id=symbol_id,
             order_type="MARKET",
             side=side,
@@ -437,12 +439,24 @@ class CTraderBrokerAdapter:
                     client_msg_id=client_msg_id,
                 )
             raise RuntimeError(f"cTrader order failed: {reason}")
-        if not isinstance(result, dict):
-            raise RuntimeError("cTrader order returned an unrecognized acknowledgement.")
+        if (
+            not isinstance(result, dict)
+            or result.get("status") != "executed"
+            or int(result.get("position_id") or 0) <= 0
+            or ctd.ACCOUNT_ID != account_id
+            or ctd.get_active_host_type() != account_type
+            or not ctd.is_account_confirmed()
+        ):
+            raise CTraderOrderAcknowledgementTimeout(
+                "cTrader submission has no confirmed full fill for the original account.",
+                client_msg_id=client_msg_id,
+            )
         return {
             "status": "executed",
-            "account_id": self._account_id_value(),
-            "account_type": ctd.get_active_host_type(),
+            "account_id": account_id,
+            "account_type": account_type,
+            "broker_deal_id": result.get("broker_deal_id"),
+            "entry_price": result.get("entry_price"),
             "symbol": sym,
             "symbol_id": symbol_id,
             "direction": direction,
@@ -485,6 +499,11 @@ class CTraderBrokerAdapter:
             if position_id is not None:
                 for row in rows:
                     if int(row.get("position_id") or 0) == int(position_id):
+                        if (
+                            str(row.get("symbol_name") or "").upper() != sym
+                            or str(row.get("direction") or "").lower() != side
+                        ):
+                            raise RuntimeError("cTrader protection position identity mismatch.")
                         return row
                 return None
             matches = [
@@ -1155,6 +1174,7 @@ class CTraderBrokerAdapter:
                     "stop_loss": row.get("stop_loss"),
                     "take_profit": row.get("take_profit"),
                     "position_id": row.get("position_id"),
+                    "client_order_label": row.get("client_order_label"),
                 }
             )
         return out
