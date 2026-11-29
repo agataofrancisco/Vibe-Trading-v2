@@ -1161,6 +1161,20 @@ def _format_payload(payload) -> str:
     return txt
 
 
+def _persist_execution_event(account_id, environment, order_key, execution_type, payload):
+    from backend.storage.ctrader_lifecycle import record_execution_event
+    from backend.storage.db import get_db
+
+    try:
+        with get_db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            record_execution_event(db, account_id=account_id, environment=environment,
+                                   client_order_id=order_key, execution_type=execution_type, payload=payload)
+            db.commit()
+    except Exception as exc:
+        print(f"[CTRADER EVENT] lifecycle persistence failed: {exc}")
+
+
 def _configure_client_callbacks(target_client) -> None:
     target_client.setConnectedCallback(_on_connected)
     target_client.setDisconnectedCallback(_on_disconnected)
@@ -1174,6 +1188,25 @@ def _configure_client_callbacks(target_client) -> None:
             print(f"[CTRADER EVENT] decode_error: {e}")
             return
         _log_event(event)
+        if event.__class__.__name__ == "ProtoOAExecutionEvent":
+            # Capture immutable evidence off the Twisted reactor. A database
+            # failure must not block transport; periodic reconciliation is the
+            # fallback. Never route a broker mutation from this callback.
+            try:
+                if event.HasField("order"):
+                    order_key = str(getattr(event.order, "clientOrderId", "") or "")
+                    event_account = int(event.ctidTraderAccountId)
+                    environment = get_active_host_type()
+                    if order_key.startswith("tradeagent-intent-") and event_account == ACCOUNT_ID:
+                        payload = MessageToDict(event, preserving_proto_field_name=True)
+                        execution_type = event.DESCRIPTOR.fields_by_name["executionType"].enum_type.values_by_number[
+                            int(event.executionType)
+                        ].name
+                        reactor.callInThread(
+                            _persist_execution_event, event_account, environment, order_key, execution_type, payload
+                        )
+            except Exception as exc:
+                print(f"[CTRADER EVENT] lifecycle capture failed: {exc}")
         if event.__class__.__name__ == "ProtoOAErrorRes":
             client_msg_id = getattr(message, "clientMsgId", None) or "<none>"
             print(f"[CTRADER ERROR CONTEXT] client_msg_id={client_msg_id}")

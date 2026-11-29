@@ -25,6 +25,7 @@ from backend.domain.models import (
 )
 from backend.storage import db as db_module
 from backend.storage.db import SQLiteBusyError, get_db
+from backend.storage.ctrader_lifecycle import project_intent_update, record_position_settlement
 
 _CONFIG_KEY = "engine_config"
 _RUNTIME_KEY = "engine_runtime"
@@ -494,7 +495,9 @@ def update_order_intent_status(
     reason: str = "",
 ) -> OrderIntentRecord:
     current = get_order_intent_by_id(intent_id)
-    if status not in _ALLOWED_INTENT_TRANSITIONS.get(current.status, set()):
+    if status not in _ALLOWED_INTENT_TRANSITIONS.get(current.status, set()) and not (
+        current.status == status == "failed" and reason == "ctrader_recovery_handoff"
+    ):
         raise ValueError(f"Invalid order intent transition: {current.status} -> {status}")
     merged_details = dict(current.details)
     if details:
@@ -560,6 +563,7 @@ def update_order_intent_status(
                 json.dumps(details or {}, ensure_ascii=False),
             ),
         )
+        project_intent_update(db, intent_id, merged_details, reason)
         db.commit()
     return get_order_intent_by_id(intent_id)
 
@@ -2176,6 +2180,8 @@ def close_paper_position(
             """,
             (exit_price, now, exit_price, realized, reason, realized_pnl_source, position_id),
         )
+        if position.broker_position_id and realized_pnl_source == "ctrader_deal":
+            record_position_settlement(db, position_id, settled=True)
         db.commit()
     add_paper_event(
         "position_closed",
@@ -2266,6 +2272,8 @@ def reconcile_closed_paper_position_from_broker(
                 position_id,
             ),
         )
+
+        record_position_settlement(db, position_id, settled=True)
 
         # Keep the operator-facing close row current while retaining a separate
         # reconciliation audit record below.

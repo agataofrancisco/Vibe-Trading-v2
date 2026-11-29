@@ -18,6 +18,7 @@ from backend.services.broker_ledger import (
 )
 from backend.services.broker_position_match import match_broker_position
 from backend.services.close_safety import attempt_verified_close
+from backend.services.ctrader_writer import fenced_mutation
 from backend.services.financial_units import resolve_monetary_basis
 from backend.services.market_data import MarketDataError, get_bars
 from backend.services.paper_book import apply_mark, reconcile_position
@@ -88,6 +89,7 @@ def _is_canonical_tradeagent_recovery_intent(intent, broker_row: Dict[str, Any])
     )
 
 
+@fenced_mutation
 def recover_broker_trackers(config: EngineConfig | None = None) -> Dict[str, Any]:
     """Recover local tracking rows for cTrader positions opened by TradeAgent.
 
@@ -307,6 +309,7 @@ def recover_runtime_state(
     }
 
 
+@fenced_mutation
 def reconcile_open_positions(
     reason: str = "manual",
     clock: Clock | None = None,

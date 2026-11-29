@@ -43,6 +43,8 @@ from backend.services.risk_reservation import (
     default_store as risk_reservation_store,
 )
 from backend.storage.db import SQLiteBusyError
+from backend.services.ctrader_writer import WriterBusy, current_fence, writer_lease
+from functools import wraps
 from backend.storage.repositories import (
     OrderSubmissionConflict,
     add_trade_audit,
@@ -644,6 +646,22 @@ def _refresh_open_position(
     return get_open_position(item.symbol.upper(), item.timeframe.upper())
 
 
+def _guard_ctrader_execution(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        config = kwargs.get("config")
+        watch = kwargs.get("watch_item")
+        if not (config and watch and config.ctrader_autotrade and watch.venue == "ctrader" and watch.trading_enabled):
+            return fn(*args, **kwargs)
+        try:
+            with writer_lease():
+                return fn(*args, **kwargs)
+        except WriterBusy as exc:
+            return ExecutionResult(False, None, "blocked", str(exc), mode="ctrader", retryable=False)
+    return wrapped
+
+
+@_guard_ctrader_execution
 def execute_paper_signal(
     *,
     config: EngineConfig,
@@ -1669,6 +1687,7 @@ def execute_paper_signal(
                     "retryable": False,
                     "client_msg_id": client_msg_id,
                     "dispatch_scope": dispatch_scope,
+                    "writer_fence": current_fence(),
                     "baseline_snapshot_available": baseline_error is None,
                     "baseline_snapshot_error": baseline_error,
                     "baseline_position_ids": sorted(baseline_ids),
@@ -1730,6 +1749,16 @@ def execute_paper_signal(
                 mode=_ctrader_execution_mode(), retryable=False,
             )
 
+        # Persist DISPATCHED before touching transport. If persistence fails the
+        # reservation stays ambiguous and must be reconciled, never resent.
+        try:
+            update_order_intent_status(
+                intent.id, "accepted", {"writer_fence": current_fence()}, reason="ctrader_dispatch_started"
+            )
+        except SQLiteBusyError:
+            return ExecutionResult(False, intent.id, "blocked", "Dispatch evidence could not be persisted.",
+                                   mode=_ctrader_execution_mode(), retryable=False)
+
         try:
             broker_order = place_market_order(
                 symbol=analysis.symbol,
@@ -1739,6 +1768,8 @@ def execute_paper_signal(
                 take_profit=analysis.take_profit,
                 client_msg_id=client_msg_id,
                 reference_price=mark_price,
+                expected_account_id=dispatch_scope["account_id"],
+                expected_account_type=dispatch_scope["account_type"],
             )
         except CTraderOrderAcknowledgementTimeout as exc:
             confirmed_row, reconciliation = _reconcile_order_ack_timeout(
@@ -2036,6 +2067,8 @@ def execute_paper_signal(
                         retryable=False,
                     )
             else:
+                if broker_protection.get("verified") is not True:
+                    raise RuntimeError("Broker did not verify effective protection")
                 broker_order["protection_verified"] = True
         except Exception as exc:
             broker_order["protection_verified"] = False
@@ -2113,6 +2146,8 @@ def execute_paper_signal(
                         "broker_order": broker_order,
                         "protection_error": str(exc),
                         "failsafe_closed": True,
+                        "outcome_state": "verified_protective_close",
+                        "ambiguity_resolved": True,
                         "failsafe_close": broker_close,
                     },
                     reason="ctrader_unprotected_failsafe_closed",
@@ -2160,12 +2195,12 @@ def execute_paper_signal(
             direction=analysis.signal,
             quantity=(
                 float((broker_order or {}).get("quantity_lots") or trade_quantity)
-                if ack_timeout_reconciled
+                if broker_order
                 else trade_quantity
             ),
             entry_price=(
                 float((broker_order or {}).get("entry_price"))
-                if ack_timeout_reconciled and (broker_order or {}).get("entry_price") is not None
+                if broker_order and (broker_order or {}).get("entry_price") is not None
                 else (analysis.entry_price or mark_price)
             ),
             stop_loss=analysis.stop_loss,
@@ -2340,6 +2375,7 @@ def execute_paper_signal(
                 "opened_position_id": created.id,
                 "execution_mode": _ctrader_execution_tag(broker_order) if broker_order else "paper",
                 "broker_order": broker_order or {},
+                **({"outcome_state": "executed", "ambiguity_resolved": True} if broker_order else {}),
             },
             reason="ctrader_order_executed" if broker_order else "paper_position_opened",
         )

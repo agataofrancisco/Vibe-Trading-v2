@@ -6,6 +6,7 @@ import time
 from typing import Any, Dict, List
 
 import backend.ctrader_client as ctd
+from backend.services.ctrader_writer import fenced_mutation
 import pandas as pd
 
 from backend.domain.models import BrokerAccountSnapshot, BrokerStatus, CTraderAccount, InstrumentSpec, SymbolLimits
@@ -138,6 +139,7 @@ class CTraderBrokerAdapter:
     def list_accounts(self) -> List[CTraderAccount]:
         return [CTraderAccount(**row) for row in ctd.get_available_accounts()]
 
+    @fenced_mutation
     def switch_account(self, account_id: int, account_type: str) -> Dict[str, Any]:
         self._account_snapshot_cache = None
         self._account_snapshot_cached_at = 0.0
@@ -384,6 +386,7 @@ class CTraderBrokerAdapter:
             notes=notes,
         )
 
+    @fenced_mutation
     def place_market_order(
         self,
         *,
@@ -394,6 +397,8 @@ class CTraderBrokerAdapter:
         take_profit: float | None = None,
         client_msg_id: str | None = None,
         reference_price: float | None = None,
+        expected_account_id: int | None = None,
+        expected_account_type: str | None = None,
     ) -> Dict[str, Any]:
         if not self.connected():
             raise RuntimeError("cTrader order blocked: cTrader transport is not connected.")
@@ -420,6 +425,10 @@ class CTraderBrokerAdapter:
         volume = ctd.volume_lots_to_units(symbol_id, quantity_lots)
         account_id = ctd.ACCOUNT_ID
         account_type = ctd.get_active_host_type()
+        if expected_account_id is not None and account_id != expected_account_id:
+            raise RuntimeError("cTrader account changed immediately before dispatch")
+        if expected_account_type is not None and account_type != expected_account_type:
+            raise RuntimeError("cTrader environment changed immediately before dispatch")
         deferred = ctd.place_order(
             client=ctd.client,
             account_id=account_id,
@@ -468,6 +477,7 @@ class CTraderBrokerAdapter:
             "ack": result.get("ack", {}),
         }
 
+    @fenced_mutation
     def sync_position_targets(
         self,
         *,
@@ -1041,6 +1051,7 @@ class CTraderBrokerAdapter:
             "deals": closing,
         }
 
+    @fenced_mutation
     def close_position(
         self,
         *,

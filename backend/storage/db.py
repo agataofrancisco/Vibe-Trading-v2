@@ -713,6 +713,8 @@ def init_db() -> None:
             ON account_equity_snapshots(account_id, recorded_at DESC, id DESC)
             """
         )
+        from backend.storage.ctrader_lifecycle import init_lifecycle
+        init_lifecycle(db)
         db.commit()
 
 
