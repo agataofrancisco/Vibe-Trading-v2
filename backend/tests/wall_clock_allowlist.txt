@@ -6,6 +6,3 @@ backend/api/auth.py
 backend/api/health.py
 backend/ctrader_client.py
 backend/evidence/registry.py
-backend/services/alpaca_bracket_monitor.py
-backend/services/alpaca_runtime.py
-backend/services/market_data.py

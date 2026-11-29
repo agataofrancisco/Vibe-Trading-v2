@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timezone
 from typing import Iterator
 
+from backend.core.clock import Clock, resolve_clock
 from backend.services.alpaca_bracket_exit import inspect_paper_bracket_exit
 from backend.services.alpaca_bracket_reconcile import _DISPATCHED_STATES
 from backend.storage.alpaca_bracket_monitor import (
@@ -23,7 +24,7 @@ _UNSUBMITTED = "bracket_reserved_not_submitted"
 
 def poll_paper_bracket_protection_once(
     *, max_intents: int = 25, max_read_seconds: float = 45.0,
-    gap_seconds: int = 120,
+    gap_seconds: int = 120, clock: Clock | None = None,
 ) -> dict[str, object]:
     """One bounded-scope sweep; fail closed when broker truth cannot be read.
 
@@ -40,7 +41,7 @@ def poll_paper_bracket_protection_once(
               "unsubmitted": 0, "unknown": 0}
     results: list[dict[str, object]] = []
     if len(candidates) > max_intents:
-        now = datetime.now(timezone.utc)
+        now = resolve_clock(clock).now().replace(tzinfo=timezone.utc)
         raised = record_monitor_observation(
             intent_id=0, classification="scope_exceeded_unverified",
             severity="critical", observed_at=now,
@@ -90,7 +91,7 @@ def poll_paper_bracket_protection_once(
 
         created = record_monitor_observation(
             intent_id=intent_id, classification=classification, severity=severity,
-            observed_at=datetime.now(timezone.utc),
+            observed_at=resolve_clock(clock).now().replace(tzinfo=timezone.utc),
         )
         counts["observed"] += 1
         counts["attention"] += int(severity != "info")
@@ -103,13 +104,13 @@ def poll_paper_bracket_protection_once(
     # bounds. An earlier capacity incident remains in System history.
     record_monitor_observation(
         intent_id=0, classification="scope_within_limit_snapshot_only",
-        severity="info", observed_at=datetime.now(timezone.utc),
+        severity="info", observed_at=resolve_clock(clock).now().replace(tzinfo=timezone.utc),
     )
     status = ("attention_required" if counts["attention"] else
               "unverified_no_dispatched_brackets" if counts["observed"] == 0 else
               "snapshots_recorded_not_continuous_protection")
     missed = finish_monitor_cycle(
-        completed_at=datetime.now(timezone.utc), status=status,
+        completed_at=resolve_clock(clock).now().replace(tzinfo=timezone.utc), status=status,
         gap_seconds=gap_seconds,
     )
     counts["new_incidents"] += int(missed)

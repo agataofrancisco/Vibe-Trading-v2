@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from backend.core.clock import resolve_clock
 from backend.domain.models import EngineConfig, PaperPosition, StrategyAnalysis, WatchlistItem
 from backend.services.alpaca_execution import close_paper_position, submit_paper_market_order
 from backend.services.alpaca_bracket_readiness import paper_bracket_automation_readiness
@@ -64,7 +65,7 @@ def _paper_position_view(
         current_price=float(mark_price) if mark_price is not None else None,
         stop_loss=None,
         take_profit=None,
-        opened_at=datetime.now(UTC).replace(tzinfo=None),
+        opened_at=resolve_clock(None).now(),
         account_currency="USD",
         cash_per_price_unit_per_lot=1.0,
         instrument_spec_source="alpaca_broker_truth",
@@ -102,7 +103,7 @@ def _alpaca_monetary_basis(account: dict[str, object]) -> MonetaryBasis:
 
 
 def _alpaca_realized_pnl_today(currency: str) -> float:
-    today = datetime.now(UTC).date()
+    today = resolve_clock(None).now().date()
     total = 0.0
     for audit in list_trade_audits(500):
         if audit.created_at.date() != today:
@@ -124,7 +125,7 @@ def _alpaca_realized_pnl_today(currency: str) -> float:
 
 
 def _alpaca_executed_entries_today() -> int:
-    today = datetime.now(UTC).date()
+    today = resolve_clock(None).now().date()
     total = 0
     for intent in list_order_intents(500):
         details = intent.details if isinstance(intent.details, dict) else {}
@@ -146,7 +147,7 @@ def _alpaca_symbol_cooldown_active(
 ) -> bool:
     if config.cooldown_minutes <= 0:
         return False
-    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(
+    cutoff = resolve_clock(None).now() - timedelta(
         minutes=int(config.cooldown_minutes)
     )
     symbol_key = _symbol_key(symbol)
