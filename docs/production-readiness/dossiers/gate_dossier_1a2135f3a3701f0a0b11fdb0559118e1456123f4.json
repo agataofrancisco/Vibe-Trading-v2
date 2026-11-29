@@ -1,0 +1,361 @@
+{
+  "dossier_version": "1.0",
+  "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+  "composite_version": null,
+  "generated_at": "2026-11-28T11:26:15.061769+00:00",
+  "overall": "BLOCKED",
+  "failing_gates": [
+    "G0",
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6"
+  ],
+  "gates": {
+    "G0": {
+      "name": "Repository Integrity",
+      "verdict": "FAIL",
+      "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+      "composite_version": null,
+      "requirements": [
+        {
+          "ref": "enforce-production-engineering-contract/engineering-contract#check_contract",
+          "status": "FAIL",
+          "evidence_id": "EV-af5db26ab0ca",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/engineering-contract#check_task_evidence",
+          "status": "FAIL",
+          "evidence_id": "EV-55c47abe38ae",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/engineering-contract#openspec_strict",
+          "status": "PASS",
+          "evidence_id": "EV-91800f6a27fa",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/engineering-contract#full_test_suite",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        }
+      ],
+      "blocked_reason": null
+    },
+    "G1": {
+      "name": "Quantitative Correctness",
+      "verdict": "BLOCKED",
+      "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+      "composite_version": null,
+      "requirements": [
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T001",
+          "status": "PASS",
+          "evidence_id": "EV-a7b205b492b5",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T002",
+          "status": "PASS",
+          "evidence_id": "EV-aca0bd004eba",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T019",
+          "status": "PASS",
+          "evidence_id": "EV-74fd74eb759b",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T010",
+          "status": "PASS",
+          "evidence_id": "EV-5433b4e62f40",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T011",
+          "status": "PASS",
+          "evidence_id": "EV-50ae51baa819",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T020",
+          "status": "PASS",
+          "evidence_id": "EV-45639dba4681",
+          "blocker": null,
+          "note": null
+        }
+      ],
+      "blocked_reason": "PREVIOUS_GATE_NOT_PASSED"
+    },
+    "G2": {
+      "name": "Operational Safety",
+      "verdict": "BLOCKED",
+      "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+      "composite_version": null,
+      "requirements": [
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T003",
+          "status": "PASS",
+          "evidence_id": "EV-d6702c3aeb08",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T004",
+          "status": "PASS",
+          "evidence_id": "EV-25fa36120681",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T005",
+          "status": "PASS",
+          "evidence_id": "EV-ac907441ee5d",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T006",
+          "status": "PASS",
+          "evidence_id": "EV-587bf474d7ca",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T007",
+          "status": "PASS",
+          "evidence_id": "EV-24df125b7173",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T008",
+          "status": "PASS",
+          "evidence_id": "EV-54eba34a0666",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T009",
+          "status": "PASS",
+          "evidence_id": "EV-933505c7e831",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T012",
+          "status": "PASS",
+          "evidence_id": "EV-96a1b539ac19",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T013",
+          "status": "NOT_RUN",
+          "evidence_id": "EV-c37f0074c889",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T014",
+          "status": "PASS",
+          "evidence_id": "EV-65d47e9242c6",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T018",
+          "status": "PASS",
+          "evidence_id": "EV-681daa3b1741",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/engineering-contract#real_ctrader_readonly_data",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        }
+      ],
+      "blocked_reason": "PREVIOUS_GATE_NOT_PASSED"
+    },
+    "G3": {
+      "name": "Statistical Trading Edge",
+      "verdict": "BLOCKED",
+      "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+      "composite_version": null,
+      "requirements": [
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q1",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q2",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q3",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q4",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q5",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q6",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q7",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q8",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q9",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q10",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q11",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/statistical-edge-protocol#Q12",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T015",
+          "status": "PASS",
+          "evidence_id": "EV-115913d5f1d6",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T016",
+          "status": "PASS",
+          "evidence_id": "EV-4d1f5d68cabd",
+          "blocker": null,
+          "note": null
+        },
+        {
+          "ref": "enforce-production-engineering-contract/adversarial-test-battery#T017",
+          "status": "NOT_RUN",
+          "evidence_id": "EV-2c1c2376c106",
+          "blocker": null,
+          "note": null
+        }
+      ],
+      "blocked_reason": "PREVIOUS_GATE_NOT_PASSED"
+    },
+    "G4": {
+      "name": "Shadow & Demo Validation",
+      "verdict": "BLOCKED",
+      "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+      "composite_version": null,
+      "requirements": [
+        {
+          "ref": "enforce-production-engineering-contract/production-gate-enforcement#G4_shadow_demo",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        }
+      ],
+      "blocked_reason": "PREVIOUS_GATE_NOT_PASSED"
+    },
+    "G5": {
+      "name": "Production Release",
+      "verdict": "BLOCKED",
+      "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+      "composite_version": null,
+      "requirements": [
+        {
+          "ref": "enforce-production-engineering-contract/production-gate-enforcement#G5_release",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        }
+      ],
+      "blocked_reason": "PREVIOUS_GATE_NOT_PASSED"
+    },
+    "G6": {
+      "name": "Live Eligibility",
+      "verdict": "BLOCKED",
+      "commit": "1a2135f3a3701f0a0b11fdb0559118e1456123f4",
+      "composite_version": null,
+      "requirements": [
+        {
+          "ref": "enforce-production-engineering-contract/production-gate-enforcement#G6_human_approval",
+          "status": "NOT_RUN",
+          "evidence_id": null,
+          "blocker": null,
+          "note": "NO_EVIDENCE"
+        }
+      ],
+      "blocked_reason": "PREVIOUS_GATE_NOT_PASSED"
+    }
+  }
+}
