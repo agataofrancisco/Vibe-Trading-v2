@@ -37,6 +37,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from backend.core.clock import resolve_clock
+
 import pandas as pd
 
 from backend.agents.global_replay import (
@@ -692,7 +694,7 @@ class QuantEvaluator:
             "min_sample_size": self.min_sample_size,
             "max_drawdown_tolerance_pct": self.max_drawdown_tolerance_pct,
             "profit_factor_min": self.profit_factor_min,
-            "generated_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
+            "generated_at": resolve_clock(None).now().isoformat(),
         }
 
         for er in group_results.values():

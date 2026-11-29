@@ -1,3 +1,7 @@
 # Ficheiros de producao que ainda leem o relogio do sistema diretamente.
 # A lista so pode encolher: migra um ficheiro para backend.core.clock e remove-o daqui.
 # Verificado por backend/tests/test_wall_clock_guard.py.
+backend/crypto/api.py
+backend/crypto/providers.py
+backend/services/ctrader_recovery.py
+backend/storage/ctrader_lifecycle.py

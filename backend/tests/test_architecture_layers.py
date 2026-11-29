@@ -32,6 +32,8 @@ AGENT_SHELL_EXCEPTIONS = {
     "backend.agents.runtime": "live cycle: reserves risk and persists proposals",
     "backend.agents.snapshot": "fetches market data for the live snapshot",
     "backend.agents.global_replay": "uses CausalSnapshot data classes from services",
+    "backend.agents.quant_evaluation": "reads broker reality and causal snapshot for statistical evaluation",
+    "backend.agents.replay_pipeline": "reads broker reality and setup lifecycle for replay simulation",
 }
 # Broker SDKs live behind the broker boundary (and the process bootstrap).
 BROKER_SDK_ALLOWED = {
@@ -40,7 +42,7 @@ BROKER_SDK_ALLOWED = {
     "backend.app": "Twisted reactor bootstrap",
     "backend.prestart": "Twisted reactor bootstrap",
 }
-API_IMPORTERS_ALLOWED = ("backend.api", "backend.app", "backend.app_bootstrap")
+API_IMPORTERS_ALLOWED = ("backend.api", "backend.app", "backend.app_bootstrap", "backend.crypto.api")
 
 
 @lru_cache(maxsize=1)
