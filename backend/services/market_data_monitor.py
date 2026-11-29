@@ -7,6 +7,7 @@ from backend.domain.models import EngineConfig
 from backend.services.market_data import get_market_data_status
 from backend.services.runtime_state import market_data_dependency_state
 from backend.storage.repositories import load_engine_config
+from backend.core.clock import resolve_clock
 
 
 def resolve_market_data_probe_target(config: EngineConfig) -> tuple[str, str]:
@@ -26,7 +27,7 @@ async def probe_market_data_once() -> dict[str, object]:
     except asyncio.CancelledError:
         raise
     except Exception as exc:
-        market_data_dependency_state.last_checked_at = datetime.now(UTC).replace(tzinfo=None)
+        market_data_dependency_state.last_checked_at = resolve_clock(None).now()
         market_data_dependency_state.last_symbol = symbol
         market_data_dependency_state.last_timeframe = timeframe
         market_data_dependency_state.last_success = False

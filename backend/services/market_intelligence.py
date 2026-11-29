@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from math import isfinite
 from typing import Iterable
 
+from backend.core.clock import resolve_clock
 from backend.domain.models import (
     EngineConfig,
     MarketIntelligenceDriver,
@@ -40,7 +41,7 @@ _SYMBOL_META = {
 
 
 def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return resolve_clock(None).now()
 
 
 def _finite(value: object) -> float | None:

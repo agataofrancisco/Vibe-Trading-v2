@@ -13,8 +13,4 @@ backend/run_backtest_real.py
 backend/services/alpaca_bracket_monitor.py
 backend/services/alpaca_runtime.py
 backend/services/market_data.py
-backend/services/market_data_monitor.py
-backend/services/market_intelligence.py
 backend/services/model_service.py
-backend/services/protection_health.py
-backend/services/reconciliation_health.py

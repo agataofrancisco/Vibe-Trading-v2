@@ -14,6 +14,7 @@ from backend.services.broker import get_broker_status, list_positions
 from backend.services.broker_position_match import match_broker_position
 from backend.services.position_truth import extract_broker_protection
 from backend.services.reconciler import _is_canonical_tradeagent_recovery_intent
+from backend.core.clock import resolve_clock
 from backend.storage.repositories import list_order_intents, list_paper_positions
 
 
@@ -82,7 +83,7 @@ def _response(
         status=status_override or _overall_status(items),
         broker_truth_available=broker_truth_available,
         broker_execution_ready=bool(broker.execution_ready),
-        checked_at=datetime.now(UTC).replace(tzinfo=None),
+        checked_at=resolve_clock(None).now(),
         managed_positions=(
             len(items)
             if managed_positions_override is None
