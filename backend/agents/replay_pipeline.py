@@ -34,9 +34,10 @@ from backend.agents.base import AgentContext, BaseAgent
 from backend.agents.global_replay import GlobalReplayEngine
 from backend.agents.jev import evaluate_proposal, jev_context_for_proposal
 from backend.agents.orchestrator import AgentUsage, OrchestratorContext, select_proposal
-from backend.agents.replay_state import PortfolioState, roll_day as _roll_day, daily_loss_pct as _daily_loss_pct
-from backend.core.market_data_gateway import closed_bars as _closed_bars_until
-from backend.core.timeframes import TIMEFRAME_MINUTES as _TIMEFRAME_MINUTES
+from backend.agents.replay_bar_resolution import resolve_bar
+from backend.agents.replay_state import PortfolioState
+from backend.agents.replay_state import daily_loss_pct as _daily_loss_pct
+from backend.agents.replay_state import roll_day as _roll_day
 from backend.agents.risk_gate import (
     EquitySnapshot,
     PositionRisk,
@@ -44,6 +45,8 @@ from backend.agents.risk_gate import (
     evaluate_global_risk,
 )
 from backend.agents.snapshot import MarketSnapshot
+from backend.core.market_data_gateway import closed_bars as _closed_bars_until
+from backend.core.timeframes import TIMEFRAME_MINUTES as _TIMEFRAME_MINUTES
 from backend.domain.agent_models import GlobalRiskDecision, JevVerdict, TradeProposal
 from backend.domain.models import EngineConfig
 from backend.services.broker_reality import InstrumentReality, evaluate_entry_reality
@@ -151,39 +154,6 @@ def _naive(ts: Any) -> datetime:
     return value.to_pydatetime()
 
 
-def resolve_bar(
-    direction: str,
-    stop_loss: float,
-    take_profit: float,
-    open_price: float | None,
-    high: float,
-    low: float,
-    *,
-    is_entry_bar: bool,
-) -> tuple[str, float] | None:
-    """Resolve one closed bar for an open position.
-
-    Conservative OHLC policy: when stop and target are both touched, the stop
-    wins. An adverse open beyond the stop fills at the open (loss worse than
-    −1R). The entry bar has no adverse gap because the entry *is* its open.
-    Returns ``(exit_reason, exit_price)`` or ``None``.
-    """
-    long = direction == "long"
-    stop_hit = low <= stop_loss if long else high >= stop_loss
-    target_hit = high >= take_profit if long else low <= take_profit
-    if stop_hit:
-        exit_price = stop_loss
-        if not is_entry_bar and open_price is not None:
-            if long and open_price <= stop_loss:
-                exit_price = open_price
-            elif not long and open_price >= stop_loss:
-                exit_price = open_price
-        return "stop_loss", float(exit_price)
-    if target_hit:
-        return "take_profit", float(take_profit)
-    return None
-
-
 class ReplayPipelineDriver:
     """Drives the runtime pipeline inside the global replay (see module doc)."""
 
@@ -220,7 +190,7 @@ class ReplayPipelineDriver:
         self.jev_store = jev_store
         self.starting_equity = float(starting_equity)
         self.lookback = int(lookback)
-        self.decision_start = decision_start
+        self.decision_start = _naive(decision_start) if decision_start is not None else None
         self.instrument_realities = {
             str(symbol).upper(): reality
             for symbol, reality in (instrument_realities or {}).items()
@@ -456,6 +426,12 @@ class ReplayPipelineDriver:
                 self.setup_store.transition(intent.setup_id, SetupState.POSITION, now=opened_at)
 
     def _cancel(self, intent: _Intent, reason: str, when: datetime) -> None:
+        if intent.signal_at.date() == self.state.day:
+            agent = intent.proposal.agent
+            self.state.trades_today[agent] = max(0, self.state.trades_today.get(agent, 0) - 1)
+            self.state.daily_risk_used[agent] = max(
+                0.0, self.state.daily_risk_used.get(agent, 0.0) - intent.final_risk
+            )
         self.cancelled_intents.append(
             {"proposal_id": intent.proposal.proposal_id, "reason": reason, "time": when.isoformat()}
         )

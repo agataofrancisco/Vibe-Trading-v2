@@ -17,8 +17,10 @@ from backend.agents.agent_replay import closed_trade_dicts, run_agent_replay
 from backend.agents.replay_state import CostModel
 from backend.agents.walk_forward import _walk_forward_windows
 from backend.domain.models import EngineConfig
+from backend.research.backtest_diagnostics import summarize_replay
 from backend.research.evaluator_bridge import outcome_from_trades
 from backend.research.trial_ledger import Candidate, TrialLedger, TrialRecord, TrialWindow, evaluate_candidate
+from backend.services.broker_reality import InstrumentReality
 
 
 def walk_forward_on_kernel(
@@ -40,6 +42,9 @@ def walk_forward_on_kernel(
     min_train_bars: int = 100,
     min_test_bars: int = 30,
     candidate_config: Mapping[str, Any] | None = None,
+    proposal_counts: Mapping[str, int] | None = None,
+    instrument_realities: Mapping[str, InstrumentReality] | None = None,
+    require_broker_reality: bool = False,
 ) -> tuple[dict[str, Any], TrialRecord]:
     primary = frames[primary_timeframe]
     windows = _walk_forward_windows(
@@ -64,6 +69,8 @@ def walk_forward_on_kernel(
             analyst_client=analyst_client,
             lookback=lookback,
             warmup_bars=first_test - warm_start,
+            instrument_realities=instrument_realities,
+            require_broker_reality=require_broker_reality,
         )
         return outcome_from_trades(holder["result"].metrics, closed_trade_dicts(holder["result"]))
 
@@ -77,10 +84,12 @@ def walk_forward_on_kernel(
         ledger=ledger,
         origin="script",
     )
-    return _payload(symbol, holder["result"], primary, windows, primary_timeframe, cost_model), trial
+    return _payload(symbol, holder["result"], primary, windows, primary_timeframe, cost_model,
+                    proposal_counts or {}), trial
 
 
-def _payload(symbol, result, primary, windows, primary_timeframe, cost_model) -> dict[str, Any]:
+def _payload(symbol, result, primary, windows, primary_timeframe, cost_model,
+             proposal_counts: Mapping[str, int]) -> dict[str, Any]:
     m = dict(result.metrics)
     trades = result.trades
     closed = [t for t in trades if t.closed_at is not None]
@@ -88,6 +97,9 @@ def _payload(symbol, result, primary, windows, primary_timeframe, cost_model) ->
     fold_rows = []
     for number, (train_end, test_start, test_end) in enumerate(windows, start=1):
         lo, hi = primary.index[test_start], primary.index[test_end - 1]
+        if lo.tzinfo is not None:
+            lo = lo.tz_convert("UTC").tz_localize(None)
+            hi = hi.tz_convert("UTC").tz_localize(None)
         in_fold = [t for t in closed if lo <= pd.Timestamp(t.opened_at) <= hi]
         fold_rows.append({
             "fold": number, "train_bars": train_end, "test_bars": test_end - test_start,
@@ -103,6 +115,7 @@ def _payload(symbol, result, primary, windows, primary_timeframe, cost_model) ->
         "cost_model": cost_model.to_dict(),
         "starting_equity": result.starting_equity,
         "ending_equity": result.ending_equity,
+        "realized_equity": result.realized_equity,
         "folds": fold_rows,
         "metrics": {**m, "avg_cost_r": (m.get("cost_r_total", 0.0) / n) if n else 0.0},
         "gross_metrics": {"expectancy_r": (m.get("gross_r_total", 0.0) / n) if n else 0.0},
@@ -115,11 +128,16 @@ def _payload(symbol, result, primary, windows, primary_timeframe, cost_model) ->
         },
         "equity_metrics": {
             "starting_equity": result.starting_equity,
+            "realized_equity": result.realized_equity,
+            "unrealized_pnl": m.get("mtm_pnl_currency", 0.0),
             "ending_equity": result.ending_equity,
+            "realized_return_pct": (result.realized_equity / result.starting_equity - 1.0) * 100.0
+            if result.starting_equity > 0 else 0.0,
             "return_pct": (result.ending_equity / result.starting_equity - 1.0) * 100.0
             if result.starting_equity > 0 else 0.0,
         },
         "kill_switch_triggered": any("kill_switch" in str(d.get("reasons")) for d in result.decisions),
         "resolved_trades": n,
         "trades": closed_trade_dicts(result),
+        "diagnostics": summarize_replay(result, proposal_counts),
     }

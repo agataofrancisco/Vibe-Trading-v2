@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Full-pipeline multi-agent walk-forward backtest on cTrader history.
 
 Runs the real decision path (deterministic agents -> Jev -> Orchestrator ->
@@ -20,6 +18,8 @@ Environment (loaded from backend/.env when present):
     CTRADER_ACCOUNT_ID, CTRADER_HOST_TYPE
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -29,6 +29,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -37,17 +39,8 @@ _ENV_FILE = ROOT / "backend" / ".env"
 
 
 def _load_env_file() -> None:
-    if not _ENV_FILE.exists():
-        return
-    for line in _ENV_FILE.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip()
-        if key and os.environ.get(key) is None:
-            os.environ[key] = value
+    if _ENV_FILE.exists():
+        load_dotenv(_ENV_FILE, override=False)
 
 
 # Must run before importing backend.ctrader_client, which reads credentials and
@@ -58,11 +51,12 @@ import backend.ctrader_client as ctd  # noqa: E402
 from backend.adapters.ctrader import adapter  # noqa: E402
 from backend.agents.day_trader import DayTraderAgent  # noqa: E402
 from backend.agents.replay_state import CostModel  # noqa: E402
-from backend.research.kernel_walk_forward import walk_forward_on_kernel  # noqa: E402
-from backend.research.trial_ledger import TrialLedger  # noqa: E402
 from backend.agents.scalper import ScalperAgent  # noqa: E402
 from backend.agents.swing import SwingAgent  # noqa: E402
 from backend.domain.models import EngineConfig  # noqa: E402
+from backend.research.backtest_diagnostics import agent_table, summary_table, trace_agents  # noqa: E402
+from backend.research.kernel_walk_forward import walk_forward_on_kernel  # noqa: E402
+from backend.research.trial_ledger import TrialLedger  # noqa: E402
 
 AGENT_FRAMES: dict[str, tuple[str, ...]] = {
     "scalper": ("M1", "M5", "M15"),
@@ -211,57 +205,6 @@ def _cost_model_for(
     )
 
 
-def _summary(payload: dict[str, Any]) -> str:
-    lines = [
-        "dataset: cTrader demo historical trendbars (net R after modelled costs)",
-        "",
-        "symbol   agents                 primary  trades  win_rate  net_exp_r  gross_exp_r  cost_r  profit_factor  max_dd_r  end_equity  return_pct  risk_rej  orch_rej  unresolved  kill",
-        "-------  ---------------------  -------  ------  --------  ---------  -----------  ------  -------------  --------  ----------  ----------  --------  --------  ----------  ----",
-    ]
-    for key, result in payload["results"].items():
-        if "error" in result:
-            lines.append(f"{key:<7}  ERROR: {result['error']}")
-            continue
-        m = result["metrics"]
-        g = result["gross_metrics"]
-        stats = result["stats"]
-        m.setdefault("max_drawdown_r", 0.0)
-        pf = m.get("profit_factor")
-        lines.append(
-            f"{result['symbol']:<7}  {','.join(result['agents']):<21}  "
-            f"{result['primary_timeframe']:<7}  {m['trades']:>6}  "
-            f"{m['win_rate']:>8.3f}  {m['expectancy_r']:>9.3f}  "
-            f"{g['expectancy_r']:>11.3f}  {m.get('avg_cost_r', 0.0):>6.3f}  "
-            f"{(pf if pf is not None else float('nan')):>13.3f}  "
-            f"{m['max_drawdown_r']:>8.1f}  {result['ending_equity']:>10.2f}  "
-            f"{result['equity_metrics']['return_pct']:>10.2f}  "
-            f"{stats['risk_rejected']:>8}  {stats['orchestrator_rejected']:>8}  "
-            f"{stats['unresolved']:>10}  {str(result['kill_switch_triggered']):>4}"
-        )
-    if payload.get("errors"):
-        lines.append("")
-        lines.append("Fetch/run errors:")
-        for key, message in payload["errors"].items():
-            lines.append(f"  {key}: {message}")
-    return "\n".join(lines)
-
-
-def _agent_summary(result: dict[str, Any]) -> str:
-    lines = []
-    for agent, metrics in sorted(result.get("by_agent", {}).items()):
-        pf = metrics.get("profit_factor")
-        lines.append(
-            f"    {agent:<10} proposals={metrics.get('proposals', 0):>4} "
-            f"selected={metrics.get('selected', 0):>4} trades={metrics.get('trades', 0):>4} "
-            f"win={metrics.get('win_rate', 0.0):.3f} "
-            f"net_exp={metrics.get('expectancy_r', 0.0):.3f} "
-            f"gross_exp={metrics.get('gross_expectancy_r', 0.0):.3f} "
-            f"pf={(pf if pf is not None else float('nan')):.2f} "
-            f"dd={metrics.get('max_drawdown_r', 0.0):.1f}"
-        )
-    return "\n".join(lines)
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -348,6 +291,10 @@ def main() -> int:
         help="Starting equity for currency PnL (default: 100000).",
     )
     parser.add_argument(
+        "--broker-reality", action="store_true",
+        help="Require verified cTrader volume limits, valuation and account leverage.",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=Path("docs/research/multi_agent_pipeline_walk_forward.json"),
@@ -368,6 +315,10 @@ def main() -> int:
         return 2
     if args.folds < 2:
         print("--folds must be >= 2.", file=sys.stderr)
+        return 2
+    if args.starting_equity <= 10 and not args.broker_reality:
+        print("A $10 replay requires --broker-reality; percentage scaling is not executable sizing.",
+              file=sys.stderr)
         return 2
 
     try:
@@ -393,23 +344,45 @@ def main() -> int:
         )
         return 2
 
+    if args.analyst and args.jev_mode != "hybrid":
+        print("--analyst requires --jev-mode hybrid.", file=sys.stderr)
+        return 2
+    if args.jev_mode != "deterministic" and not os.environ.get("OPENROUTER_API_KEY"):
+        print("OPENROUTER_API_KEY is required for external Jev.", file=sys.stderr)
+        return 2
+
     jev_client = None
     analyst_client = None
+    model_usage = {
+        "jev": {"calls": 0, "verdicts": 0},
+        "deepseek": {"calls": 0, "verdicts": 0},
+    }
+
+    def trace_client(client: Any, name: str) -> Any:
+        evaluate = client.evaluate
+
+        def traced_evaluate(*args: Any, **kwargs: Any) -> Any:
+            model_usage[name]["calls"] += 1
+            verdict = evaluate(*args, **kwargs)
+            if verdict is not None:
+                model_usage[name]["verdicts"] += 1
+            return verdict
+
+        client.evaluate = traced_evaluate
+        return client
+
     if args.jev_mode != "deterministic":
         from backend.agents.jev_llm import JevClient
 
-        jev_client = JevClient()
+        jev_client = trace_client(JevClient(), "jev")
         if args.analyst:
-            if args.jev_mode != "hybrid":
-                print("--analyst requires --jev-mode hybrid.", file=sys.stderr)
-                return 2
             from backend.agents.llm_analyst import AnalystClient, AnalystSettings
 
             settings = AnalystSettings.from_env()
-            if settings.enabled:
-                analyst_client = AnalystClient(settings)
-            else:
+            if not settings.enabled:
                 print("Analyst requested but disabled by environment.", file=sys.stderr)
+                return 2
+            analyst_client = trace_client(AnalystClient(settings), "deepseek")
 
     errors: dict[str, str] = {}
     try:
@@ -431,6 +404,16 @@ def main() -> int:
                 errors[key] = str(exc)
                 print(f"  {symbol:<7} {timeframe:<4} FAILED: {exc}", flush=True)
             time.sleep(0.4)
+
+    realities = {}
+    if args.broker_reality:
+        from backend.research.ctrader_backtest_reality import load_broker_realities
+
+        try:
+            realities = load_broker_realities(adapter, symbols)
+        except Exception as exc:
+            print(f"Broker reality unavailable: {exc}", file=sys.stderr)
+            return 1
 
     config = EngineConfig(multi_agent_enabled=True, kill_switch=False)
     if args.jev_min_probability is not None:
@@ -456,6 +439,7 @@ def main() -> int:
     results: dict[str, Any] = {}
     for symbol in symbols:
         run_key = symbol
+        proposal_counts: dict[str, int] = {}
         missing = [
             tf for tf in needed_timeframes if (symbol, tf) not in frames
         ]
@@ -480,7 +464,9 @@ def main() -> int:
                 symbol,
                 symbol_frames,
                 config,
-                agents_factory=lambda: [AGENT_FACTORY[agent]() for agent in agents],
+                agents_factory=lambda: trace_agents(
+                    [AGENT_FACTORY[agent]() for agent in agents], proposal_counts
+                ),
                 primary_timeframe=primary,
                 folds=args.folds,
                 cost_model=cost_model,
@@ -497,6 +483,9 @@ def main() -> int:
                     "loss_streak_limit": args.loss_streak_limit,
                     "cost_model": cost_model.to_dict(),
                 },
+                proposal_counts=proposal_counts,
+                instrument_realities=realities,
+                require_broker_reality=args.broker_reality,
             )
             payload["trial_id"] = trial.trial_id
             results[run_key] = payload
@@ -521,6 +510,14 @@ def main() -> int:
         "bars_requested": bars_plan,
         "timeframes": needed_timeframes,
         "jev_mode": args.jev_mode,
+        "broker_reality_applied": args.broker_reality,
+        "broker_contracts": {
+            symbol: {"min_lots": reality.min_lots, "step_lots": reality.step_lots,
+                     "leverage": reality.leverage, "currency": reality.account_currency,
+                     "source": reality.source}
+            for symbol, reality in realities.items()
+        },
+        "model_usage": model_usage,
         "enforce_kill_switch": args.enforce_kill_switch,
         "loss_streak_limit": args.loss_streak_limit,
         "cost_model": {
@@ -545,11 +542,13 @@ def main() -> int:
         "errors": errors,
     }
 
-    print("\n" + _summary(payload))
+    print("\n" + summary_table(payload))
+    if args.jev_mode != "deterministic":
+        print(f"External model usage: {model_usage}")
     for result in results.values():
         if "error" in result:
             continue
-        detail = _agent_summary(result)
+        detail = agent_table(result)
         if detail:
             print(f"\n{result['symbol']} per-agent:")
             print(detail)
@@ -557,7 +556,7 @@ def main() -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         print(f"\nWrote {args.output}")
-    return 0
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

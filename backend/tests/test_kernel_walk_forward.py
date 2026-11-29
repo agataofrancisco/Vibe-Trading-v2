@@ -17,8 +17,8 @@ from backend.domain.models import EngineConfig
 from backend.research.family_report import family_report
 from backend.research.kernel_walk_forward import walk_forward_on_kernel
 from backend.research.trial_ledger import TrialLedger
+from backend.services.broker_reality import InstrumentReality
 from backend.strategies.contract import PlaybookContract, StrategyParameterSet, register_playbook
-
 
 _SCALEP_PLAYBOOK = PlaybookContract(
     strategy_id="scalper",
@@ -124,10 +124,35 @@ def test_kernel_orchestrator_rejects_low_jev_probability():
     assert result.metrics["orchestrator_rejected"] == len(result.orchestrator_rejections) > 0
 
 
-def test_walk_forward_on_kernel_is_one_recorded_trial(tmp_path):
+def test_ten_dollar_replay_rejects_minimum_lot_above_risk_budget():
+    reality = InstrumentReality(
+        symbol="XAUUSD", account_currency="USD", quote_currency="USD",
+        min_lots=0.01, step_lots=0.01, max_lots=100.0,
+        protocol_volume_per_lot=10_000_000.0,
+        cash_per_price_unit_per_lot=100_000.0, lot_size_units=100_000.0,
+        conversion_rate_to_account=1.0, leverage=100.0,
+        source="fixture:ctrader", version="test",
+    )
+    result = run_agent_replay(
+        {"XAUUSD": {"M15": _rising_frame()}},
+        config=EngineConfig(multi_agent_enabled=True, kill_switch=False),
+        agents=[_FakeAgent()], cost_model=CostModel(spread_bps=1.0),
+        starting_equity=10.0, primary_timeframe="M15", lookback=100,
+        instrument_realities={"XAUUSD": reality}, require_broker_reality=True,
+    )
+    assert result.metrics["trades"] == 0
+    assert any("VOLUME_BELOW_MINIMUM" in row["reason"] for row in result.cancelled_intents)
+    assert len(result.cancelled_intents) > 1  # rejected fills release the daily quota
+
+
+@pytest.mark.parametrize("utc_aware", [False, True])
+def test_walk_forward_on_kernel_is_one_recorded_trial(tmp_path, utc_aware):
     ledger = TrialLedger(tmp_path)
+    frame = _rising_frame()
+    if utc_aware:
+        frame.index = frame.index.tz_localize("UTC")
     payload, trial = walk_forward_on_kernel(
-        "XAUUSD", {"M15": _rising_frame()}, EngineConfig(multi_agent_enabled=True, kill_switch=False),
+        "XAUUSD", {"M15": frame}, EngineConfig(multi_agent_enabled=True, kill_switch=False),
         agents_factory=lambda: [_FakeAgent()], primary_timeframe="M15", folds=2,
         cost_model=CostModel(spread_bps=1.0), ledger=ledger, family_id="exploratory:pipeline:scalper:m15",
         lookback=100, min_train_bars=100, min_test_bars=30,
@@ -135,6 +160,11 @@ def test_walk_forward_on_kernel_is_one_recorded_trial(tmp_path):
     assert trial.status == "ok" and trial.origin == "script"
     assert len(payload["folds"]) == 2
     assert payload["resolved_trades"] == sum(f["trades"] for f in payload["folds"])
+    assert payload["realized_equity"] + payload["equity_metrics"]["unrealized_pnl"] == pytest.approx(
+        payload["ending_equity"]
+    )
     assert family_report(ledger, "exploratory:pipeline:scalper:m15")["n_trials"] == 1
     first_test = pd.Timestamp(payload["folds"][0]["test_start"])
+    if first_test.tzinfo is not None:
+        first_test = first_test.tz_convert("UTC").tz_localize(None)
     assert all(pd.Timestamp(t["closed_at"]) > first_test for t in payload["trades"])

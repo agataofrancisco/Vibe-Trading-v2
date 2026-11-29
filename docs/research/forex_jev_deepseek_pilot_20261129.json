@@ -1,0 +1,160 @@
+{
+  "dataset": "ctrader_demo_history",
+  "host_type": "demo",
+  "fetched_at": "2026-11-29T21:26:35.870832+00:00",
+  "symbols": [
+    "XAUUSD"
+  ],
+  "agents": [
+    "day_trader",
+    "swing"
+  ],
+  "primary_timeframe": "M15",
+  "step": 2,
+  "folds": 2,
+  "bars_requested": {
+    "M1": 500,
+    "M5": 500,
+    "M15": 500,
+    "H1": 500,
+    "H4": 500,
+    "D1": 500,
+    "W1": 200
+  },
+  "timeframes": [
+    "M15",
+    "H1",
+    "H4",
+    "D1",
+    "W1"
+  ],
+  "jev_mode": "hybrid",
+  "model_usage": {
+    "jev": {
+      "calls": 1,
+      "verdicts": 1
+    },
+    "deepseek": {
+      "calls": 1,
+      "verdicts": 1
+    }
+  },
+  "enforce_kill_switch": false,
+  "loss_streak_limit": null,
+  "cost_model": {
+    "formula": "total_bps = spread_bps + 2*commission_bps + 2*slippage_bps",
+    "cost_r": "(entry * total_bps / 10000) / risk_distance",
+    "profiles": {
+      "XAUUSD": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.3,
+        "slippage_bps": 0.5,
+        "total_bps": 2.6,
+        "adverse_stop_gap": true
+      }
+    },
+    "adverse_stop_gap": true,
+    "target_fill": "capped at take-profit"
+  },
+  "same_bar_policy": "stop loss wins when a bar touches both stop and target",
+  "engine": "GlobalReplayEngine + ReplayPipelineDriver (entry at next bar open)",
+  "trial_family": "exploratory:forex_jev_deepseek_pilot_20261129",
+  "results": {
+    "XAUUSD": {
+      "symbol": "XAUUSD",
+      "agents": [
+        "day_trader",
+        "swing"
+      ],
+      "primary_timeframe": "M15",
+      "engine": "GlobalReplayEngine+ReplayPipelineDriver (next-bar entry)",
+      "cost_model": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.3,
+        "slippage_bps": 0.5,
+        "total_bps": 2.6,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 100000.0,
+      "ending_equity": 99492.75771347205,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 220,
+          "test_bars": 110,
+          "test_start": "2026-11-25T08:00:00",
+          "test_end": "2026-11-26T12:15:00",
+          "trades": 1,
+          "net_r": -1.0144845730558978
+        },
+        {
+          "fold": 2,
+          "train_bars": 330,
+          "test_bars": 111,
+          "test_start": "2026-11-26T12:30:00",
+          "test_end": "2026-11-27T19:30:00",
+          "trades": 0,
+          "net_r": 0
+        }
+      ],
+      "metrics": {
+        "trades": 1,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 1,
+        "orchestrator_rejected": 0,
+        "orchestrator_reasons": {},
+        "net_r_total": -1.0144845730558978,
+        "gross_r_total": -1.0007522534019344,
+        "cost_r_total": 0.01373231965396343,
+        "expectancy_r": -1.0144845730558978,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_r": 1.0144845730558978,
+        "max_drawdown_currency": 0.0,
+        "max_drawdown_pct": 0.0,
+        "unresolved": 0,
+        "mtm_pnl_currency": 0,
+        "event_count": 795,
+        "execution_price_model": "ohlc_mid_approximation",
+        "ohlc_approximation": true,
+        "execution_latency_bars": 0,
+        "swap_cost_per_lot_per_day": 0.0,
+        "mean_mfe_r": 1.263183912523676,
+        "mean_mae_r": -1.1644882661902405,
+        "avg_cost_r": 0.01373231965396343
+      },
+      "gross_metrics": {
+        "expectancy_r": -1.0007522534019344
+      },
+      "stats": {
+        "decisions": 1,
+        "orchestrator_rejected": 0,
+        "orchestrator_reasons": {},
+        "risk_rejected": 0,
+        "unresolved": 0
+      },
+      "equity_metrics": {
+        "starting_equity": 100000.0,
+        "ending_equity": 99492.75771347205,
+        "return_pct": -0.5072422865279536
+      },
+      "kill_switch_triggered": false,
+      "resolved_trades": 1,
+      "trades": [
+        {
+          "symbol": "XAUUSD",
+          "agent": "day_trader",
+          "net_r": -1.0144845730558978,
+          "gross_r": -1.0007522534019344,
+          "cost_r": 0.01373231965396343,
+          "closed_at": "2026-11-25T20:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        }
+      ],
+      "trial_id": "TR-d204260542af"
+    }
+  },
+  "errors": {}
+}

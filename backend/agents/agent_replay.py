@@ -18,6 +18,7 @@ from backend.agents.replay_pipeline import ReplayPipelineDriver, ReplayPipelineR
 from backend.agents.replay_state import CostModel
 from backend.core.clock import ReplayClock
 from backend.domain.models import EngineConfig
+from backend.services.broker_reality import InstrumentReality
 
 
 def run_agent_replay(
@@ -35,6 +36,8 @@ def run_agent_replay(
     lookback: int = 300,
     warmup_bars: int | None = None,
     clock: ReplayClock | None = None,
+    instrument_realities: Mapping[str, InstrumentReality] | None = None,
+    require_broker_reality: bool = False,
 ) -> ReplayPipelineResult:
     """``lookback``: bars per timeframe the agents see; ``warmup_bars``: primary bars
     consumed as history before the first decision (default ``lookback``)."""
@@ -63,6 +66,8 @@ def run_agent_replay(
         primary_timeframe=primary_timeframe,
         lookback=lookback,
         clock=clock,
+        instrument_realities=dict(instrument_realities or {}),
+        require_broker_reality=require_broker_reality,
     )
     return driver.run()
 
