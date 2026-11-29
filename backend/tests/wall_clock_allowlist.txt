@@ -4,13 +4,8 @@
 backend/adapters/ctrader.py
 backend/api/auth.py
 backend/api/health.py
-backend/calendar.py
 backend/ctrader_client.py
 backend/evidence/registry.py
-backend/fetch_ctrader_history.py
-backend/llm_analyzer.py
-backend/run_backtest_real.py
 backend/services/alpaca_bracket_monitor.py
 backend/services/alpaca_runtime.py
 backend/services/market_data.py
-backend/services/model_service.py

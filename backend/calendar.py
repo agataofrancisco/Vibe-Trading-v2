@@ -5,6 +5,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Optional, Literal
+from backend.core.clock import resolve_clock
 
 Impact = Literal["high", "medium", "low", "unknown"]
 
@@ -15,7 +16,7 @@ def _env_event():
         if not ts:
             return None
         ts_val = float(ts)
-        if not math.isfinite(ts_val) or ts_val <= time.time():
+        if not math.isfinite(ts_val) or ts_val <= resolve_clock(None).now().timestamp():
             return None
         title = os.getenv("CALENDAR_NEXT_TITLE") or "High-impact event"
         impact = os.getenv("CALENDAR_NEXT_IMPACT") or "high"
@@ -38,7 +39,7 @@ def _file_event() -> Optional[dict]:
             data = json.load(f)
         if not isinstance(data, list):
             return None
-        now = time.time()
+        now = resolve_clock(None).now().timestamp()
         candidates = [
             e for e in data if isinstance(e, dict) and e.get("ts") and float(e["ts"]) > now and e.get("impact") in ("high", "medium", "low")
         ]

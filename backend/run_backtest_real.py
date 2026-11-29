@@ -34,6 +34,8 @@ import hashlib
 import json
 import os
 from datetime import datetime, timezone
+
+from backend.core.clock import resolve_clock
 from pathlib import Path
 from typing import Any
 
@@ -437,7 +439,7 @@ def main(argv: list[str] | None = None) -> int:
     portfolio["duplicates_rejected"] = len(payload["duplicates_rejected"])
     portfolio["cancelled_intents"] = len(payload["cancelled_intents"])
     fingerprint = data_fingerprint(used_paths)
-    generated_at = datetime.now(timezone.utc).isoformat()
+    generated_at = resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat()
     research_reasons = is_research_only(args.jev_min, jev_cold_start)
 
     report = {
