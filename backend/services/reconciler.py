@@ -19,6 +19,7 @@ from backend.services.broker_ledger import (
 from backend.services.broker_position_match import match_broker_position
 from backend.services.close_safety import attempt_verified_close
 from backend.services.ctrader_writer import fenced_mutation
+from backend.services.ctrader_recovery import reconcile_pending_submissions, mark_recovery_protected, scope_for
 from backend.services.financial_units import resolve_monetary_basis
 from backend.services.market_data import MarketDataError, get_bars
 from backend.services.paper_book import apply_mark, reconcile_position
@@ -28,6 +29,8 @@ from backend.storage.repositories import (
     add_trade_audit,
     get_position_by_id,
     list_order_intents,
+    list_unresolved_ctrader_intents,
+    update_open_ctrader_fill,
     list_paper_positions,
     load_engine_config,
     load_runtime,
@@ -124,8 +127,13 @@ def recover_broker_trackers(config: EngineConfig | None = None) -> Dict[str, Any
         }
 
     broker_rows = list_positions()
+    if scope_for(get_broker_status()) != scope_for(status):
+        return {"checked": 0, "recovered": 0, "untracked": 0, "ready": False, "reason": "account_changed"}
+    reconcile_pending_submissions(status, broker_rows)
     local_rows = list_paper_positions("open")
-    intents = list_order_intents(200)
+    intents_by_id = {intent.id: intent for intent in list_order_intents(200)}
+    intents_by_id.update({intent.id: intent for intent in list_unresolved_ctrader_intents()})
+    intents = list(intents_by_id.values())
     watch_by_symbol = {
         item.symbol.upper(): item
         for item in cfg.watchlist
@@ -143,8 +151,6 @@ def recover_broker_trackers(config: EngineConfig | None = None) -> Dict[str, Any
     for row in broker_rows:
         symbol = str(row.get("symbol") or "").upper()
         direction = "long" if str(row.get("direction") or "").lower() == "buy" else "short"
-        if symbol not in watch_by_symbol:
-            continue
         broker_position_id = int(row.get("position_id") or 0)
         if broker_position_id <= 0:
             untracked += 1
@@ -156,6 +162,20 @@ def recover_broker_trackers(config: EngineConfig | None = None) -> Dict[str, Any
             )
             continue
         if broker_position_id in local_broker_ids:
+            # A second opening fill may increase the broker quantity before the
+            # next engine cycle. Only exact persisted order identity permits it.
+            tracked = next(p for p in local_rows if p.broker_position_id == broker_position_id)
+            for intent in intents:
+                order = intent.details.get("broker_order") or {}
+                if (intent.details.get("dispatch_scope") == scope_for(status)
+                        and intent.details.get("client_msg_id") == row.get("client_order_label")
+                        and intent.details.get("client_msg_id")
+                        and order.get("position_id") == broker_position_id
+                        and float(order.get("quantity_lots") or 0) == float(row.get("volume_lots") or 0)
+                        and float(row.get("volume_lots") or 0) > tracked.quantity):
+                    update_open_ctrader_fill(tracked.id, quantity=float(row["volume_lots"]),
+                                            entry_price=float(row["entry_price"]))
+                    break
             continue
 
         matching_intent = next(
@@ -163,6 +183,7 @@ def recover_broker_trackers(config: EngineConfig | None = None) -> Dict[str, Any
                 intent
                 for intent in intents
                 if _is_canonical_tradeagent_recovery_intent(intent, row)
+                and (not intent.details.get("dispatch_scope") or intent.details["dispatch_scope"] == scope_for(status))
             ),
             None,
         )
@@ -232,7 +253,7 @@ def recover_broker_trackers(config: EngineConfig | None = None) -> Dict[str, Any
             )
             continue
 
-        watch = watch_by_symbol[symbol]
+        watch = watch_by_symbol.get(symbol)
         instrument = get_instrument_spec(symbol, monetary_basis.currency)
         lifecycle_version_hash = None
         if isinstance(matching_intent.details, dict):
@@ -241,8 +262,8 @@ def recover_broker_trackers(config: EngineConfig | None = None) -> Dict[str, Any
                 lifecycle_version_hash = str(lifecycle_details.get("version_hash") or "").strip() or None
         created = open_paper_position(
             symbol=symbol,
-            timeframe=matching_intent.timeframe or watch.timeframe,
-            strategy=matching_intent.strategy or watch.strategy,
+            timeframe=matching_intent.timeframe or (watch.timeframe if watch else "UNKNOWN"),
+            strategy=matching_intent.strategy or (watch.strategy if watch else "recovered"),
             direction=direction,
             quantity=float(row.get("volume_lots") or matching_intent.quantity or 0.0),
             entry_price=float(row.get("entry_price") or matching_intent.entry_price or 0.0),
@@ -474,7 +495,10 @@ def reconcile_open_positions(
                     take_profit=position.take_profit,
                     position_id=position.broker_position_id,
                     reference_price=last_price,
+                    expected_quantity_lots=float(broker_match.get("volume_lots") or position.quantity),
                 )
+                if protection.get("verified") is True:
+                    mark_recovery_protected(position, protection, get_broker_status())
                 if protection.get("status") in {"exit_due_stop_loss", "exit_due_take_profit"}:
                     close_reason = (
                         "broker_stop_loss"

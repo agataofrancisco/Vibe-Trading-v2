@@ -1590,6 +1590,11 @@ def _parse_reconcile_positions(obj):
             money_digits=symbol_money_digits_map.get(int(sid)) if sid is not None else None,
             position_id=p.positionId,
             client_order_label=str(getattr(td, "label", "") or ""),
+            stop_loss_trigger_method=(
+                p.DESCRIPTOR.fields_by_name["stopLossTriggerMethod"].enum_type.values_by_number[
+                    int(p.stopLossTriggerMethod)
+                ].name if "stopLossTriggerMethod" in p.DESCRIPTOR.fields_by_name else None
+            ),
             direction="buy" if td.tradeSide == ProtoOATradeSide.BUY else "sell",
             entry_price=_decode_px(sid, getattr(p, "price", 0)),
             volume_lots=protocol_volume_to_lots(int(sid), td.volume) if sid is not None else None,

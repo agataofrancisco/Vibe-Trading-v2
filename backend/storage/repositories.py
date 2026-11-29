@@ -496,7 +496,9 @@ def update_order_intent_status(
 ) -> OrderIntentRecord:
     current = get_order_intent_by_id(intent_id)
     if status not in _ALLOWED_INTENT_TRANSITIONS.get(current.status, set()) and not (
-        current.status == status == "failed" and reason == "ctrader_recovery_handoff"
+        current.status == status == "failed" and reason in {
+            "ctrader_recovery_handoff", "ctrader_recovery_protected", "ctrader_recovery_terminal"
+        }
     ):
         raise ValueError(f"Invalid order intent transition: {current.status} -> {status}")
     merged_details = dict(current.details)
@@ -514,7 +516,7 @@ def update_order_intent_status(
                 WHERE id != ? AND intent_type = 'open' AND status IN ('accepted', 'failed')
                 AND (
                     json_extract(details_json, '$.outcome_state') IN
-                        ('submission_reserved', 'broker_confirmed_tracking_pending')
+                        ('submission_reserved', 'broker_confirmed_tracking_pending', 'partial_fill_pending')
                     OR (
                         json_extract(details_json, '$.outcome_state') = 'ambiguous_post_submit'
                         AND COALESCE(json_extract(details_json, '$.ambiguity_resolved'), 0) != 1
@@ -912,6 +914,22 @@ def unresolved_alpaca_intent_for_symbol(symbol: str) -> OrderIntentRecord | None
             "ORDER BY id LIMIT 1", (symbol.strip().upper(),),
         ).fetchone()
     return get_order_intent_by_id(row["id"]) if row is not None else None
+
+
+def list_unresolved_ctrader_intents() -> list[OrderIntentRecord]:
+    """All unresolved broker submissions, including old intents beyond UI limits."""
+    with get_db() as db:
+        rows = db.execute(
+            """SELECT id FROM order_intents WHERE intent_type='open'
+               AND status IN ('accepted','failed')
+               AND (
+                   json_extract(details_json,'$.outcome_state') IN
+                   ('submission_reserved','broker_confirmed_tracking_pending','partial_fill_pending')
+                   OR (json_extract(details_json,'$.outcome_state')='ambiguous_post_submit'
+                       AND COALESCE(json_extract(details_json,'$.ambiguity_resolved'),0)!=1)
+               ) ORDER BY id"""
+        ).fetchall()
+    return [get_order_intent_by_id(int(row[0])) for row in rows]
 
 
 def list_order_intents(limit: int = 20) -> List[OrderIntentRecord]:
@@ -2049,6 +2067,22 @@ def broker_realized_pnl_for_position(local_position_id: int) -> float:
             (int(local_position_id),),
         ).fetchone()
     return float((row["total"] if row else 0.0) or 0.0)
+
+
+def update_open_ctrader_fill(position_id: int, *, quantity: float, entry_price: float) -> PaperPosition:
+    """Apply an additional opening fill, never rewrite a position with close deals."""
+    position = get_position_by_id(position_id)
+    if position.status != "open" or not position.broker_position_id or quantity <= position.quantity or entry_price <= 0:
+        raise ValueError("Invalid additional cTrader opening fill")
+    if list_broker_deals(local_position_id=position_id):
+        raise ValueError("Cannot increase an opening tracker after a closing deal")
+    with get_db() as db:
+        db.execute(
+            "UPDATE paper_positions SET quantity=?, entry_price=? WHERE id=? AND status='open'",
+            (float(quantity), float(entry_price), position_id),
+        )
+        db.commit()
+    return get_position_by_id(position_id)
 
 
 def update_open_paper_position_from_broker_partial(

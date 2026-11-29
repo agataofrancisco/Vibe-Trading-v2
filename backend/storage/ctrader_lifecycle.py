@@ -94,6 +94,10 @@ def project_intent_update(db: sqlite3.Connection, intent_id: int, details: dict,
             advance("UNKNOWN")
             advance("RECOVERY_REQUIRED")
         return
+    terminal = details.get("broker_terminal_state")
+    if terminal in {"REJECTED", "CANCELLED", "EXPIRED"}:
+        advance(terminal)
+        return
     if int(order.get("position_id") or 0) <= 0:
         return
     state = current_state(db, intent_id)
@@ -101,7 +105,11 @@ def project_intent_update(db: sqlite3.Connection, intent_id: int, details: dict,
         # A confirmed fill also proves the order was accepted.
         advance("ACKNOWLEDGED")
     if current_state(db, intent_id) in {"ACKNOWLEDGED", "PARTIALLY_FILLED", "RECOVERY_REQUIRED"}:
-        advance("FILLED", "fill:" + str(order.get("broker_deal_id") or order.get("position_id")))
+        target = "PARTIALLY_FILLED" if order.get("partial_fill") else "FILLED"
+        advance(target, "fill:" + str(order.get("broker_deal_id") or order.get("position_id"))
+                + ":" + target + ":" + str(order.get("quantity_lots")))
+    if order.get("partial_fill"):
+        return
     if order.get("protection_verified") is False:
         advance("PROTECTION_FAILED")
     if order.get("protection_verified") is True:
@@ -161,3 +169,17 @@ def record_execution_event(db: sqlite3.Connection, *, account_id: int, environme
     if target in {"FILLED", "PARTIALLY_FILLED"} and previous in {"DISPATCHED", "RECOVERY_REQUIRED"}:
         append_transition(db, intent_id, "ACKNOWLEDGED", event_key=event_key + ":implied_ack", evidence=payload)
     return append_transition(db, intent_id, target, event_key=event_key, evidence=payload)
+
+
+
+def lifecycle_status(db: sqlite3.Connection) -> dict:
+    rows = db.execute(
+        """SELECT e.to_state, COUNT(*) FROM ctrader_lifecycle_events e
+           WHERE e.applied=1 AND e.id=(SELECT MAX(x.id) FROM ctrader_lifecycle_events x
+                                     WHERE x.intent_id=e.intent_id AND x.applied=1)
+           GROUP BY e.to_state"""
+    ).fetchall()
+    counts = {str(row[0]): int(row[1]) for row in rows}
+    return {"state_counts": counts, "recovery_required": sum(counts.get(k, 0) for k in
+             ("RESERVED", "DISPATCHED", "ACKNOWLEDGED", "PARTIALLY_FILLED", "UNKNOWN",
+              "RECOVERY_REQUIRED", "PROTECTION_FAILED", "FILLED"))}

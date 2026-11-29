@@ -53,6 +53,7 @@ from backend.storage.repositories import (
     create_order_intent,
     get_open_position,
     list_order_intents,
+    list_unresolved_ctrader_intents,
     list_paper_positions,
     log_incident,
     open_paper_position,
@@ -373,7 +374,7 @@ def _reconcile_order_ack_timeout(
 
 
 def _unresolved_order_ack_timeout(symbol: str, timeframe: str):
-    for intent in list_order_intents(200):
+    for intent in list_unresolved_ctrader_intents():
         if (
             intent.intent_type == "open"
             and intent.status in {"accepted", "failed"}
@@ -390,6 +391,7 @@ def _unresolved_order_ack_timeout(symbol: str, timeframe: str):
             if outcome_state in {
                 "submission_reserved",
                 "broker_confirmed_tracking_pending",
+                "partial_fill_pending",
             }:
                 return intent
     return None
@@ -2008,6 +2010,7 @@ def execute_paper_signal(
                 take_profit=analysis.take_profit,
                 position_id=broker_order.get("position_id"),
                 reference_price=mark_price,
+                expected_quantity_lots=float(broker_order.get("quantity_lots") or trade_quantity),
             )
             broker_order["protection"] = broker_protection
             if broker_protection.get("status") in {"exit_due_stop_loss", "exit_due_take_profit"}:

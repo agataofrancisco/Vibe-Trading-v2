@@ -923,6 +923,7 @@ class EngineStatus(BaseModel):
     paper_positions: List[PaperPosition] = Field(default_factory=list)
     recent_events: List[PaperEvent] = Field(default_factory=list)
     recent_order_intents: List[OrderIntentRecord] = Field(default_factory=list)
+    ctrader_execution_recovery: dict = Field(default_factory=dict)
     recent_trade_audits: List[TradeAuditRecord] = Field(default_factory=list)
     recent_decisions: List[DecisionRecord] = Field(default_factory=list)
     recent_confluence_shadows: List[ConfluenceShadowRecord] = Field(default_factory=list)

@@ -487,6 +487,7 @@ class CTraderBrokerAdapter:
         take_profit: float | None,
         position_id: int | None = None,
         reference_price: float | None = None,
+        expected_quantity_lots: float | None = None,
     ) -> Dict[str, Any]:
         """Synchronize protective levels to exactly one cTrader position.
 
@@ -516,6 +517,10 @@ class CTraderBrokerAdapter:
                             or str(row.get("direction") or "").lower() != side
                         ):
                             raise RuntimeError("cTrader protection position identity mismatch.")
+                        if expected_quantity_lots is not None and abs(
+                            float(row.get("volume_lots") or 0) - expected_quantity_lots
+                        ) > 1e-8:
+                            raise RuntimeError("cTrader protection position quantity mismatch.")
                         return row
                 return None
             matches = [
@@ -616,7 +621,12 @@ class CTraderBrokerAdapter:
             except (TypeError, ValueError):
                 return False
 
-        if _same(broker_position.get("stop_loss"), stop_loss) and _same(
+        def _trigger_ok(row):
+            # Real reconcile rows include the SDK enum. Legacy mocks/adapters
+            # may omit it; real protobuf defaults are decoded by the client.
+            return row.get("stop_loss_trigger_method") in {None, "TRADE"}
+
+        if _trigger_ok(broker_position) and _same(broker_position.get("stop_loss"), stop_loss) and _same(
             broker_position.get("take_profit"), take_profit
         ):
             return {
@@ -698,7 +708,7 @@ class CTraderBrokerAdapter:
             if candidate is None:
                 continue
             last_observed = candidate
-            if _same(candidate.get("stop_loss"), stop_loss) and _same(
+            if _trigger_ok(candidate) and _same(candidate.get("stop_loss"), stop_loss) and _same(
                 candidate.get("take_profit"), take_profit
             ):
                 verified_row = candidate
