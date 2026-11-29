@@ -45,7 +45,9 @@ jobs:
         run: npm install --global @fission-ai/openspec@1.16.1
 
       - name: Validate OpenSpec change
-        run: openspec validate harden-forex-quantitative-engine --strict
+        run: |
+          openspec validate harden-forex-quantitative-engine --strict
+          openspec validate harden-ctrader-execution --strict
 
       - name: Enforce production engineering contract
         run: python scripts/check_contract.py

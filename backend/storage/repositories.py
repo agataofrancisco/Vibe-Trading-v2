@@ -25,6 +25,7 @@ from backend.domain.models import (
 )
 from backend.storage import db as db_module
 from backend.storage.db import SQLiteBusyError, get_db
+from backend.storage.ctrader_lifecycle import project_intent_update, record_position_settlement
 
 _CONFIG_KEY = "engine_config"
 _RUNTIME_KEY = "engine_runtime"
@@ -483,6 +484,10 @@ _ALLOWED_INTENT_TRANSITIONS = {
 }
 
 
+class OrderSubmissionConflict(RuntimeError):
+    """Another durable cTrader submission is still unresolved."""
+
+
 def update_order_intent_status(
     intent_id: int,
     status: str,
@@ -490,20 +495,62 @@ def update_order_intent_status(
     reason: str = "",
 ) -> OrderIntentRecord:
     current = get_order_intent_by_id(intent_id)
-    if status not in _ALLOWED_INTENT_TRANSITIONS.get(current.status, set()):
+    if status not in _ALLOWED_INTENT_TRANSITIONS.get(current.status, set()) and not (
+        current.status == status == "failed" and reason in {
+            "ctrader_recovery_handoff", "ctrader_recovery_protected", "ctrader_recovery_terminal", "ctrader_recovery_closed"
+        }
+    ):
         raise ValueError(f"Invalid order intent transition: {current.status} -> {status}")
     merged_details = dict(current.details)
     if details:
         merged_details.update(details)
     with get_db() as db:
-        db.execute(
+        if reason == "ctrader_order_submission_reserved":
+            # Serialize the reservation check and write across SQLite workers.
+            # Unknown legacy scope blocks rather than allowing an unsafe retry.
+            db.execute("BEGIN IMMEDIATE")
+            scope = merged_details.get("dispatch_scope")
+            pending = db.execute(
+                """
+                SELECT id, details_json FROM order_intents
+                WHERE id != ? AND intent_type = 'open' AND status IN ('accepted', 'failed')
+                AND (
+                    json_extract(details_json, '$.outcome_state') IN
+                        ('submission_reserved', 'broker_confirmed_tracking_pending', 'partial_fill_pending')
+                    OR (
+                        json_extract(details_json, '$.outcome_state') = 'ambiguous_post_submit'
+                        AND COALESCE(json_extract(details_json, '$.ambiguity_resolved'), 0) != 1
+                    )
+                )
+                """,
+                (intent_id,),
+            ).fetchall()
+            for reservation in pending:
+                other_scope = json.loads(reservation["details_json"] or "{}").get("dispatch_scope")
+                if not scope or not other_scope or scope == other_scope:
+                    db.rollback()
+                    raise OrderSubmissionConflict(
+                        f"Unresolved cTrader intent {reservation['id']} blocks another submission."
+                    )
+        # Compare-and-swap prevents another worker's transition/details from
+        # being silently overwritten (including accepted -> accepted updates).
+        row = db.execute(
+            "SELECT status, details_json FROM order_intents WHERE id = ?", (intent_id,)
+        ).fetchone()
+        if row is None or row["status"] != current.status or json.loads(row["details_json"] or "{}") != current.details:
+            db.rollback()
+            raise ValueError(f"Concurrent order intent modification: {intent_id}")
+        changed = db.execute(
             """
             UPDATE order_intents
             SET status = ?, details_json = ?
-            WHERE id = ?
+            WHERE id = ? AND status = ? AND details_json IS ?
             """,
-            (status, json.dumps(merged_details, ensure_ascii=False), intent_id),
+            (status, json.dumps(merged_details, ensure_ascii=False), intent_id, current.status, row["details_json"]),
         )
+        if changed.rowcount != 1:
+            db.rollback()
+            raise ValueError(f"Concurrent order intent modification: {intent_id}")
         db.execute(
             """
             INSERT INTO order_intent_transitions(intent_id, created_at, from_status, to_status, reason, details_json)
@@ -518,6 +565,7 @@ def update_order_intent_status(
                 json.dumps(details or {}, ensure_ascii=False),
             ),
         )
+        project_intent_update(db, intent_id, merged_details, reason)
         db.commit()
     return get_order_intent_by_id(intent_id)
 
@@ -866,6 +914,33 @@ def unresolved_alpaca_intent_for_symbol(symbol: str) -> OrderIntentRecord | None
             "ORDER BY id LIMIT 1", (symbol.strip().upper(),),
         ).fetchone()
     return get_order_intent_by_id(row["id"]) if row is not None else None
+
+
+def has_ctrader_protection_incident() -> bool:
+    with get_db() as db:
+        row = db.execute(
+            """SELECT 1 FROM ctrader_lifecycle_events e
+               WHERE e.applied=1 AND e.to_state='PROTECTION_FAILED'
+               AND e.id=(SELECT MAX(x.id) FROM ctrader_lifecycle_events x
+                         WHERE x.intent_id=e.intent_id AND x.applied=1) LIMIT 1"""
+        ).fetchone()
+    return row is not None
+
+
+def list_unresolved_ctrader_intents() -> list[OrderIntentRecord]:
+    """All unresolved broker submissions, including old intents beyond UI limits."""
+    with get_db() as db:
+        rows = db.execute(
+            """SELECT id FROM order_intents WHERE intent_type='open'
+               AND status IN ('accepted','failed')
+               AND (
+                   json_extract(details_json,'$.outcome_state') IN
+                   ('submission_reserved','broker_confirmed_tracking_pending','partial_fill_pending')
+                   OR (json_extract(details_json,'$.outcome_state')='ambiguous_post_submit'
+                       AND COALESCE(json_extract(details_json,'$.ambiguity_resolved'),0)!=1)
+               ) ORDER BY id"""
+        ).fetchall()
+    return [get_order_intent_by_id(int(row[0])) for row in rows]
 
 
 def list_order_intents(limit: int = 20) -> List[OrderIntentRecord]:
@@ -2005,6 +2080,22 @@ def broker_realized_pnl_for_position(local_position_id: int) -> float:
     return float((row["total"] if row else 0.0) or 0.0)
 
 
+def update_open_ctrader_fill(position_id: int, *, quantity: float, entry_price: float) -> PaperPosition:
+    """Apply an additional opening fill, never rewrite a position with close deals."""
+    position = get_position_by_id(position_id)
+    if position.status != "open" or not position.broker_position_id or quantity <= position.quantity or entry_price <= 0:
+        raise ValueError("Invalid additional cTrader opening fill")
+    if list_broker_deals(local_position_id=position_id):
+        raise ValueError("Cannot increase an opening tracker after a closing deal")
+    with get_db() as db:
+        db.execute(
+            "UPDATE paper_positions SET quantity=?, entry_price=? WHERE id=? AND status='open'",
+            (float(quantity), float(entry_price), position_id),
+        )
+        db.commit()
+    return get_position_by_id(position_id)
+
+
 def update_open_paper_position_from_broker_partial(
     position_id: int,
     *,
@@ -2134,6 +2225,8 @@ def close_paper_position(
             """,
             (exit_price, now, exit_price, realized, reason, realized_pnl_source, position_id),
         )
+        if position.broker_position_id and realized_pnl_source == "ctrader_deal":
+            record_position_settlement(db, position_id, settled=True)
         db.commit()
     add_paper_event(
         "position_closed",
@@ -2224,6 +2317,8 @@ def reconcile_closed_paper_position_from_broker(
                 position_id,
             ),
         )
+
+        record_position_settlement(db, position_id, settled=True)
 
         # Keep the operator-facing close row current while retaining a separate
         # reconciliation audit record below.

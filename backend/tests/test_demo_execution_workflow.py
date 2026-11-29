@@ -93,6 +93,7 @@ def _mock_demo_ready(monkeypatch) -> None:
             "status": "synced",
             "position_id": kwargs.get("position_id"),
             "quantity_lots": kwargs.get("quantity_lots"),
+            "verified": True,
         },
     )
 

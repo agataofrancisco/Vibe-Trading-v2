@@ -240,6 +240,8 @@ def test_unique_new_broker_position_reconciles_without_resubmission(monkeypatch)
         "volume_lots": 0.10,
         "entry_price": 51_500.0,
         "position_id": 100,
+        "stop_loss": 51_550.0,
+        "take_profit": 51_400.0,
     }
     open_paper_position(
         symbol="US30",
@@ -266,6 +268,7 @@ def test_unique_new_broker_position_reconciles_without_resubmission(monkeypatch)
 
     def _place(**kwargs):
         calls["place"] += 1
+        confirmed["client_order_label"] = kwargs.get("client_msg_id")
         raise CTraderOrderAcknowledgementTimeout(
             "ack timeout after submission",
             client_msg_id=kwargs.get("client_msg_id"),

@@ -117,6 +117,9 @@ from backend.services.error_incident_report import build_error_incident_report
 from backend.services.latency_observability import build_broker_api_latency
 from backend.services.reconciliation_health import build_reconciliation_health
 from backend.services.protection_health import build_protection_health
+from backend.storage.ctrader_lifecycle import lifecycle_status
+from backend.storage.repositories import list_unresolved_ctrader_intents
+from backend.storage.db import get_db
 from backend.services.strategy_performance import build_strategy_performance_report
 from backend.services.journal_statement_comparison import (
     build_journal_export,
@@ -825,6 +828,9 @@ async def _status_payload() -> EngineStatus:
             broker_rows = None
     paper_positions = attach_broker_truth(paper_positions, broker_rows)
     active_incidents = _active_status_incidents(config, broker, runtime, paper_positions)
+    with get_db() as db:
+        recovery_status = lifecycle_status(db)
+    recovery_status["unresolved_intents"] = len(list_unresolved_ctrader_intents())
 
     return EngineStatus(
         version=SETTINGS.version,
@@ -856,6 +862,7 @@ async def _status_payload() -> EngineStatus:
         paper_positions=paper_positions,
         recent_events=list_paper_events(8),
         recent_order_intents=list_order_intents(8),
+        ctrader_execution_recovery=recovery_status,
         recent_trade_audits=list_trade_audits(8),
         recent_decisions=list_decision_records(8),
         recent_confluence_shadows=list_confluence_shadows(8),
@@ -1029,6 +1036,9 @@ async def v2_select_broker_account(
                 "broker-backed position. Close or reconcile that position first."
             ),
         )
+
+    if transport_switch_required and list_unresolved_ctrader_intents():
+        raise HTTPException(status_code=409, detail="Reconcile unresolved cTrader submissions before changing account.")
 
     active = next((account for account in accounts if account.active), None)
     if transport_switch_required:

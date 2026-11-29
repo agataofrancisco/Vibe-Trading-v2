@@ -145,6 +145,7 @@ class OrderIntent:
     def transition(self, to_state: OrderState, *, actor: str = "system") -> None:
         """Transition to a new state, validating monotonicity."""
         if not is_valid_transition(self.state, to_state):
+            self.record_event("invalid_transition", from_state=self.state, to_state=to_state, actor=actor)
             raise ValueError(
                 f"Invalid order state transition: {self.state} → {to_state}"
             )

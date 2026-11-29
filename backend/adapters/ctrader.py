@@ -6,6 +6,7 @@ import time
 from typing import Any, Dict, List
 
 import backend.ctrader_client as ctd
+from backend.services.ctrader_writer import fenced_mutation
 import pandas as pd
 
 from backend.domain.models import BrokerAccountSnapshot, BrokerStatus, CTraderAccount, InstrumentSpec, SymbolLimits
@@ -138,6 +139,7 @@ class CTraderBrokerAdapter:
     def list_accounts(self) -> List[CTraderAccount]:
         return [CTraderAccount(**row) for row in ctd.get_available_accounts()]
 
+    @fenced_mutation
     def switch_account(self, account_id: int, account_type: str) -> Dict[str, Any]:
         self._account_snapshot_cache = None
         self._account_snapshot_cached_at = 0.0
@@ -384,6 +386,7 @@ class CTraderBrokerAdapter:
             notes=notes,
         )
 
+    @fenced_mutation
     def place_market_order(
         self,
         *,
@@ -393,6 +396,9 @@ class CTraderBrokerAdapter:
         stop_loss: float | None = None,
         take_profit: float | None = None,
         client_msg_id: str | None = None,
+        reference_price: float | None = None,
+        expected_account_id: int | None = None,
+        expected_account_type: str | None = None,
     ) -> Dict[str, Any]:
         if not self.connected():
             raise RuntimeError("cTrader order blocked: cTrader transport is not connected.")
@@ -417,9 +423,15 @@ class CTraderBrokerAdapter:
             raise RuntimeError(f"cTrader order blocked: unsupported direction {direction!r}.")
 
         volume = ctd.volume_lots_to_units(symbol_id, quantity_lots)
+        account_id = ctd.ACCOUNT_ID
+        account_type = ctd.get_active_host_type()
+        if expected_account_id is not None and account_id != expected_account_id:
+            raise RuntimeError("cTrader account changed immediately before dispatch")
+        if expected_account_type is not None and account_type != expected_account_type:
+            raise RuntimeError("cTrader environment changed immediately before dispatch")
         deferred = ctd.place_order(
             client=ctd.client,
-            account_id=ctd.ACCOUNT_ID,
+            account_id=account_id,
             symbol_id=symbol_id,
             order_type="MARKET",
             side=side,
@@ -427,6 +439,7 @@ class CTraderBrokerAdapter:
             stop_loss=stop_loss,
             take_profit=take_profit,
             client_msg_id=client_msg_id,
+            reference_price=reference_price,
         )
         result = ctd.wait_for_deferred(deferred, timeout=20)
         if isinstance(result, dict) and result.get("status") in {"failed", "order_rejected"}:
@@ -437,12 +450,24 @@ class CTraderBrokerAdapter:
                     client_msg_id=client_msg_id,
                 )
             raise RuntimeError(f"cTrader order failed: {reason}")
-        if not isinstance(result, dict):
-            raise RuntimeError("cTrader order returned an unrecognized acknowledgement.")
+        if (
+            not isinstance(result, dict)
+            or result.get("status") != "executed"
+            or int(result.get("position_id") or 0) <= 0
+            or ctd.ACCOUNT_ID != account_id
+            or ctd.get_active_host_type() != account_type
+            or not ctd.is_account_confirmed()
+        ):
+            raise CTraderOrderAcknowledgementTimeout(
+                "cTrader submission has no confirmed full fill for the original account.",
+                client_msg_id=client_msg_id,
+            )
         return {
             "status": "executed",
-            "account_id": self._account_id_value(),
-            "account_type": ctd.get_active_host_type(),
+            "account_id": account_id,
+            "account_type": account_type,
+            "broker_deal_id": result.get("broker_deal_id"),
+            "entry_price": result.get("entry_price"),
             "symbol": sym,
             "symbol_id": symbol_id,
             "direction": direction,
@@ -452,6 +477,7 @@ class CTraderBrokerAdapter:
             "ack": result.get("ack", {}),
         }
 
+    @fenced_mutation
     def sync_position_targets(
         self,
         *,
@@ -461,6 +487,7 @@ class CTraderBrokerAdapter:
         take_profit: float | None,
         position_id: int | None = None,
         reference_price: float | None = None,
+        expected_quantity_lots: float | None = None,
     ) -> Dict[str, Any]:
         """Synchronize protective levels to exactly one cTrader position.
 
@@ -485,6 +512,15 @@ class CTraderBrokerAdapter:
             if position_id is not None:
                 for row in rows:
                     if int(row.get("position_id") or 0) == int(position_id):
+                        if (
+                            str(row.get("symbol_name") or "").upper() != sym
+                            or str(row.get("direction") or "").lower() != side
+                        ):
+                            raise RuntimeError("cTrader protection position identity mismatch.")
+                        if expected_quantity_lots is not None and abs(
+                            float(row.get("volume_lots") or 0) - expected_quantity_lots
+                        ) > 1e-8:
+                            raise RuntimeError("cTrader protection position quantity mismatch.")
                         return row
                 return None
             matches = [
@@ -585,7 +621,12 @@ class CTraderBrokerAdapter:
             except (TypeError, ValueError):
                 return False
 
-        if _same(broker_position.get("stop_loss"), stop_loss) and _same(
+        def _trigger_ok(row):
+            # Real reconcile rows include the SDK enum. Legacy mocks/adapters
+            # may omit it; real protobuf defaults are decoded by the client.
+            return row.get("stop_loss_trigger_method") in {None, "TRADE"}
+
+        if _trigger_ok(broker_position) and _same(broker_position.get("stop_loss"), stop_loss) and _same(
             broker_position.get("take_profit"), take_profit
         ):
             return {
@@ -667,7 +708,7 @@ class CTraderBrokerAdapter:
             if candidate is None:
                 continue
             last_observed = candidate
-            if _same(candidate.get("stop_loss"), stop_loss) and _same(
+            if _trigger_ok(candidate) and _same(candidate.get("stop_loss"), stop_loss) and _same(
                 candidate.get("take_profit"), take_profit
             ):
                 verified_row = candidate
@@ -1020,6 +1061,7 @@ class CTraderBrokerAdapter:
             "deals": closing,
         }
 
+    @fenced_mutation
     def close_position(
         self,
         *,
@@ -1155,6 +1197,8 @@ class CTraderBrokerAdapter:
                     "stop_loss": row.get("stop_loss"),
                     "take_profit": row.get("take_profit"),
                     "position_id": row.get("position_id"),
+                    "client_order_label": row.get("client_order_label"),
+                    "stop_loss_trigger_method": row.get("stop_loss_trigger_method"),
                 }
             )
         return out

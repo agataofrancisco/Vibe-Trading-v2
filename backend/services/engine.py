@@ -42,7 +42,7 @@ from backend.services.broker_ledger import (
     reconcile_open_position_ledger,
 )
 from backend.services.broker_position_match import match_broker_position
-from backend.services.reconciler import reconcile_open_positions, recover_broker_trackers, recover_runtime_state
+from backend.services.reconciler import reconcile_open_positions, recover_runtime_state
 from backend.storage.repositories import (
     add_analysis,
     add_trade_audit,
@@ -194,6 +194,15 @@ class V2Engine:
             save_runtime(runtime)
             return runtime.last_cycle_summary
 
+        # Reconcile before ranking/inference. Protection management must not
+        # depend on an available LLM or dashboard. The kill switch retains
+        # its existing semantics and blocks new entry paths.
+        if config.ctrader_autotrade and not config.kill_switch:
+            try:
+                await asyncio.to_thread(reconcile_open_positions, reason="periodic", clock=self.clock)
+            except Exception as exc:
+                log_incident("error", "ctrader_periodic_reconciliation_failed", str(exc),
+                             {"automatic_resubmission": False})
         if config.kill_switch:
             runtime.loop_active = False
             runtime.last_cycle_summary = "kill switch active"
@@ -246,16 +255,6 @@ class V2Engine:
                         "automatic_resubmission": False,
                         "broker_mutation_suppressed": True,
                     },
-                )
-        if config.ctrader_autotrade:
-            try:
-                recover_broker_trackers(config)
-            except Exception as exc:
-                log_incident(
-                    "error",
-                    "ctrader_tracker_recovery_failed",
-                    "Could not reconcile cTrader positions with local trackers.",
-                    {"error": str(exc)},
                 )
         bar_state = load_bar_state()
         processed = 0

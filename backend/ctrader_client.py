@@ -1161,6 +1161,20 @@ def _format_payload(payload) -> str:
     return txt
 
 
+def _persist_execution_event(account_id, environment, order_key, execution_type, payload):
+    from backend.storage.ctrader_lifecycle import record_execution_event
+    from backend.storage.db import get_db
+
+    try:
+        with get_db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            record_execution_event(db, account_id=account_id, environment=environment,
+                                   client_order_id=order_key, execution_type=execution_type, payload=payload)
+            db.commit()
+    except Exception as exc:
+        print(f"[CTRADER EVENT] lifecycle persistence failed: {exc}")
+
+
 def _configure_client_callbacks(target_client) -> None:
     target_client.setConnectedCallback(_on_connected)
     target_client.setDisconnectedCallback(_on_disconnected)
@@ -1174,6 +1188,25 @@ def _configure_client_callbacks(target_client) -> None:
             print(f"[CTRADER EVENT] decode_error: {e}")
             return
         _log_event(event)
+        if event.__class__.__name__ == "ProtoOAExecutionEvent":
+            # Capture immutable evidence off the Twisted reactor. A database
+            # failure must not block transport; periodic reconciliation is the
+            # fallback. Never route a broker mutation from this callback.
+            try:
+                if event.HasField("order"):
+                    order_key = str(getattr(event.order, "clientOrderId", "") or "")
+                    event_account = int(event.ctidTraderAccountId)
+                    environment = get_active_host_type()
+                    if order_key.startswith("tradeagent-intent-") and event_account == ACCOUNT_ID:
+                        payload = MessageToDict(event, preserving_proto_field_name=True)
+                        execution_type = event.DESCRIPTOR.fields_by_name["executionType"].enum_type.values_by_number[
+                            int(event.executionType)
+                        ].name
+                        reactor.callInThread(
+                            _persist_execution_event, event_account, environment, order_key, execution_type, payload
+                        )
+            except Exception as exc:
+                print(f"[CTRADER EVENT] lifecycle capture failed: {exc}")
         if event.__class__.__name__ == "ProtoOAErrorRes":
             client_msg_id = getattr(message, "clientMsgId", None) or "<none>"
             print(f"[CTRADER ERROR CONTEXT] client_msg_id={client_msg_id}")
@@ -1556,6 +1589,12 @@ def _parse_reconcile_positions(obj):
             digits=symbol_digits_map.get(sid),
             money_digits=symbol_money_digits_map.get(int(sid)) if sid is not None else None,
             position_id=p.positionId,
+            client_order_label=str(getattr(td, "label", "") or ""),
+            stop_loss_trigger_method=(
+                p.DESCRIPTOR.fields_by_name["stopLossTriggerMethod"].enum_type.values_by_number[
+                    int(p.stopLossTriggerMethod)
+                ].name if "stopLossTriggerMethod" in p.DESCRIPTOR.fields_by_name else None
+            ),
             direction="buy" if td.tradeSide == ProtoOATradeSide.BUY else "sell",
             entry_price=_decode_px(sid, getattr(p, "price", 0)),
             volume_lots=protocol_volume_to_lots(int(sid), td.volume) if sid is not None else None,
@@ -1570,12 +1609,18 @@ def get_reconcile_snapshot():
     positions = []
     orders = []
     err = None
+    expected_account = ACCOUNT_ID
+    expected_client = client
 
     def _ok(res):
         nonlocal err
         obj = Protobuf.extract(res)
         if getattr(obj, "__class__", type("x", (object,), {})).__name__ == "ProtoOAErrorRes" or hasattr(obj, "errorCode"):
             err = f"{getattr(obj, 'errorCode', 'ERR')} {getattr(obj, 'description', '')}".strip()
+            ev.set()
+            return
+        if getattr(obj, "ctidTraderAccountId", None) != expected_account:
+            err = "reconcile response account mismatch"
             ev.set()
             return
         positions.extend(_parse_reconcile_positions(obj))
@@ -1587,19 +1632,27 @@ def get_reconcile_snapshot():
         err = str(f)
         ev.set()
 
-    d = client.send(ProtoOAReconcileReq(ctidTraderAccountId=ACCOUNT_ID), responseTimeoutInSeconds=10)
+    d = expected_client.send(ProtoOAReconcileReq(ctidTraderAccountId=expected_account), responseTimeoutInSeconds=10)
     d.addCallbacks(_ok, _err)
     if not ev.wait(10):
         err = "reconcile timeout"
+    if ACCOUNT_ID != expected_account or client is not expected_client:
+        err = "account changed during reconciliation"
     return {"positions": positions, "orders": orders, "error": err}
 
 
 def get_open_positions():
-    return get_reconcile_snapshot()["positions"]
+    snapshot = get_reconcile_snapshot()
+    if snapshot.get("error"):
+        raise RuntimeError(f"cTrader position reconciliation failed: {snapshot['error']}")
+    return snapshot["positions"]
 
 
 def get_pending_orders():
-    return get_reconcile_snapshot()["orders"]
+    snapshot = get_reconcile_snapshot()
+    if snapshot.get("error"):
+        raise RuntimeError(f"cTrader order reconciliation failed: {snapshot['error']}")
+    return snapshot["orders"]
 
 
 def _extract_response_or_raise(raw, label: str):
@@ -1820,270 +1873,140 @@ def get_account_orders(*, from_timestamp: int, to_timestamp: int):
 
 
 # ── place order ───────────────────────────────────────────────────────────-
+def build_order_request(
+    *, account_id, symbol_id, order_type, side, volume,
+    price=None, stop_loss=None, take_profit=None, client_msg_id=None,
+    reference_price=None,
+):
+    """Construct the real OpenApiPy protobuf without touching transport."""
+    kind = order_type.upper()
+    req = ProtoOANewOrderReq(
+        ctidTraderAccountId=account_id,
+        symbolId=symbol_id,
+        orderType=ProtoOAOrderType.Value(kind),
+        tradeSide=ProtoOATradeSide.Value(side.upper()),
+        volume=int(volume),
+    )
+    if client_msg_id:
+        if len(client_msg_id) > 50:
+            raise ValueError("cTrader clientOrderId exceeds 50 characters")
+        # clientMsgId is a transport correlation ID, not a persisted broker order ID.
+        req.clientOrderId = client_msg_id
+        # Position tradeData exposes the order label in reconciliation.
+        req.label = client_msg_id
+    if kind == "MARKET" and reference_price is not None:
+        # Relative SL/TP are integer price distances in 1/100000 units,
+        # independent of the symbol's display digits. Round down, never widen.
+        from decimal import Decimal, ROUND_DOWN
+
+        reference = Decimal(str(reference_price))
+        if not reference.is_finite() or reference <= 0:
+            raise ValueError("Invalid market protection reference price")
+        sign = Decimal(1 if side.upper() == "BUY" else -1)
+        for field, target, direction in (
+            ("relativeStopLoss", stop_loss, -sign),
+            ("relativeTakeProfit", take_profit, sign),
+        ):
+            if target is None:
+                continue
+            distance = (Decimal(str(target)) - reference) * direction
+            if not distance.is_finite() or distance <= 0:
+                raise ValueError(f"Invalid direction for {field}")
+            units = int((distance * 100000).to_integral_value(rounding=ROUND_DOWN))
+            if units <= 0:
+                raise ValueError(f"Distance below protocol precision for {field}")
+            setattr(req, field, units)
+    if kind in {"LIMIT", "STOP"}:
+        if price is None:
+            raise ValueError(f"{kind} order requires price.")
+        if kind == "LIMIT":
+            req.limitPrice = _px_sym(symbol_id, price)
+        else:
+            req.stopPrice = _px_sym(symbol_id, price)
+        if stop_loss is not None:
+            req.stopLoss = _px_sym(symbol_id, stop_loss)
+        if take_profit is not None:
+            req.takeProfit = _px_sym(symbol_id, take_profit)
+    return req
+
+
+def decode_market_execution(event, *, account_id, client_order_id=None,
+                            symbol_id=None, side=None, requested_volume=None):
+    """Classify an actual broker event; acceptance alone never confirms a fill."""
+    if getattr(event, "ctidTraderAccountId", None) != account_id:
+        return {"status": "ambiguous", "error": "Broker response account mismatch"}
+    if hasattr(event, "errorCode"):
+        return {"status": "order_rejected", "error": str(event.errorCode)}
+    try:
+        field = event.DESCRIPTOR.fields_by_name["executionType"]
+        execution_type = field.enum_type.values_by_number[int(event.executionType)].name
+        info = {
+            "status": "ambiguous",
+            "execution_type": execution_type,
+            "ack": MessageToDict(event, preserving_proto_field_name=True),
+        }
+        if client_order_id and (
+            not event.HasField("order") or getattr(event.order, "clientOrderId", None) != client_order_id
+        ):
+            return info
+        if execution_type == "ORDER_REJECTED":
+            info["status"] = "order_rejected"
+        elif execution_type == "ORDER_ACCEPTED":
+            info["status"] = "acknowledged"
+        elif execution_type in {"ORDER_FILLED", "ORDER_PARTIAL_FILL"}:
+            if not event.HasField("position") or not event.HasField("deal"):
+                return info
+            position_id = int(event.position.positionId)
+            deal_id = int(event.deal.dealId)
+            if position_id <= 0 or deal_id <= 0 or int(event.deal.positionId) != position_id:
+                return info
+            trade = event.position.tradeData
+            if symbol_id is not None and int(trade.symbolId) != int(symbol_id):
+                return info
+            if side is not None and int(trade.tradeSide) != ProtoOATradeSide.Value(side.upper()):
+                return info
+            actual_volume = int(trade.volume)
+            if actual_volume <= 0 or float(event.position.price) <= 0:
+                return info
+            if requested_volume is not None and (
+                actual_volume > int(requested_volume)
+                or (execution_type == "ORDER_FILLED" and actual_volume != int(requested_volume))
+            ):
+                return info
+            info.update(
+                position_id=position_id,
+                volume_api_units=actual_volume,
+                broker_deal_id=deal_id,
+                entry_price=float(event.position.price),
+                status="executed" if execution_type == "ORDER_FILLED" else "partially_filled",
+            )
+        return info
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        return {"status": "ambiguous", "error": str(exc)}
+
+
 def place_order(
     *, client, account_id, symbol_id,
     order_type, side, volume,
     price=None, stop_loss=None, take_profit=None,
-    client_msg_id=None,
+    client_msg_id=None, reference_price=None,
 ):
-    req = ProtoOANewOrderReq(
-        ctidTraderAccountId=account_id,
-        symbolId=symbol_id,
-        orderType=ProtoOAOrderType.Value(order_type.upper()),
-        tradeSide=ProtoOATradeSide.Value(side.upper()),
-        volume=int(volume),  # cTrader protocol volume: cents of measurement units
+    req = build_order_request(
+        account_id=account_id, symbol_id=symbol_id, order_type=order_type,
+        side=side, volume=volume, price=price, stop_loss=stop_loss,
+        take_profit=take_profit, client_msg_id=client_msg_id,
+        reference_price=reference_price,
     )
-
-    # Capture context for potential TRADING_BAD_VOLUME correction
-    try:
-        global _LAST_ORDER_CTX
-        _LAST_ORDER_CTX = {"symbol_id": int(symbol_id), "ts": int(resolve_clock(None).now().timestamp())}
-    except Exception:
-        pass
-
-    # Absolute price fields for LIMIT/STOP
-    if order_type.upper() == "LIMIT":
-        if price is None:
-            raise ValueError("Limit order requires price.")
-        req.limitPrice = _px_sym(symbol_id, price)
-    elif order_type.upper() == "STOP":
-        if price is None:
-            raise ValueError("Stop order requires price.")
-        req.stopPrice = _px_sym(symbol_id, price)
-
-    sl_price = stop_loss
-    tp_price = take_profit
-
-    if order_type.upper() in ("LIMIT", "STOP"):
-        if stop_loss   is not None: req.stopLoss   = _px_sym(symbol_id, stop_loss)
-        if take_profit is not None: req.takeProfit = _px_sym(symbol_id, take_profit)
-    else:
-        # MARKET: defer SL/TP to post-fill amendment so we can use absolute prices
-        stop_loss = None
-        take_profit = None
-
-    print(
-        f"[DEBUG] Sending order: {order_type=} {side=} volume={volume} price={price} SL={stop_loss} TP={take_profit}"
-    )
+    global _LAST_ORDER_CTX
+    _LAST_ORDER_CTX = {"symbol_id": int(symbol_id), "ts": int(resolve_clock(None).now().timestamp())}
     d = client.send(req, clientMsgId=client_msg_id, responseTimeoutInSeconds=12)
-
-    # Optionally amend SL/TP post-fill for MARKET
     if order_type.upper() == "MARKET":
-        def _delayed_sltp(res):
-            info: dict[str, object] = {}
-            pos_id = None
-            sid_hint = symbol_id
-            entry_hint = None
-            try:
-                event = Protobuf.extract(res)
-                info["ack"] = MessageToDict(event, preserving_proto_field_name=True)
-                if getattr(event, "rejectReason", 0):
-                    info["status"] = "order_rejected"
-                    info["reject_reason"] = int(getattr(event, "rejectReason", 0))
-                    print(f"[ERROR] Order rejected: {info['reject_reason']} ack={info['ack']}")
-                    return info
-                if getattr(event, "executionType", None) is not None:
-                    info["execution_type"] = int(getattr(event, "executionType"))
-                if getattr(event, "orderStatus", None) is not None:
-                    info["order_status"] = int(getattr(event, "orderStatus"))
-                # Try to capture the created/filled position directly from the event
-                pos = getattr(event, "position", None)
-                if pos is not None:
-                    try:
-                        pos_id = int(getattr(pos, "positionId", 0) or 0)
-                        info["position_id"] = pos_id or None
-                    except Exception:
-                        pos_id = None
-                    try:
-                        td = getattr(pos, "tradeData", None)
-                        sid_hint = int(getattr(td, "symbolId", sid_hint) or sid_hint)
-                    except Exception:
-                        sid_hint = symbol_id
-                    try:
-                        md = getattr(pos, "moneyDigits", None)
-                        if md is not None:
-                            symbol_money_digits_map[int(sid_hint)] = int(md)
-                    except Exception:
-                        pass
-                    try:
-                        entry_hint = float(getattr(pos, "price", 0.0) or 0.0)
-                    except Exception:
-                        entry_hint = None
-            except Exception as e:
-                info["ack_parse_error"] = str(e)
-                print(f"[WARN] Unable to parse order acknowledgement: {e}")
-
-            # Run the amend in a background thread so we don't block the reactor
-            def _amend_worker():
-                try:
-                    # Prefer direct amend by positionId only if we have a filled price
-                    can_direct = bool(pos_id) and (entry_hint not in (None, 0, 0.0))
-                    if can_direct:
-                        entry_for_norm = entry_hint
-                        sl_norm, tp_norm = normalize_sltp_for_side(side=side, entry_price=entry_for_norm, sl=sl_price, tp=tp_price)
-                        if sl_norm is None and tp_norm is None:
-                            print("[INFO] No valid SL/TP provided for amend; skipping.")
-                            return
-                        amend_def = modify_position_sltp(
-                            client=client,
-                            account_id=account_id,
-                            position_id=pos_id,
-                            stop_loss=sl_norm,
-                            take_profit=tp_norm,
-                            symbol_id=sid_hint,
-                        )
-                        ack = wait_for_deferred(amend_def, timeout=25)
-                        # Verify broker state reflects SL/TP
-                        ok = False
-                        sl_ok = False
-                        tp_ok = False
-                        for _ in range(5):
-                            time.sleep(0.5)
-                            for p in (get_open_positions() or []):
-                                if int(p.get("position_id") or 0) == int(pos_id):
-                                    sl_ok = (sl_norm is None) or (abs(float(p.get("stop_loss") or 0) - float(sl_norm)) < 1e-6)
-                                    tp_ok = (tp_norm is None) or (abs(float(p.get("take_profit") or 0) - float(tp_norm)) < 1e-6)
-                                    ok = sl_ok and tp_ok
-                                    break
-                            if ok:
-                                break
-                        print(f"[INFO] SL/TP amend sent for position {pos_id} ({symbol_map.get(sid_hint, sid_hint)}): SL={sl_norm} TP={tp_norm} entry={entry_hint} ack={ack} verified={ok} (sl_ok={sl_ok} tp_ok={tp_ok})")
-                        if ok:
-                            return
-                        # Partial repair: try to amend only missing side(s)
-                        sl_missing = (sl_norm is not None) and (not sl_ok)
-                        tp_missing = (tp_norm is not None) and (not tp_ok)
-                        if not (sl_missing or tp_missing):
-                            return
-                        amend_def2 = modify_position_sltp(
-                            client=client,
-                            account_id=account_id,
-                            position_id=pos_id,
-                            stop_loss=(sl_norm if sl_missing else None),
-                            take_profit=(tp_norm if tp_missing else None),
-                            symbol_id=sid_hint,
-                        )
-                        ack2 = wait_for_deferred(amend_def2, timeout=25)
-                        # Verify again
-                        ok2 = False
-                        sl_ok2 = sl_ok
-                        tp_ok2 = tp_ok
-                        for _ in range(5):
-                            time.sleep(0.5)
-                            for p in (get_open_positions() or []):
-                                if int(p.get("position_id") or 0) == int(pos_id):
-                                    if sl_missing:
-                                        sl_ok2 = (abs(float(p.get("stop_loss") or 0) - float(sl_norm)) < 1e-6)
-                                    if tp_missing:
-                                        tp_ok2 = (abs(float(p.get("take_profit") or 0) - float(tp_norm)) < 1e-6)
-                                    ok2 = sl_ok2 and tp_ok2
-                                    break
-                            if ok2:
-                                break
-                        print(f"[INFO] SL/TP partial amend for position {pos_id}: ack2={ack2} verified={ok2} (sl_ok={sl_ok2} tp_ok={tp_ok2})")
-                        return
-                except Exception as e:
-                    print(f"[ERROR] Failed direct SL/TP amend by positionId: {e}")
-                    # Fall through to scanning
-
-                # Fallback: scan for the opened position and amend (time-budgeted)
-                interval = max(0.5, float(AMEND_POLL_INTERVAL))
-                try:
-                    max_dur = float(os.getenv("SLTP_AMEND_MAX_DURATION_SEC", "600"))
-                except Exception:
-                    max_dur = 600.0
-                deadline = resolve_clock(None).now().timestamp() + max(30.0, max_dur)
-                while resolve_clock(None).now().timestamp() < deadline:
-                    time.sleep(interval)
-                    try:
-                        open_pos = get_open_positions()
-                    except Exception as e:
-                        print(f"[WARN] get_open_positions failed: {e}")
-                        open_pos = []
-                    for p in open_pos:
-                        is_target = False
-                        if pos_id:
-                            is_target = int(p.get("position_id") or 0) == pos_id
-                        else:
-                            is_target = (
-                                str(p.get("symbol_name", "")).upper() == str(symbol_map.get(symbol_id, symbol_id)).upper()
-                                and str(p.get("direction", "")).upper() == side.upper()
-                            )
-                        if is_target:
-                            entry_px = p.get("entry_price")
-                            sl_norm, tp_norm = normalize_sltp_for_side(side=side, entry_price=entry_px, sl=sl_price, tp=tp_price)
-                            if sl_norm is None and tp_norm is None:
-                                print("[INFO] No valid SL/TP provided for amend; skipping.")
-                                return
-                            try:
-                                amend_def = modify_position_sltp(
-                                    client=client,
-                                    account_id=account_id,
-                                    position_id=p.get("position_id"),
-                                    stop_loss=sl_norm,
-                                    take_profit=tp_norm,
-                                    symbol_id=p.get("symbol_id", symbol_id),
-                                )
-                                ack = wait_for_deferred(amend_def, timeout=25)
-                                # Verify broker state reflects SL/TP
-                                ok = False
-                                sl_ok = False
-                                tp_ok = False
-                                for _ in range(5):
-                                    time.sleep(0.5)
-                                    for p2 in (get_open_positions() or []):
-                                        if int(p2.get("position_id") or 0) == int(p.get("position_id") or 0):
-                                            sl_ok = (sl_norm is None) or (abs(float(p2.get("stop_loss") or 0) - float(sl_norm)) < 1e-6)
-                                            tp_ok = (tp_norm is None) or (abs(float(p2.get("take_profit") or 0) - float(tp_norm)) < 1e-6)
-                                            ok = sl_ok and tp_ok
-                                            break
-                                    if ok:
-                                        break
-                                print(f"[INFO] SL/TP amend sent for position {p.get('position_id')} ({p.get('symbol_name')}): SL={sl_norm} TP={tp_norm} entry={entry_px} ack={ack} verified={ok} (sl_ok={sl_ok} tp_ok={tp_ok})")
-                                if ok:
-                                    return
-                                # Partial repair: try to amend only missing side(s)
-                                sl_missing = (sl_norm is not None) and (not sl_ok)
-                                tp_missing = (tp_norm is not None) and (not tp_ok)
-                                if sl_missing or tp_missing:
-                                    amend_def2 = modify_position_sltp(
-                                        client=client,
-                                        account_id=account_id,
-                                        position_id=p.get("position_id"),
-                                        stop_loss=(sl_norm if sl_missing else None),
-                                        take_profit=(tp_norm if tp_missing else None),
-                                        symbol_id=p.get("symbol_id", symbol_id),
-                                    )
-                                    ack2 = wait_for_deferred(amend_def2, timeout=25)
-                                    # Verify again
-                                    ok2 = False
-                                    sl_ok2 = sl_ok
-                                    tp_ok2 = tp_ok
-                                    for _ in range(5):
-                                        time.sleep(0.5)
-                                        for p3 in (get_open_positions() or []):
-                                            if int(p3.get("position_id") or 0) == int(p.get("position_id") or 0):
-                                                if sl_missing:
-                                                    sl_ok2 = (abs(float(p3.get("stop_loss") or 0) - float(sl_norm)) < 1e-6)
-                                                if tp_missing:
-                                                    tp_ok2 = (abs(float(p3.get("take_profit") or 0) - float(tp_norm)) < 1e-6)
-                                                ok2 = sl_ok2 and tp_ok2
-                                                break
-                                        if ok2:
-                                            break
-                                    print(f"[INFO] SL/TP partial amend for position {p.get('position_id')}: ack2={ack2} verified={ok2} (sl_ok={sl_ok2} tp_ok={tp_ok2})")
-                            except Exception as e:
-                                print(f"[ERROR] Failed to submit SL/TP amendment: {e}")
-                            return
-                print("[WARN] Could not find opened position to amend SL/TP within max duration.")
-
-            try:
-                threading.Thread(target=_amend_worker, daemon=True).start()
-            except Exception as e:
-                print(f"[WARN] Failed to start amend worker: {e}")
-            return info
-        d.addCallback(_delayed_sltp)
-
+        # The execution engine owns post-fill target verification and fail-safe
+        # handling. Never start a detached worker that searches by symbol/side.
+        d.addCallback(lambda res: decode_market_execution(
+            Protobuf.extract(res), account_id=account_id, client_order_id=client_msg_id,
+            symbol_id=symbol_id, side=side, requested_volume=volume,
+        ))
     return d
 
 def _decode_px_1e5(raw):
@@ -2102,6 +2025,9 @@ def modify_position_sltp(client, account_id, position_id, stop_loss=None, take_p
     req = ProtoOAAmendPositionSLTPReq(ctidTraderAccountId = account_id, positionId = position_id)
     if stop_loss   is not None: req.stopLoss   = _px_sym(symbol_id, stop_loss)
     if take_profit is not None: req.takeProfit = _px_sym(symbol_id, take_profit)
+    if "stopLossTriggerMethod" in req.DESCRIPTOR.fields_by_name and stop_loss is not None:
+        field = req.DESCRIPTOR.fields_by_name["stopLossTriggerMethod"]
+        req.stopLossTriggerMethod = field.enum_type.values_by_name["TRADE"].number
     # Increase timeout to avoid default 5s cancellation
     return client.send(req, responseTimeoutInSeconds=20)
 

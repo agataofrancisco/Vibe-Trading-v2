@@ -713,6 +713,19 @@ def init_db() -> None:
             ON account_equity_snapshots(account_id, recorded_at DESC, id DESC)
             """
         )
+        from backend.storage.ctrader_lifecycle import init_lifecycle
+        init_lifecycle(db)
+        # New cTrader submissions must have a unique scoped broker correlation ID.
+        db.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS uq_ctrader_scoped_client_order
+            ON order_intents (
+                json_extract(details_json, '$.dispatch_scope.account_id'),
+                json_extract(details_json, '$.dispatch_scope.account_type'),
+                json_extract(details_json, '$.client_msg_id')
+            )
+            WHERE json_extract(details_json, '$.dispatch_scope.account_id') IS NOT NULL
+              AND json_extract(details_json, '$.client_msg_id') IS NOT NULL
+        """)
         db.commit()
 
 
