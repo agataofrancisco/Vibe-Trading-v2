@@ -103,6 +103,7 @@ class ReplayPipelineResult:
     unresolved: list[dict[str, Any]] = field(default_factory=list)
     decisions: list[dict[str, Any]] = field(default_factory=list)
     cancelled_intents: list[dict[str, Any]] = field(default_factory=list)
+    orchestrator_rejections: list[dict[str, Any]] = field(default_factory=list)
     realized_equity: float = 0.0
 
 
@@ -252,6 +253,9 @@ class ReplayPipelineDriver:
         self.duplicates_rejected: list[dict[str, Any]] = []
         self.decisions: list[dict[str, Any]] = []
         self.cancelled_intents: list[dict[str, Any]] = []
+        self._orchestrator_reasons: dict[str, int] = {}
+        self._orchestrator_rejected = 0
+        self.orchestrator_rejections: list[dict[str, Any]] = []
 
         engine.on_signal_available = self._on_bar_close
 
@@ -283,6 +287,8 @@ class ReplayPipelineDriver:
             "duplicates_rejected": len(self.duplicates_rejected),
             "cancelled_intents": len(self.cancelled_intents),
             "decisions": len(self.decisions),
+            "orchestrator_rejected": self._orchestrator_rejected,
+            "orchestrator_reasons": dict(self._orchestrator_reasons),
             "net_r_total": sum(t.net_r for t in closed),
             "gross_r_total": sum(t.gross_r for t in closed),
             "cost_r_total": sum(t.cost_r for t in closed),
@@ -326,6 +332,7 @@ class ReplayPipelineDriver:
             unresolved=unresolved,
             decisions=self.decisions,
             cancelled_intents=self.cancelled_intents,
+            orchestrator_rejections=self.orchestrator_rejections,
         )
 
     # ------------------------------------------------------------------
@@ -787,6 +794,13 @@ class ReplayPipelineDriver:
             ),
         )
         if decision.selected is None:
+            self._orchestrator_rejected += 1
+            for reason in decision.reasons:
+                self._orchestrator_reasons[reason] = self._orchestrator_reasons.get(reason, 0) + 1
+            for rej in decision.rejected:
+                self.orchestrator_rejections.append(rej)
+                for reason in rej.get("reasons", []):
+                    self._orchestrator_reasons[reason] = self._orchestrator_reasons.get(reason, 0) + 1
             return
         selected = decision.selected
         selected_verdict = {v.proposal_id: v for v in verdicts}[selected.proposal_id]

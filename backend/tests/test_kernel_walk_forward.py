@@ -17,6 +17,34 @@ from backend.domain.models import EngineConfig
 from backend.research.family_report import family_report
 from backend.research.kernel_walk_forward import walk_forward_on_kernel
 from backend.research.trial_ledger import TrialLedger
+from backend.strategies.contract import PlaybookContract, StrategyParameterSet, register_playbook
+
+
+_SCALEP_PLAYBOOK = PlaybookContract(
+    strategy_id="scalper",
+    version="1.0.0",
+    markets=["XAUUSD"],
+    timeframes=["M15"],
+    sessions=["london"],
+    warmup_bars=20,
+    parameters=StrategyParameterSet(
+        strategy_id="scalper",
+        version="1.0.0",
+        params={"min_rr": 1.0, "atr_pct": 0.5},
+        rationale="test fixture",
+    ),
+    state_machine={},
+    trigger="test_trigger",
+    entry_formula="close",
+    stop_formula="close - 1.0",
+    target_formula="close + 2.0",
+    expiry_bars=None,
+    invalidation=[],
+    cost_model={"spread_bps": 1.0, "commission_bps": 0.5, "slippage_bps": 0.5},
+    reason_codes=[],
+    fixtures={},
+)
+register_playbook(_SCALEP_PLAYBOOK)
 
 
 class _FakeAgent(BaseAgent):
@@ -34,6 +62,8 @@ class _FakeAgent(BaseAgent):
             stop_loss=entry - 1.0, take_profit=entry + 2.0, confidence=1.0, quality_score=100.0,
             features=AgentFeatures(structure="bullish", atr_pct=0.5, session="london"),
             bar_timestamp=last_bar_time(frame),
+            strategy_id="scalper",
+            strategy_version="1.0.0",
         )
 
 
