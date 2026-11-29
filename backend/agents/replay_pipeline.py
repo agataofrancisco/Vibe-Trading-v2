@@ -34,13 +34,9 @@ from backend.agents.base import AgentContext, BaseAgent
 from backend.agents.global_replay import GlobalReplayEngine
 from backend.agents.jev import evaluate_proposal, jev_context_for_proposal
 from backend.agents.orchestrator import AgentUsage, OrchestratorContext, select_proposal
-from backend.agents.pipeline_replay import (
-    _TIMEFRAME_MINUTES,
-    _PortfolioState,
-    _closed_bars_until,
-    _daily_loss_pct,
-    _roll_day,
-)
+from backend.agents.replay_state import PortfolioState, roll_day as _roll_day, daily_loss_pct as _daily_loss_pct
+from backend.core.market_data_gateway import closed_bars as _closed_bars_until
+from backend.core.timeframes import TIMEFRAME_MINUTES as _TIMEFRAME_MINUTES
 from backend.agents.risk_gate import (
     EquitySnapshot,
     PositionRisk,
@@ -210,7 +206,9 @@ class ReplayPipelineDriver:
         execution_latency_bars: int = 0,
         swap_cost_per_lot_per_day: float = 0.0,
         setup_store: SetupLifecycleStore | None = None,
+        clock: Any = None,
     ) -> None:
+        self.clock = clock
         self.engine = engine
         self.agents = list(agents)
         self.config = config
@@ -240,7 +238,7 @@ class ReplayPipelineDriver:
             minutes=_TIMEFRAME_MINUTES.get(str(primary_timeframe).upper(), 15)
         )
 
-        self.state = _PortfolioState(
+        self.state = PortfolioState(
             equity=self.starting_equity,
             day_start_equity=self.starting_equity,
         )
@@ -345,6 +343,8 @@ class ReplayPipelineDriver:
             return
 
         decision_time = _naive(df.index[idx]) + self._primary_delta
+        if self.clock is not None:
+            self.clock.advance_to(decision_time)
         _roll_day(self.state, decision_time)
         self._last_bar[symbol] = (idx, df)
 

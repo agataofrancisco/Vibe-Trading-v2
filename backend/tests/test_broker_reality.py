@@ -5,7 +5,7 @@ import pandas as pd
 
 from backend.agents.base import build_proposal
 from backend.agents.global_replay import GlobalReplayEngine
-from backend.agents.pipeline_replay import CostModel
+from backend.agents.replay_state import CostModel
 from backend.agents.replay_pipeline import ReplayPipelineDriver, _Intent, _OpenTrade
 from backend.domain.agent_models import AgentFeatures, GlobalRiskDecision, JevVerdict
 from backend.domain.models import EngineConfig
