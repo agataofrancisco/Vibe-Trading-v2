@@ -497,7 +497,7 @@ def update_order_intent_status(
     current = get_order_intent_by_id(intent_id)
     if status not in _ALLOWED_INTENT_TRANSITIONS.get(current.status, set()) and not (
         current.status == status == "failed" and reason in {
-            "ctrader_recovery_handoff", "ctrader_recovery_protected", "ctrader_recovery_terminal"
+            "ctrader_recovery_handoff", "ctrader_recovery_protected", "ctrader_recovery_terminal", "ctrader_recovery_closed"
         }
     ):
         raise ValueError(f"Invalid order intent transition: {current.status} -> {status}")
@@ -914,6 +914,17 @@ def unresolved_alpaca_intent_for_symbol(symbol: str) -> OrderIntentRecord | None
             "ORDER BY id LIMIT 1", (symbol.strip().upper(),),
         ).fetchone()
     return get_order_intent_by_id(row["id"]) if row is not None else None
+
+
+def has_ctrader_protection_incident() -> bool:
+    with get_db() as db:
+        row = db.execute(
+            """SELECT 1 FROM ctrader_lifecycle_events e
+               WHERE e.applied=1 AND e.to_state='PROTECTION_FAILED'
+               AND e.id=(SELECT MAX(x.id) FROM ctrader_lifecycle_events x
+                         WHERE x.intent_id=e.intent_id AND x.applied=1) LIMIT 1"""
+        ).fetchone()
+    return row is not None
 
 
 def list_unresolved_ctrader_intents() -> list[OrderIntentRecord]:

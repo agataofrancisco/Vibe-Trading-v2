@@ -4,9 +4,11 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from math import isfinite
 
-from backend.services.broker import get_broker_status
+from backend.services.broker import get_broker_status, get_broker_account_snapshot, get_account_trade_history
+from backend.storage.db import get_db
+from backend.storage.ctrader_lifecycle import record_tracker_protection
 from backend.storage.repositories import (
-    list_unresolved_ctrader_intents, update_order_intent_status,
+    list_unresolved_ctrader_intents, update_order_intent_status, recover_closed_broker_position,
 )
 
 
@@ -52,6 +54,88 @@ def terminal_order_state(order):
             "ORDER_STATUS_EXPIRED": "EXPIRED"}.get(name)
 
 
+def _history_window(intent):
+    created = intent.created_at
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+    return created - timedelta(minutes=2), min(datetime.now(UTC), created + timedelta(days=1))
+
+
+def _query_orders(intent, order_history):
+    if order_history is None:
+        import backend.ctrader_client as ctd
+        order_history = ctd.get_account_orders
+    start, end = _history_window(intent)
+    return [order for order in order_history(from_timestamp=int(start.timestamp()*1000),
+                                            to_timestamp=int(end.timestamp()*1000))
+            if getattr(order, "clientOrderId", None) == intent.details.get("client_msg_id")]
+
+
+def _terminal_partial(order, quantity):
+    """Cancelled remainder can be managed only if actual executed volume is proven."""
+    try:
+        import backend.ctrader_client as ctd
+        field = order.DESCRIPTOR.fields_by_name["orderStatus"]
+        name = field.enum_type.values_by_number[int(order.orderStatus)].name
+        executed = ctd.protocol_volume_to_lots(int(order.tradeData.symbolId), int(order.executedVolume))
+        return (name in {"ORDER_STATUS_CANCELLED", "ORDER_STATUS_EXPIRED", "ORDER_STATUS_FILLED"}
+                and abs(float(executed) - quantity) <= 1e-8)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
+def _recover_closed_intent(intent, scope, rows):
+    start, end = _history_window(intent)
+    # Deal history can extend beyond the original order lookup window.
+    try:
+        candidates = get_account_trade_history(from_time=start, to_time=min(datetime.now(UTC), start+timedelta(days=7)))
+        snapshot = get_broker_account_snapshot()
+    except Exception:
+        return False
+    if scope_for(get_broker_status()) != scope or not snapshot.verified or snapshot.account_id != scope["account_id"]:
+        return False
+    active_ids = {int(row.get("position_id") or 0) for row in rows}
+    matches = [row for row in candidates if row.get("client_order_id") == intent.details.get("client_msg_id")
+               and row.get("symbol") == intent.symbol and row.get("direction") == intent.direction]
+    if len(matches) != 1:
+        return False
+    row = matches[0]
+    position_id = int(row.get("broker_position_id") or 0)
+    if position_id <= 0 or position_id in active_ids:
+        return False
+    deals = row.get("deals") or []
+    quantity = sum(float(deal.get("closed_volume_lots") or 0) for deal in deals)
+    if not deals or quantity <= 0 or quantity > float(intent.quantity) + 1e-8:
+        return False
+    if any(int(deal.get("deal_id") or 0) <= 0 for deal in deals):
+        return False
+    if len({deal["deal_id"] for deal in deals}) != len(deals):
+        return False
+    # A partial close plus a still-pending opening remainder is not terminal.
+    if abs(quantity - float(intent.quantity)) > 1e-8:
+        return False
+    position, _ = recover_closed_broker_position(
+        broker_position_id=position_id, symbol=intent.symbol, timeframe=intent.timeframe,
+        strategy=intent.strategy, direction=intent.direction, quantity=quantity,
+        entry_price=float(row["entry_price"]), exit_price=float(row["exit_price"]),
+        opened_at=row["opened_at"], closed_at=row["closed_at"],
+        account_currency=str(snapshot.currency), deals=deals, stop_loss=intent.stop_loss,
+        take_profit=intent.take_profit,
+    )
+    if position.broker_position_id != position_id or position.status != "closed":
+        return False
+    update_order_intent_status(
+        intent.id, "failed",
+        {"outcome_state": "closed_recovered", "opened_position_id": position.id,
+         "ambiguity_resolved": True, "automatic_retry": False, "tracking_retained": False,
+         "broker_order": {"position_id": position_id, "account_id": scope["account_id"],
+                          "account_type": scope["account_type"], "client_msg_id": intent.details["client_msg_id"],
+                          "quantity_lots": quantity, "deal_ids": [deal["deal_id"] for deal in deals]}},
+        reason="ctrader_recovery_closed",
+    )
+    return True
+
+
 def reconcile_pending_submissions(status, rows, *, order_history=None) -> None:
     if not status.execution_ready or not status.account_id or status.account_type not in {"demo", "live"}:
         return
@@ -64,14 +148,24 @@ def reconcile_pending_submissions(status, rows, *, order_history=None) -> None:
         if match is not None:
             quantity = float(match["volume_lots"])
             partial = quantity + 1e-8 < float(intent.quantity)
+            final_partial = False
+            if partial:
+                try:
+                    exact = _query_orders(intent, order_history)
+                    final_partial = len(exact) == 1 and _terminal_partial(exact[0], quantity)
+                except Exception:
+                    final_partial = False
+            partial = partial and not final_partial
             order = {"status": "executed_reconciled", "account_id": status.account_id,
                      "account_type": status.account_type, "symbol": intent.symbol,
                      "direction": intent.direction, "position_id": int(match["position_id"]),
                      "quantity_lots": quantity, "entry_price": float(match["entry_price"]),
-                     "partial_fill": partial, "client_msg_id": details["client_msg_id"],
+                     "partial_fill": partial, "terminal_partial_fill": final_partial,
+                     "client_msg_id": details["client_msg_id"],
                      "reconciled_from_broker": True}
             old = details.get("broker_order") or {}
-            if old.get("position_id") == order["position_id"] and old.get("quantity_lots") == quantity:
+            if (old.get("position_id") == order["position_id"] and old.get("quantity_lots") == quantity
+                    and bool(old.get("partial_fill")) == partial):
                 continue
             if old.get("position_id") and old["position_id"] != order["position_id"]:
                 continue
@@ -88,25 +182,14 @@ def reconcile_pending_submissions(status, rows, *, order_history=None) -> None:
             continue
         # Empty position inventory never resolves an intent. Query exact broker
         # order history only for unresolved submissions without observed exposure.
-        if details.get("broker_position_confirmed") or not details.get("client_msg_id"):
+        if not details.get("client_msg_id"):
             continue
-        if order_history is None:
-            import backend.ctrader_client as ctd
-            query = ctd.get_account_orders
-        else:
-            query = order_history
-        created = intent.created_at
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=UTC)
-        start = int((created - timedelta(minutes=2)).timestamp() * 1000)
-        end = int(min(datetime.now(UTC), created + timedelta(days=1)).timestamp() * 1000)
         try:
-            orders = query(from_timestamp=start, to_timestamp=end)
+            exact = _query_orders(intent, order_history)
         except Exception:
             continue
         if scope_for(get_broker_status()) != scope:
             return
-        exact = [order for order in orders if getattr(order, "clientOrderId", None) == details["client_msg_id"]]
         if len(exact) != 1:
             continue
         terminal = terminal_order_state(exact[0])
@@ -118,6 +201,14 @@ def reconcile_pending_submissions(status, rows, *, order_history=None) -> None:
                  "tracking_retained": False, "automatic_retry": False, "retryable": False},
                 reason="ctrader_recovery_terminal",
             )
+        elif order_history is None:
+            _recover_closed_intent(intent, scope, rows)
+
+
+def observe_tracker_protection(position, status, verified: bool, evidence: dict) -> None:
+    with get_db() as db:
+        record_tracker_protection(db, position.id, scope=scope_for(status), verified=verified, evidence=evidence)
+        db.commit()
 
 
 def mark_recovery_protected(position, protection, status) -> None:
@@ -130,8 +221,14 @@ def mark_recovery_protected(position, protection, status) -> None:
         if details.get("dispatch_scope") != scope or order.get("position_id") != position.broker_position_id:
             continue
         if order.get("partial_fill"):
-            # Partial fill remains a global entry block until broker proves the
-            # complete order or the operator resolves the unfilled remainder.
+            # Preserve the canonical tracker link but retain the entry block.
+            if details.get("opened_position_id") != position.id:
+                update_order_intent_status(
+                    intent.id, intent.status,
+                    {"opened_position_id": position.id,
+                     "broker_order": {**order, "protection": protection, "protection_verified": True}},
+                    reason="ctrader_recovery_handoff",
+                )
             continue
         update_order_intent_status(
             intent.id, "executed" if intent.status == "accepted" else "failed",

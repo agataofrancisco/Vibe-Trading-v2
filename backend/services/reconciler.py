@@ -19,7 +19,9 @@ from backend.services.broker_ledger import (
 from backend.services.broker_position_match import match_broker_position
 from backend.services.close_safety import attempt_verified_close
 from backend.services.ctrader_writer import fenced_mutation
-from backend.services.ctrader_recovery import reconcile_pending_submissions, mark_recovery_protected, scope_for
+from backend.services.ctrader_recovery import (
+    mark_recovery_protected, observe_tracker_protection, reconcile_pending_submissions, scope_for,
+)
 from backend.services.financial_units import resolve_monetary_basis
 from backend.services.market_data import MarketDataError, get_bars
 from backend.services.paper_book import apply_mark, reconcile_position
@@ -76,7 +78,7 @@ def _is_canonical_tradeagent_recovery_intent(intent, broker_row: Dict[str, Any])
     # never falls back to symbol-only adoption or a duplicate order.
     if (
         intent.status == "accepted"
-        and details.get("outcome_state") == "broker_confirmed_tracking_pending"
+        and details.get("outcome_state") in {"broker_confirmed_tracking_pending", "partial_fill_pending"}
         and details.get("tracking_retained") is True
     ):
         return True
@@ -498,7 +500,9 @@ def reconcile_open_positions(
                     expected_quantity_lots=float(broker_match.get("volume_lots") or position.quantity),
                 )
                 if protection.get("verified") is True:
-                    mark_recovery_protected(position, protection, get_broker_status())
+                    current_status = get_broker_status()
+                    mark_recovery_protected(position, protection, current_status)
+                    observe_tracker_protection(position, current_status, True, protection)
                 if protection.get("status") in {"exit_due_stop_loss", "exit_due_take_profit"}:
                     close_reason = (
                         "broker_stop_loss"
@@ -530,6 +534,7 @@ def reconcile_open_positions(
                     else:
                         skipped += 1
             except CTraderProtectionSyncFailure as exc:
+                observe_tracker_protection(position, get_broker_status(), False, {"error": str(exc)})
                 failsafe = fail_safe_close_unverified_position(
                     position,
                     broker_row=broker_match,
@@ -542,6 +547,7 @@ def reconcile_open_positions(
                 else:
                     skipped += 1
             except Exception as exc:
+                observe_tracker_protection(position, get_broker_status(), False, {"error": str(exc)})
                 skipped += 1
                 log_incident(
                     "error",

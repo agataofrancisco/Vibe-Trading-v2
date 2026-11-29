@@ -42,7 +42,7 @@ from backend.services.broker_ledger import (
     reconcile_open_position_ledger,
 )
 from backend.services.broker_position_match import match_broker_position
-from backend.services.reconciler import reconcile_open_positions, recover_broker_trackers, recover_runtime_state
+from backend.services.reconciler import reconcile_open_positions, recover_runtime_state
 from backend.storage.repositories import (
     add_analysis,
     add_trade_audit,

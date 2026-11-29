@@ -1930,7 +1930,8 @@ def build_order_request(
     return req
 
 
-def decode_market_execution(event, *, account_id):
+def decode_market_execution(event, *, account_id, client_order_id=None,
+                            symbol_id=None, side=None, requested_volume=None):
     """Classify an actual broker event; acceptance alone never confirms a fill."""
     if getattr(event, "ctidTraderAccountId", None) != account_id:
         return {"status": "ambiguous", "error": "Broker response account mismatch"}
@@ -1944,6 +1945,10 @@ def decode_market_execution(event, *, account_id):
             "execution_type": execution_type,
             "ack": MessageToDict(event, preserving_proto_field_name=True),
         }
+        if client_order_id and (
+            not event.HasField("order") or getattr(event.order, "clientOrderId", None) != client_order_id
+        ):
+            return info
         if execution_type == "ORDER_REJECTED":
             info["status"] = "order_rejected"
         elif execution_type == "ORDER_ACCEPTED":
@@ -1955,8 +1960,22 @@ def decode_market_execution(event, *, account_id):
             deal_id = int(event.deal.dealId)
             if position_id <= 0 or deal_id <= 0 or int(event.deal.positionId) != position_id:
                 return info
+            trade = event.position.tradeData
+            if symbol_id is not None and int(trade.symbolId) != int(symbol_id):
+                return info
+            if side is not None and int(trade.tradeSide) != ProtoOATradeSide.Value(side.upper()):
+                return info
+            actual_volume = int(trade.volume)
+            if actual_volume <= 0 or float(event.position.price) <= 0:
+                return info
+            if requested_volume is not None and (
+                actual_volume > int(requested_volume)
+                or (execution_type == "ORDER_FILLED" and actual_volume != int(requested_volume))
+            ):
+                return info
             info.update(
                 position_id=position_id,
+                volume_api_units=actual_volume,
                 broker_deal_id=deal_id,
                 entry_price=float(event.position.price),
                 status="executed" if execution_type == "ORDER_FILLED" else "partially_filled",
@@ -1984,7 +2003,10 @@ def place_order(
     if order_type.upper() == "MARKET":
         # The execution engine owns post-fill target verification and fail-safe
         # handling. Never start a detached worker that searches by symbol/side.
-        d.addCallback(lambda res: decode_market_execution(Protobuf.extract(res), account_id=account_id))
+        d.addCallback(lambda res: decode_market_execution(
+            Protobuf.extract(res), account_id=account_id, client_order_id=client_msg_id,
+            symbol_id=symbol_id, side=side, requested_volume=volume,
+        ))
     return d
 
 def _decode_px_1e5(raw):
@@ -2003,6 +2025,9 @@ def modify_position_sltp(client, account_id, position_id, stop_loss=None, take_p
     req = ProtoOAAmendPositionSLTPReq(ctidTraderAccountId = account_id, positionId = position_id)
     if stop_loss   is not None: req.stopLoss   = _px_sym(symbol_id, stop_loss)
     if take_profit is not None: req.takeProfit = _px_sym(symbol_id, take_profit)
+    if "stopLossTriggerMethod" in req.DESCRIPTOR.fields_by_name and stop_loss is not None:
+        field = req.DESCRIPTOR.fields_by_name["stopLossTriggerMethod"]
+        req.stopLossTriggerMethod = field.enum_type.values_by_name["TRADE"].number
     # Increase timeout to avoid default 5s cancellation
     return client.send(req, responseTimeoutInSeconds=20)
 

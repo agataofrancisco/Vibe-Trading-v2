@@ -26,7 +26,7 @@ _NEXT = {
     "RESERVED": {"DISPATCHED", "CANCELLED", "UNKNOWN"},
     "DISPATCHED": {"ACKNOWLEDGED", "UNKNOWN", "REJECTED", "CANCELLED", "EXPIRED"},
     "ACKNOWLEDGED": {"PARTIALLY_FILLED", "FILLED", "UNKNOWN", "REJECTED", "CANCELLED", "EXPIRED"},
-    "PARTIALLY_FILLED": {"PARTIALLY_FILLED", "FILLED", "UNKNOWN", "PROTECTION_FAILED"},
+    "PARTIALLY_FILLED": {"PARTIALLY_FILLED", "FILLED", "UNKNOWN", "PROTECTION_FAILED", "CLOSED"},
     "FILLED": {"PROTECTION_VERIFIED", "PROTECTION_FAILED", "CLOSED"},
     "PROTECTION_VERIFIED": {"MANAGED", "PROTECTION_FAILED", "CLOSED"},
     "MANAGED": {"PROTECTION_FAILED", "CLOSED"},
@@ -84,7 +84,16 @@ def project_intent_update(db: sqlite3.Connection, intent_id: int, details: dict,
     if reason == "ctrader_dispatch_started":
         advance("DISPATCHED")
         return
-    if reason in {"ACCOUNT_CHANGED", "ENVIRONMENT_CHANGED", "ACCOUNT_SWITCH_IN_PROGRESS",
+    if reason == "ctrader_recovery_closed":
+        if current_state(db, intent_id) in {"RESERVED", "DISPATCHED", "ACKNOWLEDGED", "PARTIALLY_FILLED"}:
+            advance("UNKNOWN", "closed_history_unknown")
+            advance("RECOVERY_REQUIRED", "closed_history_recovery")
+        if current_state(db, intent_id) == "RECOVERY_REQUIRED":
+            advance("FILLED", "closed_history_fill")
+        advance("CLOSED", "closed_history_closed")
+        advance("SETTLED", "closed_history_settled")
+        return
+    if details.get("outcome_state") == "dispatch_cancelled" or reason in {"ACCOUNT_CHANGED", "ENVIRONMENT_CHANGED", "ACCOUNT_SWITCH_IN_PROGRESS",
                   "ACCOUNT_BINDING_UNKNOWN", "ACCOUNT_BINDING_UNVERIFIED",
                   "live_entry_blocked_before_dispatch", "ctrader_concurrent_submission_blocked"}:
         advance("CANCELLED")
@@ -183,3 +192,31 @@ def lifecycle_status(db: sqlite3.Connection) -> dict:
     return {"state_counts": counts, "recovery_required": sum(counts.get(k, 0) for k in
              ("RESERVED", "DISPATCHED", "ACKNOWLEDGED", "PARTIALLY_FILLED", "UNKNOWN",
               "RECOVERY_REQUIRED", "PROTECTION_FAILED", "FILLED"))}
+
+
+
+def record_tracker_protection(db: sqlite3.Connection, position_id: int, *, scope: dict, verified: bool,
+                              evidence: dict) -> None:
+    rows = db.execute(
+        "SELECT id,details_json FROM order_intents WHERE json_extract(details_json,'$.opened_position_id')=?",
+        (position_id,),
+    ).fetchall()
+    for row in rows:
+        details = json.loads(row[1])
+        if details.get("dispatch_scope") != scope:
+            continue
+        intent_id = int(row[0])
+        last = db.execute(
+            "SELECT id,to_state FROM ctrader_lifecycle_events WHERE intent_id=? AND applied=1 ORDER BY id DESC LIMIT 1",
+            (intent_id,),
+        ).fetchone()
+        if last is None or last[1] in {"CLOSED", "SETTLED", "REJECTED", "CANCELLED", "EXPIRED"}:
+            continue
+        if not verified and last[1] in {"FILLED", "PROTECTION_VERIFIED", "MANAGED"}:
+            append_transition(db, intent_id, "PROTECTION_FAILED", event_key=f"protection-failed:{last[0]}",
+                              evidence=evidence)
+        elif verified and last[1] in {"FILLED", "PROTECTION_FAILED"}:
+            if append_transition(db, intent_id, "PROTECTION_VERIFIED", event_key=f"protection-restored:{last[0]}",
+                                 evidence=evidence):
+                append_transition(db, intent_id, "MANAGED", event_key=f"managed-after-protection:{last[0]}",
+                                  evidence=evidence)

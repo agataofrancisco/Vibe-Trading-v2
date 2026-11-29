@@ -1198,6 +1198,7 @@ class CTraderBrokerAdapter:
                     "take_profit": row.get("take_profit"),
                     "position_id": row.get("position_id"),
                     "client_order_label": row.get("client_order_label"),
+                    "stop_loss_trigger_method": row.get("stop_loss_trigger_method"),
                 }
             )
         return out

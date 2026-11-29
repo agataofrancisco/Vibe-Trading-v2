@@ -54,6 +54,7 @@ from backend.storage.repositories import (
     get_open_position,
     list_order_intents,
     list_unresolved_ctrader_intents,
+    has_ctrader_protection_incident,
     list_paper_positions,
     log_incident,
     open_paper_position,
@@ -249,6 +250,10 @@ def _ctrader_new_entry_inventory_gate(
         "broker_submission_suppressed": bool(untracked_ids or missing_id_count),
         "automatic_adoption": False,
     }
+    if has_ctrader_protection_incident():
+        return False, {**details, "broker_submission_suppressed": True}, (
+            "A cTrader protection failure is unresolved; new entries are blocked."
+        )
     if untracked_ids or missing_id_count:
         return (
             False,
@@ -1948,6 +1953,8 @@ def execute_paper_signal(
                         position_id=broker_position_id,
                         quantity_lots=float(broker_order.get("quantity_lots") or trade_quantity),
                     )
+                    if broker_close.get("status") != "closed" or broker_close.get("verified") is not True:
+                        raise RuntimeError("Protective close is not broker-verified")
                 except Exception as close_exc:
                     failsafe_close["error"] = str(close_exc)
                     failsafe_close["outcome"] = (
@@ -2109,6 +2116,8 @@ def execute_paper_signal(
                     position_id=broker_position_id,
                     quantity_lots=float(broker_order.get("quantity_lots") or trade_quantity),
                 )
+                if broker_close.get("status") != "closed" or broker_close.get("verified") is not True:
+                    raise RuntimeError("Fail-safe close is not broker-verified")
             except Exception as close_exc:
                 unprotected_close_error = str(close_exc)
                 unprotected_close_failure = close_exc

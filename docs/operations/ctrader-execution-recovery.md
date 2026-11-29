@@ -14,12 +14,14 @@ An accepted broker acknowledgement is not a fill. A market execution requires an
 4. If the outcome cannot be proven, retain the reservation and escalate. Never retry the order merely because the position list is empty.
 5. Run the backend regression suite and the protobuf contract tests on Demo credentials only.
 
-## Remaining work
-
-The initial market request now includes relative protection when an execution reference price is provided; the adapter still verifies actual absolute levels after the fill. A durable SQLite reservation serializes unresolved entry submissions in the same account scope; it is not a complete lease/fencing implementation. Recovery refuses a changed or missing account binding. The isolated order lifecycle module is not yet an integrated durable projection. Complete lease/fencing across workers, partial-fill/event deduplication, account-scoped recovery from broker history, restart/reconnect verification and authorized Demo smoke remain required. No Live activation or real orders were performed.
-
 ## Durable lifecycle and fencing
 
 The new projection stores append-only observations in `ctrader_lifecycle_events` in the same transaction as legacy intent updates. Broker execution observations are deduplicated by account, environment, execution type and deal/order identity; rejected or late transitions do not overwrite the current state. The runtime's same-ledger writer gate uses a SQLite transaction released on process exit, with a separately committed monotonic fencing token. It deliberately does not allow expiry-based takeover because cTrader does not enforce a client fencing token. All execution workers must use the same local filesystem and database path, including the .ctrader-gate and .ctrader-fence sidecars; separate hosts/independent database volumes are unsupported.
 
 Periodic recovery now runs before AI ranking and the status API exposes the durable lifecycle projection and unresolved intents. An exact persisted label permits recovery of a partial position but the unresolved reservation remains until a complete order is proven. Only explicit terminal broker order history with zero executed volume clears an otherwise empty inventory. Partial cancellation, closed-history linkage and Demo acceptance still need explicit integration verification.
+
+## Acceptance and remaining verification
+
+The code now also checks fill scope, symbol, direction and actual volume; verifies broker protection and refuses unverified protective close results. Recovery links a closed position only when exact order and complete closing deal evidence are available. A terminal partial fill may become managed only after the broker proves the executed quantity and cancellation/expiry/fill of the remainder. Incomplete or unavailable history remains blocked. The same-host fence is not a distributed consensus mechanism; do not run separate storage volumes for the same cTrader account.
+
+Run `python scripts/record_ctrader_hardening_evidence.py` in a clean checkout with the pinned broker and development dependencies. This executes the mocked test battery and registers evidence using the existing registry. It does not send orders. The real Demo smoke (4.3) must be performed separately by an authorized operator with the market open, verified Demo account, the minimum permitted lot, SL/TP, and an empty account inventory. Confirm the full lifecycle through the status API and broker order/deal history, including a restart with protection intact. Stop immediately if the broker account changes or any result is ambiguous. Do not use Live credentials, and do not mark tasks complete based on static review.
