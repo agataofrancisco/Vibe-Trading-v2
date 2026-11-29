@@ -8,7 +8,7 @@
   "backend/agents/jev.py": 542,
   "backend/agents/jev_llm.py": 637,
   "backend/agents/llm_analyst.py": 698,
-  "backend/agents/quant_evaluation.py": 955,
+  "backend/agents/quant_evaluation.py": 957,
   "backend/agents/replay_pipeline.py": 909,
   "backend/api/router.py": 2116,
   "backend/backtesting_agent.py": 641,
