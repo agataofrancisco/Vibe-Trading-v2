@@ -17,3 +17,16 @@ Pesquisa de 30/11/2026. Não existe uma estratégia intradiária universalmente 
 Conclusão: o exemplo histórico positivo mais directo para EUR/USD intradiário é **horário/sessão**, não breakout + SMA. A spec actual continua a testar breakout + SMA por ser a hipótese simples pedida pelo operador, mas não pode herdar a rentabilidade desses estudos. Antes de qualquer promoção, precisa de resultado próprio com dados recentes do broker, custos e holdout.
 
 Alternativas investigadas mas adiadas: estratégia pura de horário, cruzamento de duas médias (mais entradas e custos), reversão à média (hipótese de mercado diferente), padrões visuais/ICT não formalizados e IA como filtro. Se o breakout + SMA falhar, o resultado será documentado antes de abrir uma nova hipótese.
+
+## Reddit: relatos de praticantes
+
+Pesquisa adicional de 30/11/2026. Posts são relatos próprios, sem validação independente; não são prova de edge transferível para a nossa cTrader.
+
+| Relato | Números e limitação |
+| --- | --- |
+| https://www.reddit.com/r/Daytrading/comments/1xy43ax/tested_the_20_ema_pullback_on_11_markets_and_3/ | Teste de pullback à EMA20 em 11 mercados e 3 timeframes: **25/33 combinações perderam** após custos; **10/11 em M15 perderam**. O autor relata EUR/USD e GBP/USD abaixo de entradas aleatórias equivalentes. Não publica auditoria independente. |
+| https://www.reddit.com/r/Daytrading/comments/1vukn36/how_to_trade_less_but_increase_pnl_per_trade/ | Autor afirma PF bruto de cerca de **1,2** em EUR/USD M15, com **17 mil trades** em 10 anos, mas diz que spread/taxas/slippage provavelmente eliminariam o ganho. Regras e custos líquidos não foram disponibilizados. |
+| https://www.reddit.com/r/algotrading/comments/1v53mep/what_do_u_think_about_my_strategy/ | Autor afirma PF **1,51** e drawdown de cerca de **8%** em cinco anos de EUR/USD H1 com compressão/expansão de volatilidade. Depende de ATR, fora do âmbito da spec, e o post não apresenta holdout final validado. |
+| https://www.reddit.com/r/algotrading/comments/1j9pxsr/backtest_results_for_the_opening_range_breakout/ | Exemplo com código de abertura de faixa em S&P500 e comparação em GBP/USD, **não** em EUR/USD. Comentários contestam lookahead na relação entre close do sinal e open da entrada; não oferece evidência de lucro EUR/USD. |
+
+Conclusão do Reddit: não foi encontrado um vencedor reproduzível e líquido para a combinação exacta EUR/USD M15 + price action + MA. O benchmark de entradas aleatórias com os mesmos horários, stops, targets e custos pode ser uma verificação útil **se** a regra principal apresentar aparente vantagem; não substitui o holdout.
