@@ -19,6 +19,7 @@ from backend.agents.walk_forward import _walk_forward_windows
 from backend.domain.models import EngineConfig
 from backend.research.backtest_diagnostics import summarize_replay
 from backend.research.evaluator_bridge import outcome_from_trades
+from backend.research.model_arms import attach_counterfactuals, compare_arms
 from backend.research.trial_ledger import Candidate, TrialLedger, TrialRecord, TrialWindow, evaluate_candidate
 from backend.services.broker_reality import InstrumentReality
 
@@ -107,6 +108,9 @@ def _payload(symbol, result, primary, windows, primary_timeframe, cost_model,
             "trades": len(in_fold), "net_r": sum(t.net_r for t in in_fold),
         })
     rejected = [d for d in result.decisions if not d.get("approved")]
+    # Same proposals, same costs: what each filter (code / Jev / Jev+DeepSeek)
+    # would have earned, including proposals that were never executed.
+    traces = attach_counterfactuals(result.decision_traces, primary, float(cost_model.total_bps))
     return {
         "symbol": symbol,
         "agents": list(result.agents),
@@ -139,5 +143,7 @@ def _payload(symbol, result, primary, windows, primary_timeframe, cost_model,
         "kill_switch_triggered": any("kill_switch" in str(d.get("reasons")) for d in result.decisions),
         "resolved_trades": n,
         "trades": closed_trade_dicts(result),
+        "decision_traces": traces,
+        "model_arms": compare_arms(traces),
         "diagnostics": summarize_replay(result, proposal_counts),
     }

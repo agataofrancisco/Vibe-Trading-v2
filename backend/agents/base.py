@@ -225,7 +225,20 @@ class BaseAgent(ABC):
             raise ProposalValidationError(str(exc)) from exc
 
         validate_proposal(proposal, expected_agent=self.key, min_rr=self.min_rr)
-        min_quality, min_confidence = self._thresholds(context)
+        # Single quality gate: a setup-scored proposal is judged only by its
+        # own setup gate; generic agent thresholds apply to everything else.
+        gate = proposal.context.get("quality_gate")
+        if isinstance(gate, dict) and gate.get("source") == "setup":
+            min_quality = float(gate["min_quality"])
+            min_confidence = float(gate["min_confidence"])
+        else:
+            min_quality, min_confidence = self._thresholds(context)
+            proposal.context["quality_gate"] = {
+                "source": "agent_config",
+                "min_quality": min_quality,
+                "min_confidence": min_confidence,
+                "passed": True,
+            }
         if proposal.quality_score < min_quality:
             return None
         if proposal.confidence < min_confidence:

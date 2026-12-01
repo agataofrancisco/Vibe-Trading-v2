@@ -289,7 +289,11 @@ def evaluate_global_risk(
             details={"spread_bps": context.spread_bps},
         )
 
-    if jev.recommendation == "reject" or jev.probability < context.config.jev_min_probability:
+    # A low-confidence reject refused by the veto policy keeps its (low)
+    # probability for observability; it must not be re-vetoed through it.
+    veto_refused = jev.signals.get("veto_class") == "override_low_confidence"
+    below_probability = jev.probability < context.config.jev_min_probability and not veto_refused
+    if jev.recommendation == "reject" or below_probability:
         return _reject(decision, "jev_reject", details={"jev_probability": jev.probability})
     if jev.size_multiplier <= 0:
         return _reject(decision, "jev_zero_size")

@@ -18,6 +18,12 @@ TIMEFRAME_RANK: dict[str, int] = {
     "M1": 0,
 }
 AGENT_RANK: dict[str, int] = {"swing": 3, "day_trader": 2, "scalper": 1}
+# veto_class (set by backend.agents.veto_policy) -> orchestrator rejection reason.
+VETO_REASONS: dict[str, str] = {
+    "reject": "jev_rejected",
+    "abstain": "jev_abstained",
+    "manual_review": "manual_review_divergence",
+}
 
 
 @dataclass(frozen=True)
@@ -86,23 +92,30 @@ def _eligibility_reasons(
         reasons.append("symbol_mismatch")
     if not config.agent_enabled.get(agent, False):
         reasons.append("agent_disabled")
-    if proposal.quality_score < config.agent_min_quality.get(agent, 0.0):
-        reasons.append("below_agent_quality")
-    if proposal.confidence < config.agent_min_confidence.get(agent, 0.0):
-        reasons.append("below_agent_confidence")
+    # Single quality gate: the setup gate already judged setup-scored proposals.
+    if not proposal.context.get("setup_gate_passed"):
+        if proposal.quality_score < config.agent_min_quality.get(agent, 0.0):
+            reasons.append("below_agent_quality")
+        if proposal.confidence < config.agent_min_confidence.get(agent, 0.0):
+            reasons.append("below_agent_confidence")
     if verdict is None:
         reasons.append("missing_jev_verdict")
     else:
+        veto_class = verdict.signals.get("veto_class")
         if verdict.proposal_id != proposal.proposal_id:
             reasons.append("jev_proposal_mismatch")
-        if verdict.recommendation == "reject":
+        if veto_class in VETO_REASONS:
+            reasons.append(VETO_REASONS[veto_class])
+        elif verdict.recommendation == "reject":
             reasons.append("jev_rejected")
         jev_threshold = (
             context.jev_min_probability_override
             if context.jev_min_probability_override is not None
             else config.jev_min_probability
         )
-        if verdict.probability < jev_threshold:
+        # A veto the policy refused (low-confidence reject) must not come back
+        # through the probability threshold.
+        if verdict.probability < jev_threshold and veto_class != "override_low_confidence":
             reasons.append("below_jev_probability")
 
     daily_cap = config.agent_max_trades_per_day.get(agent, 0)

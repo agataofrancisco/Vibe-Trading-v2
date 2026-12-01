@@ -12,6 +12,7 @@ from typing import Any, Callable
 import httpx
 
 from backend.agents.jev import JevContext
+from backend.agents.setup_scoring import below_model_prefilter
 from backend.domain.agent_models import JevVerdict, TradeProposal
 
 logger = logging.getLogger(__name__)
@@ -133,8 +134,7 @@ class JevSettings:
         )
 
 
-# Backwards-compatible name for callers and tests written before the Jev
-# correction. The class is no longer an LLM/chat client.
+# Backwards-compatible name from before the Jev correction (no longer a chat client).
 OpenRouterSettings = JevSettings
 
 
@@ -579,7 +579,7 @@ class JevClient:
         if not self.settings.api_key:
             self.last_error = "missing_api_key"
             return None
-        if proposal.quality_score < self.settings.min_quality:
+        if below_model_prefilter(proposal, self.settings.min_quality):
             self.last_error = "below_min_quality"
             return None
 

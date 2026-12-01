@@ -1,0 +1,174 @@
+{
+  "dataset": "ctrader_demo_history",
+  "host_type": "demo",
+  "fetched_at": "2026-11-30T17:17:58.272220+00:00",
+  "symbols": [
+    "EURUSD"
+  ],
+  "agents": [
+    "day_trader"
+  ],
+  "primary_timeframe": "M15",
+  "step": 2,
+  "folds": 3,
+  "bars_requested": {
+    "M1": 2000,
+    "M5": 2000,
+    "M15": 2000,
+    "H1": 2000,
+    "H4": 2000,
+    "D1": 600,
+    "W1": 200
+  },
+  "timeframes": [
+    "M15",
+    "H1",
+    "H4"
+  ],
+  "jev_mode": "deterministic",
+  "broker_reality_applied": false,
+  "broker_contracts": {},
+  "model_usage": {
+    "jev": {
+      "calls": 0,
+      "verdicts": 0
+    },
+    "deepseek": {
+      "calls": 0,
+      "verdicts": 0
+    }
+  },
+  "enforce_kill_switch": false,
+  "loss_streak_limit": null,
+  "cost_model": {
+    "formula": "total_bps = spread_bps + 2*commission_bps + 2*slippage_bps",
+    "cost_r": "(entry * total_bps / 10000) / risk_distance",
+    "profiles": {
+      "EURUSD": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.5,
+        "total_bps": 3.0,
+        "adverse_stop_gap": true
+      }
+    },
+    "adverse_stop_gap": true,
+    "target_fill": "capped at take-profit"
+  },
+  "same_bar_policy": "stop loss wins when a bar touches both stop and target",
+  "engine": "GlobalReplayEngine + ReplayPipelineDriver (entry at next bar open)",
+  "trial_family": "exploratory:forex-patterns-v1:hammer",
+  "results": {
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "agents": [
+        "day_trader"
+      ],
+      "primary_timeframe": "M15",
+      "engine": "GlobalReplayEngine+ReplayPipelineDriver (next-bar entry)",
+      "cost_model": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.5,
+        "total_bps": 3.0,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 10000.0,
+      "ending_equity": 10000.0,
+      "realized_equity": 10000.0,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 816,
+          "test_bars": 272,
+          "test_start": "2026-11-18T05:15:00",
+          "test_end": "2026-11-23T01:00:00",
+          "trades": 0,
+          "net_r": 0
+        },
+        {
+          "fold": 2,
+          "train_bars": 1088,
+          "test_bars": 272,
+          "test_start": "2026-11-23T01:15:00",
+          "test_end": "2026-11-25T21:00:00",
+          "trades": 0,
+          "net_r": 0
+        },
+        {
+          "fold": 3,
+          "train_bars": 1360,
+          "test_bars": 272,
+          "test_start": "2026-11-25T21:15:00",
+          "test_end": "2026-11-30T17:00:00",
+          "trades": 0,
+          "net_r": 0
+        }
+      ],
+      "metrics": {
+        "trades": 0,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 0,
+        "orchestrator_rejected": 0,
+        "orchestrator_reasons": {},
+        "net_r_total": 0,
+        "gross_r_total": 0,
+        "cost_r_total": 0,
+        "expectancy_r": 0.0,
+        "win_rate": 0.0,
+        "profit_factor": null,
+        "max_drawdown_r": 0.0,
+        "max_drawdown_currency": 0.0,
+        "max_drawdown_pct": 0.0,
+        "unresolved": 0,
+        "mtm_pnl_currency": 0,
+        "event_count": 3618,
+        "execution_price_model": "ohlc_mid_approximation",
+        "ohlc_approximation": true,
+        "execution_latency_bars": 0,
+        "swap_cost_per_lot_per_day": 0.0,
+        "mean_mfe_r": null,
+        "mean_mae_r": null,
+        "avg_cost_r": 0.0
+      },
+      "gross_metrics": {
+        "expectancy_r": 0.0
+      },
+      "stats": {
+        "decisions": 0,
+        "orchestrator_rejected": 0,
+        "orchestrator_reasons": {},
+        "risk_rejected": 0,
+        "unresolved": 0
+      },
+      "equity_metrics": {
+        "starting_equity": 10000.0,
+        "realized_equity": 10000.0,
+        "unrealized_pnl": 0,
+        "ending_equity": 10000.0,
+        "realized_return_pct": 0.0,
+        "return_pct": 0.0
+      },
+      "kill_switch_triggered": false,
+      "resolved_trades": 0,
+      "trades": [],
+      "diagnostics": {
+        "by_agent": {
+          "day_trader": {
+            "proposals": 0,
+            "selected": 0,
+            "risk_rejected": 0,
+            "closed_trades": 0,
+            "open_at_end": 0
+          }
+        },
+        "risk_rejection_reasons": {},
+        "cancelled_intent_reasons": {},
+        "unresolved_positions": []
+      },
+      "trial_id": "TR-d664b247dcc2"
+    }
+  },
+  "errors": {}
+}
