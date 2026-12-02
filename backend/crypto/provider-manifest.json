@@ -1,0 +1,19 @@
+{
+  "manifest_version": 1,
+  "providers": {
+    "binance_spot_market_data": {
+      "kind": "public_read_only_http",
+      "base_url": "https://data-api.binance.vision",
+      "endpoints": ["GET /api/v3/klines", "GET /api/v3/exchangeInfo"],
+      "authentication_required": false,
+      "credentials_permitted": false
+    },
+    "gmgn_solana_market_data": {
+      "kind": "read_only_cli",
+      "executable": "gmgn-cli",
+      "version": "1.7.2",
+      "command": ["market", "trending", "--chain", "sol", "--interval", "1h", "--limit", "10", "--raw"],
+      "signing_or_wallet_credentials_permitted": false
+    }
+  }
+}

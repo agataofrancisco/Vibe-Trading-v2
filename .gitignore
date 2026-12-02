@@ -21,6 +21,7 @@ backend/strategies_generated/*.py
 # Database or local state
 signals.db
 backend/data/*.db
+backend/data/crypto/
 backend/data/*.db-wal
 backend/data/*.db-shm
 backend/data/agent_state.json

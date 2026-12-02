@@ -1,0 +1,95 @@
+{
+  "research_only": true,
+  "host_type": "demo",
+  "account_id": 49475774,
+  "symbols": {
+    "EURUSD": {
+      "status": "CONTRACT_VERIFIED",
+      "symbol_id": 1,
+      "limits": {
+        "symbol": "EURUSD",
+        "source": "broker",
+        "min_lots": 0.01,
+        "step_lots": 0.01,
+        "max_lots": 100.0,
+        "min_api_units": 100000,
+        "step_api_units": 100000,
+        "max_api_units": 1000000000,
+        "hard_min": true,
+        "hard_step": true
+      },
+      "quote_currency": "USD",
+      "costs": {
+        "spread": "HISTORICAL_TICK_SNAPSHOT_PENDING",
+        "commission_raw": 2250,
+        "commission_type": 1,
+        "swap_long_raw": -0.623,
+        "swap_short_raw": 0.238,
+        "swap_calculation_type": 0,
+        "pnl_conversion_fee_rate_raw": 0,
+        "slippage": "NOT_OBSERVED",
+        "current_spread_bps": null,
+        "current_spread_status": "NOT_OBSERVABLE_BID_EQUALS_ASK"
+      },
+      "current_quote": {
+        "symbol": "EURUSD",
+        "bid": 1.08652,
+        "ask": 1.08652,
+        "timestamp": 1796195239474
+      },
+      "margin_at_minimum_lot": {
+        "symbol": "EURUSD",
+        "volume_lots": 0.01,
+        "volume_units": 100000,
+        "money_digits": 2,
+        "buy_margin": 2.17,
+        "sell_margin": 2.17
+      },
+      "historical_spread": {
+        "status": "NOT_REQUESTED"
+      }
+    }
+  },
+  "observed_trade_costs_last_180_days": {
+    "EURUSD": {
+      "trades": 0,
+      "commission": 0,
+      "swap": 0
+    }
+  },
+  "account_snapshot": {
+    "account_id": 49475774,
+    "account_type": "HEDGED",
+    "currency": "USD",
+    "balance": 10.0,
+    "unrealized_pnl": 0.0,
+    "equity": 10.0,
+    "free_margin": null,
+    "money_digits": 2,
+    "deposit_asset_id": 15,
+    "source": "ctrader",
+    "verified": true,
+    "as_of": "2026-12-02T07:07:42.541671+00:00"
+  },
+  "current_quotes": {
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "bid": 1.08652,
+      "ask": 1.08652,
+      "timestamp": 1796195239474
+    }
+  },
+  "expected_margin_at_minimum_lot": {
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 2.17,
+      "sell_margin": 2.17
+    }
+  },
+  "cost_manifest_status": "INCOMPLETE",
+  "cost_manifest_reason": "Historical bid/ask spread is observed from cTrader tick snapshots; contract commission and swap fields are available, but historical slippage remains unobserved and must be stressed separately.",
+  "orders_submitted": false
+}

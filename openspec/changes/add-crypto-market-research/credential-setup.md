@@ -41,6 +41,8 @@ https://github.com/GMGNAI/gmgn-skills/blob/main/docs/cli-usage.md
 Nomes a implementar pelo agente, não variáveis já existentes:
 ```dotenv
 CRYPTO_ENABLED=false
+CRYPTO_BACKTEST_ENABLED=false
+CRYPTO_PAPER_KILL_SWITCH=false
 CRYPTO_MODE=paper
 GMGN_API_KEY=
 BINANCE_TESTNET_API_KEY=

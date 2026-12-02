@@ -1,0 +1,1127 @@
+{
+  "generated_at": "2026-11-30T09:45:46.827226+00:00",
+  "change": "discover-forex-algo-strategies",
+  "research_only": true,
+  "orders_submitted": false,
+  "conclusion": "INSUFFICIENT_EVIDENCE",
+  "formal_executability_conclusion": "NOT_TESTABLE",
+  "selected_candidate": null,
+  "decision": "Do not select or activate a Forex strategy yet. USDCAD H1 trend-ma-v1 is a research lead because it remains positive through 3x assumed costs, with 31 validation trades. The single holdout was positive (+2.29% over 17 trades), but the kernel failed its deflated-Sharpe promotion gate; historical slippage remains unobserved, while the 1.5 ATR stop-risk estimate fits the $10 account but is not a broker fill guarantee.",
+  "reason": "No candidate meets the minimum sample and verified executability gates.",
+  "observed_trade_costs_last_180_days": {
+    "EURUSD": {
+      "trades": 0,
+      "commission": 0,
+      "swap": 0
+    },
+    "USDJPY": {
+      "trades": 0,
+      "commission": 0,
+      "swap": 0
+    },
+    "GBPUSD": {
+      "trades": 0,
+      "commission": 0,
+      "swap": 0
+    },
+    "USDCAD": {
+      "trades": 0,
+      "commission": 0,
+      "swap": 0
+    },
+    "AUDUSD": {
+      "trades": 0,
+      "commission": 0,
+      "swap": 0
+    },
+    "USDCHF": {
+      "trades": 0,
+      "commission": 0,
+      "swap": 0
+    }
+  },
+  "account_snapshot": {
+    "account_id": 49475774,
+    "currency": "USD",
+    "balance": 10.0,
+    "unrealized_pnl": 0.0,
+    "equity": 10.0,
+    "money_digits": 2,
+    "deposit_asset_id": 15,
+    "source": "ctrader",
+    "verified": true,
+    "as_of": "2026-11-30T09:37:56.893502+00:00"
+  },
+  "current_quotes": {
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "bid": 1.09176,
+      "ask": 1.09176,
+      "timestamp": 1796031476549
+    },
+    "GBPUSD": {
+      "symbol": "GBPUSD",
+      "bid": 1.30803,
+      "ask": 1.30803,
+      "timestamp": 1796031473140
+    },
+    "USDJPY": {
+      "symbol": "USDJPY",
+      "bid": 15971.3,
+      "ask": 15971.3,
+      "timestamp": 1796031479076
+    },
+    "AUDUSD": {
+      "symbol": "AUDUSD",
+      "bid": 0.66158,
+      "ask": 0.66158,
+      "timestamp": 1796031479015
+    },
+    "USDCHF": {
+      "symbol": "USDCHF",
+      "bid": 0.83936,
+      "ask": 0.83936,
+      "timestamp": 1796031478973
+    },
+    "USDCAD": {
+      "symbol": "USDCAD",
+      "bid": 1.42708,
+      "ask": 1.42708,
+      "timestamp": 1796031478974
+    }
+  },
+  "expected_margin_at_minimum_lot": {
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 2.18,
+      "sell_margin": 2.18
+    },
+    "USDJPY": {
+      "symbol": "USDJPY",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 2.0,
+      "sell_margin": 2.0
+    },
+    "GBPUSD": {
+      "symbol": "GBPUSD",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 2.62,
+      "sell_margin": 2.62
+    },
+    "USDCAD": {
+      "symbol": "USDCAD",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 2.0,
+      "sell_margin": 2.0
+    },
+    "AUDUSD": {
+      "symbol": "AUDUSD",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 1.32,
+      "sell_margin": 1.32
+    },
+    "USDCHF": {
+      "symbol": "USDCHF",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 2.0,
+      "sell_margin": 2.0
+    }
+  },
+  "paper_observation": {
+    "observed_at": "2026-11-30T09:44:39.203602+00:00",
+    "research_only": true,
+    "paper_only": true,
+    "orders_submitted": false,
+    "strategy": "trend-ma-v1@atr-risk-observer",
+    "symbol": "USDCAD",
+    "timeframe": "H1",
+    "bars": 120,
+    "bar_start": "2026-11-23T09:00:00+00:00",
+    "bar_end": "2026-11-30T08:00:00+00:00",
+    "signal": "long",
+    "last_close": 1.4269,
+    "bid": 1.42698,
+    "ask": 1.42698,
+    "fast_ma20": 1.425295,
+    "slow_ma50": 1.4244372,
+    "atr14": 0.001084999999999971,
+    "entry": 1.42698,
+    "stop_loss": 1.4253525,
+    "take_profit": 1.430235,
+    "minimum_lots": 0.01,
+    "margin_at_minimum_lot": {
+      "symbol": "USDCAD",
+      "volume_lots": 0.01,
+      "volume_units": 100000,
+      "money_digits": 2,
+      "buy_margin": 2.0,
+      "sell_margin": 2.0
+    },
+    "stop_risk_usd_estimate": 1.1405,
+    "account_balance": 10.0,
+    "risk_fits_account": true,
+    "execution_action": "PAPER_OBSERVE_ONLY"
+  },
+  "matrix_reports": [
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+      "costs": {
+        "fee_bps": 0.5,
+        "spread_bps": 1.0,
+        "slippage_bps": 0.5
+      },
+      "cells": 24,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+      "costs": {
+        "fee_bps": 0.5,
+        "spread_bps": 1.0,
+        "slippage_bps": 0.5
+      },
+      "cells": 8,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_stress_2x_20261130.json",
+      "costs": {
+        "fee_bps": 1.0,
+        "spread_bps": 2.0,
+        "slippage_bps": 1.0
+      },
+      "cells": 2,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_stress_3x_20261130.json",
+      "costs": {
+        "fee_bps": 1.5,
+        "spread_bps": 3.0,
+        "slippage_bps": 1.5
+      },
+      "cells": 2,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_365d_usdcad_h1_base_20261130.json",
+      "costs": {
+        "fee_bps": 0.5,
+        "spread_bps": 1.0,
+        "slippage_bps": 0.5
+      },
+      "cells": 1,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_365d_usdcad_h1_2x_20261130.json",
+      "costs": {
+        "fee_bps": 1.0,
+        "spread_bps": 2.0,
+        "slippage_bps": 1.0
+      },
+      "cells": 1,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_365d_usdcad_h1_3x_20261130.json",
+      "costs": {
+        "fee_bps": 1.5,
+        "spread_bps": 3.0,
+        "slippage_bps": 1.5
+      },
+      "cells": 1,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_usdcad_h1_observed_spread_base_20261130.json",
+      "costs": {
+        "fee_bps": 0.5,
+        "spread_bps": 1.4,
+        "slippage_bps": 0.5
+      },
+      "cells": 1,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_usdcad_h1_observed_spread_3x_20261130.json",
+      "costs": {
+        "fee_bps": 1.5,
+        "spread_bps": 4.199999999999999,
+        "slippage_bps": 1.5
+      },
+      "cells": 1,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    },
+    {
+      "path": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_holdout_usdcad_h1_20261130.json",
+      "costs": {
+        "fee_bps": 0.5,
+        "spread_bps": 1.0,
+        "slippage_bps": 0.5
+      },
+      "cells": 1,
+      "holdout": "NOT_OPENED",
+      "orders_submitted": false
+    }
+  ],
+  "matrix_cells": {
+    "trend-ma-v1:EURUSD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -1.4252,
+        "trades": 23.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -1.48,
+        "sharpe": -3.289,
+        "baselines": null
+      }
+    ],
+    "trend-ma-v1:EURUSD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.4863,
+        "trades": 6.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -0.87,
+        "sharpe": -2.93,
+        "baselines": null
+      }
+    ],
+    "trend-ma-v1:USDJPY:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.7999,
+        "trades": 26.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -1.41,
+        "sharpe": -3.02,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -1.0947,
+        "trades": 68.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -1.81,
+        "sharpe": -1.081,
+        "baselines": null
+      }
+    ],
+    "trend-ma-v1:USDJPY:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.2326,
+        "trades": 8.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -0.94,
+        "sharpe": -0.815,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.9576,
+        "trades": 18.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -1.87,
+        "sharpe": -0.945,
+        "baselines": null
+      }
+    ],
+    "trend-ma-v1:GBPUSD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.5215,
+        "trades": 22.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -1.01,
+        "sharpe": -1.273,
+        "baselines": null
+      }
+    ],
+    "trend-ma-v1:GBPUSD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.1958,
+        "trades": 4.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -0.99,
+        "sharpe": -1.406,
+        "baselines": null
+      }
+    ],
+    "trend-ma-v1:USDCAD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 1.0091,
+        "trades": 19.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -0.59,
+        "sharpe": 2.252,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 1.2651,
+        "trades": 64.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -1.41,
+        "sharpe": 0.957,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_stress_2x_20261130.json",
+        "costs": {
+          "fee_bps": 1.0,
+          "spread_bps": 2.0,
+          "slippage_bps": 1.0
+        },
+        "return_pct": -0.6461,
+        "trades": 64.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -1.71,
+        "sharpe": -1.116,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_stress_3x_20261130.json",
+        "costs": {
+          "fee_bps": 1.5,
+          "spread_bps": 3.0,
+          "slippage_bps": 1.5
+        },
+        "return_pct": -2.5219,
+        "trades": 64.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -2.29,
+        "sharpe": -2.91,
+        "baselines": null
+      }
+    ],
+    "trend-ma-v1:USDCAD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 1.7574,
+        "trades": 7.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -0.83,
+        "sharpe": 5.031,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 2.9806,
+        "trades": 14.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -1.5,
+        "sharpe": 2.724,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_stress_2x_20261130.json",
+        "costs": {
+          "fee_bps": 1.0,
+          "spread_bps": 2.0,
+          "slippage_bps": 1.0
+        },
+        "return_pct": 2.5802,
+        "trades": 14.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -1.62,
+        "sharpe": 2.302,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_stress_3x_20261130.json",
+        "costs": {
+          "fee_bps": 1.5,
+          "spread_bps": 3.0,
+          "slippage_bps": 1.5
+        },
+        "return_pct": 2.1811,
+        "trades": 14.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -1.75,
+        "sharpe": 1.888,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_365d_usdcad_h1_base_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 2.7894,
+        "trades": 31.0,
+        "positive_folds": 3,
+        "max_drawdown_pct": -2.52,
+        "sharpe": 1.56,
+        "baselines": {
+          "no_trade": {
+            "total_return_pct": 0.0,
+            "trades": 0,
+            "description": "No position; same evaluation window."
+          },
+          "paired_random": {
+            "seed": 20261130,
+            "paired_state_changes": true,
+            "folds": 3,
+            "positive_folds": 2,
+            "total_return_pct": -2.102,
+            "trades": 31.0,
+            "win_rate_pct": 41.94,
+            "mean_sharpe": -1.364,
+            "max_drawdown_pct": -4.7
+          }
+        }
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_365d_usdcad_h1_2x_20261130.json",
+        "costs": {
+          "fee_bps": 1.0,
+          "spread_bps": 2.0,
+          "slippage_bps": 1.0
+        },
+        "return_pct": 1.8687,
+        "trades": 31.0,
+        "positive_folds": 3,
+        "max_drawdown_pct": -2.78,
+        "sharpe": 1.065,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_365d_usdcad_h1_3x_20261130.json",
+        "costs": {
+          "fee_bps": 1.5,
+          "spread_bps": 3.0,
+          "slippage_bps": 1.5
+        },
+        "return_pct": 0.9559,
+        "trades": 31.0,
+        "positive_folds": 3,
+        "max_drawdown_pct": -3.04,
+        "sharpe": 0.582,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_usdcad_h1_observed_spread_base_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.4,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 2.6661,
+        "trades": 31.0,
+        "positive_folds": 3,
+        "max_drawdown_pct": -2.55,
+        "sharpe": 1.494,
+        "baselines": {
+          "no_trade": {
+            "total_return_pct": 0.0,
+            "trades": 0,
+            "description": "No position; same evaluation window."
+          },
+          "paired_random": {
+            "seed": 20261130,
+            "paired_state_changes": true,
+            "folds": 3,
+            "positive_folds": 2,
+            "total_return_pct": -2.2194,
+            "trades": 31.0,
+            "win_rate_pct": 41.94,
+            "mean_sharpe": -1.429,
+            "max_drawdown_pct": -4.74
+          }
+        }
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_usdcad_h1_observed_spread_3x_20261130.json",
+        "costs": {
+          "fee_bps": 1.5,
+          "spread_bps": 4.199999999999999,
+          "slippage_bps": 1.5
+        },
+        "return_pct": 0.5929,
+        "trades": 31.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -3.15,
+        "sharpe": 0.392,
+        "baselines": {
+          "no_trade": {
+            "total_return_pct": 0.0,
+            "trades": 0,
+            "description": "No position; same evaluation window."
+          },
+          "paired_random": {
+            "seed": 20261130,
+            "paired_state_changes": true,
+            "folds": 3,
+            "positive_folds": 1,
+            "total_return_pct": -4.1954,
+            "trades": 31.0,
+            "win_rate_pct": 32.26,
+            "mean_sharpe": -2.504,
+            "max_drawdown_pct": -5.32
+          }
+        }
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_holdout_usdcad_h1_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 2.2937,
+        "trades": 17.0,
+        "positive_folds": null,
+        "max_drawdown_pct": -1.77,
+        "sharpe": 1.804,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:EURUSD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -1.5833,
+        "trades": 20.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -1.6,
+        "sharpe": -3.46,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:EURUSD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 0.2342,
+        "trades": 8.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -1.63,
+        "sharpe": 0.607,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:USDJPY:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 0.6829,
+        "trades": 16.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -1.16,
+        "sharpe": 1.315,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 0.8038,
+        "trades": 47.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -3.06,
+        "sharpe": 0.739,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:USDJPY:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": 0.2534,
+        "trades": 5.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -1.31,
+        "sharpe": 2.277,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -2.791,
+        "trades": 12.0,
+        "positive_folds": 2,
+        "max_drawdown_pct": -5.72,
+        "sharpe": -0.361,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:GBPUSD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -3.9212,
+        "trades": 14.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -2.66,
+        "sharpe": -9.232,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:GBPUSD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -1.0742,
+        "trades": 8.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -1.59,
+        "sharpe": -1.856,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:USDCAD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.3839,
+        "trades": 20.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -1.22,
+        "sharpe": -0.411,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -4.09,
+        "trades": 48.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -3.63,
+        "sharpe": -4.517,
+        "baselines": null
+      }
+    ],
+    "mean-reversion-rsi-v1:USDCAD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -1.8996,
+        "trades": 5.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -1.73,
+        "sharpe": -5.339,
+        "baselines": null
+      },
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_extended_candidates_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -3.1679,
+        "trades": 14.0,
+        "positive_folds": 1,
+        "max_drawdown_pct": -3.08,
+        "sharpe": -2.578,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:EURUSD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -2.5267,
+        "trades": 109.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -1.78,
+        "sharpe": -6.3,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:EURUSD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.5886,
+        "trades": 38.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -0.71,
+        "sharpe": -2.295,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:USDJPY:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -4.2704,
+        "trades": 123.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -2.06,
+        "sharpe": -14.049,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:USDJPY:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -0.8383,
+        "trades": 38.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -0.85,
+        "sharpe": -3.734,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:GBPUSD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -4.4157,
+        "trades": 118.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -2.29,
+        "sharpe": -10.948,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:GBPUSD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -1.6221,
+        "trades": 39.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -1.16,
+        "sharpe": -5.96,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:USDCAD:M15": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -3.2626,
+        "trades": 109.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -1.87,
+        "sharpe": -13.335,
+        "baselines": null
+      }
+    ],
+    "session-momentum-v1:USDCAD:H1": [
+      {
+        "matrix": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_candidate_matrix_v2_20261130.json",
+        "costs": {
+          "fee_bps": 0.5,
+          "spread_bps": 1.0,
+          "slippage_bps": 0.5
+        },
+        "return_pct": -1.3935,
+        "trades": 39.0,
+        "positive_folds": 0,
+        "max_drawdown_pct": -0.83,
+        "sharpe": -6.519,
+        "baselines": null
+      }
+    ]
+  },
+  "pairs": {
+    "EURUSD": {
+      "data_status": "HISTORY_PRESENT",
+      "contract_status": "CONTRACT_VERIFIED",
+      "cost_status": "PARTIAL_HISTORICAL_SPREAD",
+      "execution_status": "EXECUTABLE",
+      "execution_reason": "minimum volume, margin and risk fit the account",
+      "minimum_lots": 0.01,
+      "margin_at_minimum_lot": 2.18,
+      "stop_risk_estimate": {
+        "status": "ESTIMATED",
+        "timeframe": "H1",
+        "atr": 0.00091571,
+        "stop_atr_multiplier": 1.5,
+        "stop_distance": 0.00137357,
+        "minimum_lots": 0.01,
+        "underlying_units": 1000.0,
+        "quote_to_usd": 1.0,
+        "risk_usd": 1.3736,
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\EURUSD_H1.csv"
+      },
+      "cells_run": 6,
+      "holdout_status": "NOT_OPENED"
+    },
+    "USDJPY": {
+      "data_status": "HISTORY_PRESENT",
+      "contract_status": "CONTRACT_VERIFIED",
+      "cost_status": "PARTIAL_HISTORICAL_SPREAD",
+      "execution_status": "NOT_EXECUTABLE",
+      "execution_reason": "margin or stop risk is not valued in account currency",
+      "minimum_lots": 0.01,
+      "margin_at_minimum_lot": 2.0,
+      "stop_risk_estimate": {
+        "status": "UNAVAILABLE",
+        "reason": "no JPY/USD conversion"
+      },
+      "cells_run": 6,
+      "holdout_status": "NOT_OPENED"
+    },
+    "GBPUSD": {
+      "data_status": "HISTORY_PRESENT",
+      "contract_status": "CONTRACT_VERIFIED",
+      "cost_status": "PARTIAL_HISTORICAL_SPREAD",
+      "execution_status": "EXECUTABLE",
+      "execution_reason": "minimum volume, margin and risk fit the account",
+      "minimum_lots": 0.01,
+      "margin_at_minimum_lot": 2.62,
+      "stop_risk_estimate": {
+        "status": "ESTIMATED",
+        "timeframe": "H1",
+        "atr": 0.00111786,
+        "stop_atr_multiplier": 1.5,
+        "stop_distance": 0.00167679,
+        "minimum_lots": 0.01,
+        "underlying_units": 1000.0,
+        "quote_to_usd": 1.0,
+        "risk_usd": 1.6768,
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\GBPUSD_H1.csv"
+      },
+      "cells_run": 6,
+      "holdout_status": "NOT_OPENED"
+    },
+    "USDCAD": {
+      "data_status": "HISTORY_PRESENT",
+      "contract_status": "CONTRACT_VERIFIED",
+      "cost_status": "PARTIAL_HISTORICAL_SPREAD",
+      "execution_status": "EXECUTABLE",
+      "execution_reason": "minimum volume, margin and risk fit the account",
+      "minimum_lots": 0.01,
+      "margin_at_minimum_lot": 2.0,
+      "stop_risk_estimate": {
+        "status": "ESTIMATED",
+        "timeframe": "H1",
+        "atr": 0.00106286,
+        "stop_atr_multiplier": 1.5,
+        "stop_distance": 0.00159429,
+        "minimum_lots": 0.01,
+        "underlying_units": 1000.0,
+        "quote_to_usd": 0.70073156,
+        "risk_usd": 1.1172,
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\USDCAD_H1.csv"
+      },
+      "cells_run": 6,
+      "holdout_status": "OPENED_ONCE_RESEARCH_ONLY"
+    },
+    "AUDUSD": {
+      "data_status": "HISTORY_PRESENT",
+      "contract_status": "CONTRACT_VERIFIED",
+      "cost_status": "PARTIAL_HISTORICAL_SPREAD",
+      "execution_status": "EXECUTABLE",
+      "execution_reason": "minimum volume, margin and risk fit the account",
+      "minimum_lots": 0.01,
+      "margin_at_minimum_lot": 1.32,
+      "stop_risk_estimate": {
+        "status": "ESTIMATED",
+        "timeframe": "H1",
+        "atr": 0.00087714,
+        "stop_atr_multiplier": 1.5,
+        "stop_distance": 0.00131571,
+        "minimum_lots": 0.01,
+        "underlying_units": 1000.0,
+        "quote_to_usd": 1.0,
+        "risk_usd": 1.3157,
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\AUDUSD_H1.csv"
+      },
+      "cells_run": 0,
+      "holdout_status": "NOT_OPENED"
+    },
+    "USDCHF": {
+      "data_status": "HISTORY_PRESENT",
+      "contract_status": "CONTRACT_VERIFIED",
+      "cost_status": "PARTIAL_HISTORICAL_SPREAD",
+      "execution_status": "NOT_EXECUTABLE",
+      "execution_reason": "margin or stop risk is not valued in account currency",
+      "minimum_lots": 0.01,
+      "margin_at_minimum_lot": 2.0,
+      "stop_risk_estimate": {
+        "status": "UNAVAILABLE",
+        "reason": "no CHF/USD conversion"
+      },
+      "cells_run": 0,
+      "holdout_status": "NOT_OPENED"
+    }
+  },
+  "matrix": {
+    "max_cells": 24,
+    "cells_attempted": 24,
+    "cells_not_run": "No additional holdout was opened; the selected candidate used the single permitted holdout.",
+    "baselines": "COMPLETED_PAIRED_RANDOM_AND_NO_TRADE",
+    "validation": "COMPLETED_RESEARCH_ONLY",
+    "holdout": "OPENED_ONCE; NOT_PROMOTION_ELIGIBLE"
+  },
+  "task_status": {
+    "inventory_and_history": "COMPLETE",
+    "broker_contract_metadata": "COMPLETE",
+    "minimum_lot_margin": "COMPLETE",
+    "cost_manifest": "PARTIAL_HISTORICAL_SPREAD",
+    "candidate_rules": "FROZEN",
+    "comparable_matrix": "COMPLETE_RESEARCH_ONLY",
+    "selection": "INSUFFICIENT_EVIDENCE",
+    "ten_dollar_executability": "USDCAD_MINIMUM_LOT_ESTIMATE_FITS; NO_PROMOTION",
+    "demo_live_orders": "NOT_AUTHORIZED"
+  },
+  "evidence": [
+    "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\forex_discovery_inventory.json",
+    "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\docs\\research\\ctrader_forex_contract_snapshot_ticks.json",
+    "backend/research/forex_strategy_discovery.py"
+  ]
+}

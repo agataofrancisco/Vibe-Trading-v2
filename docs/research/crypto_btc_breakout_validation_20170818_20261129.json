@@ -1,0 +1,1983 @@
+{
+  "generated_at_utc": "2026-11-30T09:03:35.385572+00:00",
+  "requested_range_utc": {
+    "start_inclusive": "2017-08-18T00:00:00+00:00",
+    "end_exclusive": "2026-11-29T00:00:00+00:00"
+  },
+  "venue": "Binance Spot",
+  "symbol": "BTCUSDT",
+  "timeframe": "1d",
+  "bar_count": 3389,
+  "data_hash": "48d924aeeb9d24986e1705f89a67ea257c0a151160366fdbe3f3dad466d15180",
+  "sources": [
+    "https://www.reddit.com/r/algotrading/comments/1umdbce/backtested_the_dumbest_possible_trend_rule_on_btc/",
+    "https://dirkgerritsen.nl/uploads/gerritsen_et_al_2020_bitcoin_trading_rules.pdf"
+  ],
+  "method": {
+    "rule": "Buy when daily close exceeds prior N daily closes; exit when daily close falls below prior N daily closes.",
+    "predeclared_lookbacks_days": [
+      50,
+      150,
+      200
+    ],
+    "execution": "Signals at daily close, fills at next daily open; one long or flat; no leverage.",
+    "validation": "Chronological 60/20/20 plus consecutive annual flat-start windows; parameters unchanged.",
+    "risk": "95% maximum exposure; 20% intrabar drawdown guard exits next daily open and locks entries for the window; gaps may exceed it.",
+    "costs": "Fixed assumed fees and slippage per side; actual user account fee schedule is unknown.",
+    "limitations": [
+      "The academic paper tests older BTC daily data and notes transaction costs as future work; these results are a separate modern spot replay.",
+      "One incomplete daily listing/outage candle is excluded; missing days are reported, never synthesized.",
+      "Data begins with Binance Spot BTCUSDT history, not the paper's 2010 Bitcoin series.",
+      "Current exchange lot rules proxy for historical rules.",
+      "Daily OHLC does not identify the exact intraday path; unresolved positions are marked at the segment close."
+    ]
+  },
+  "lot_rules": {
+    "min_qty": "0.00001000",
+    "step_size": "0.00001000",
+    "min_notional": "5.00000000",
+    "basis": "current_exchange_rules"
+  },
+  "scenarios": {
+    "base_30bps_round_trip": {
+      "symbol": "BTCUSDT",
+      "playbook": "btc_trading_range_breakout_spot_v1",
+      "timeframe": "1d",
+      "data_hash": "48d924aeeb9d24986e1705f89a67ea257c0a151160366fdbe3f3dad466d15180",
+      "bar_count": 3389,
+      "research_only": true,
+      "split": {
+        "design": "60%",
+        "validation": "20%",
+        "holdout": "20%"
+      },
+      "parameters_predeclared": [
+        50,
+        150,
+        200
+      ],
+      "source_gaps": {
+        "gap_count": 1,
+        "missing_days": 1,
+        "largest_gap_days": 1
+      },
+      "execution_model": "Daily close signal; next daily open fill; one long or flat; no leverage.",
+      "risk_model": "95% max exposure; 20% intrabar drawdown exit at next open and window lock.",
+      "cost_model": {
+        "fee_bps_per_side": "10",
+        "slippage_bps_per_side": "5"
+      },
+      "lot_rules": {
+        "min_qty": "0.00001000",
+        "step_size": "0.00001000",
+        "min_notional": "5.00000000",
+        "basis": "current_exchange_rules"
+      },
+      "windows": {
+        "design": {
+          "start_utc": "2017-08-18T00:00:00+00:00",
+          "end_utc": "2023-03-14T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "10667.89377308795725000000000",
+              "net_return_pct": "6.67893773087957250000000",
+              "max_drawdown_pct": "20.22623229517030904635018300",
+              "max_intrabar_drawdown_pct": "26.68901957477473178631227133",
+              "annualized_sharpe": 0.17379341026329695,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "19.66857804189275000000000",
+              "estimated_slippage_usd": "9.83446337015000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1507852800000,
+                  "closed_at_ms": 1510531200000
+                }
+              ],
+              "trade_net_returns": [
+                0.06678937730879572
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "19285.02088478209960000000000",
+              "net_return_pct": "92.85020884782099600000000",
+              "max_drawdown_pct": "18.57651491764115324757982839",
+              "max_intrabar_drawdown_pct": "23.01729696256449673694822332",
+              "annualized_sharpe": 0.8184367747528261,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "28.29425503450040000000000",
+              "estimated_slippage_usd": "14.14945938340000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1555977600000,
+                  "closed_at_ms": 1562025600000
+                }
+              ],
+              "trade_net_returns": [
+                0.9285020884782099
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "14721.42376233500830000000000",
+              "net_return_pct": "47.21423762335008300000000",
+              "max_drawdown_pct": "18.45155478562727122129826918",
+              "max_intrabar_drawdown_pct": "22.86246466599021492585427276",
+              "annualized_sharpe": 0.5457824393068796,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "23.72617667429170000000000",
+              "estimated_slippage_usd": "11.86427759070000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1557619200000,
+                  "closed_at_ms": 1562025600000
+                }
+              ],
+              "trade_net_returns": [
+                0.4721423762335008
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "53799.25861429431400000000000",
+            "net_return_pct": "437.99258614294314000000000",
+            "trades": 1,
+            "max_drawdown_pct": "82.21492045765138419906677820",
+            "annualized_sharpe": 0.783522245551923
+          }
+        },
+        "validation": {
+          "start_utc": "2023-03-14T00:00:00+00:00",
+          "end_utc": "2025-01-20T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "16817.96587608891205000000000",
+              "net_return_pct": "68.17965876088912050000000",
+              "max_drawdown_pct": "21.02364659756962598440227747",
+              "max_intrabar_drawdown_pct": "21.81209511891155745784517313",
+              "annualized_sharpe": 1.0424728046842047,
+              "closed_trades": 5,
+              "win_rate_pct": "60.0",
+              "estimated_fees_usd": "126.05953083123795000000000",
+              "estimated_slippage_usd": "63.03151717985000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1683849600000
+                },
+                {
+                  "opened_at_ms": 1687392000000,
+                  "closed_at_ms": 1692230400000
+                },
+                {
+                  "opened_at_ms": 1697500800000,
+                  "closed_at_ms": 1705968000000
+                },
+                {
+                  "opened_at_ms": 1707523200000,
+                  "closed_at_ms": 1714521600000
+                },
+                {
+                  "opened_at_ms": 1727222400000,
+                  "closed_at_ms": 1727827200000
+                }
+              ],
+              "trade_net_returns": [
+                0.07178549092237475,
+                -0.04273987864746178,
+                0.36494665226667755,
+                0.2692309800122578,
+                -0.05380797186108273
+              ],
+              "exit_reasons": {
+                "close_below_prior_range_low": 4,
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "10033.58351986705000000000000",
+              "net_return_pct": "0.33583519867050000000000",
+              "max_drawdown_pct": "19.31319928182047502394429267",
+              "max_intrabar_drawdown_pct": "20.11001765172525427904938112",
+              "annualized_sharpe": 0.1069478346187208,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "19.03317639975000000000000",
+              "estimated_slippage_usd": "9.51660373320000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1694476800000
+                }
+              ],
+              "trade_net_returns": [
+                0.003358351986705
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "10033.58351986705000000000000",
+              "net_return_pct": "0.33583519867050000000000",
+              "max_drawdown_pct": "19.31319928182047502394429267",
+              "max_intrabar_drawdown_pct": "20.11001765172525427904938112",
+              "annualized_sharpe": 0.1069478346187208,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "19.03317639975000000000000",
+              "estimated_slippage_usd": "9.51660373320000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1694476800000
+                }
+              ],
+              "trade_net_returns": [
+                0.003358351986705
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "40304.06339905231000000000000",
+            "net_return_pct": "303.04063399052310000000000",
+            "trades": 1,
+            "max_drawdown_pct": "25.70429271059335176486065723",
+            "annualized_sharpe": 1.8423981052382992
+          }
+        },
+        "holdout": {
+          "start_utc": "2025-01-20T00:00:00+00:00",
+          "end_utc": "2026-11-29T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "9199.20528828032860000000000",
+              "net_return_pct": "-8.00794711719671400000000",
+              "max_drawdown_pct": "18.48504632513720617096808562",
+              "max_intrabar_drawdown_pct": "25.85123598824956251486483440",
+              "annualized_sharpe": -0.1952397102398202,
+              "closed_trades": 3,
+              "win_rate_pct": "33.33333333333333333333333333",
+              "estimated_fees_usd": "53.58569934917140000000000",
+              "estimated_slippage_usd": "26.79266957050000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740441600000
+                },
+                {
+                  "opened_at_ms": 1745366400000,
+                  "closed_at_ms": 1756512000000
+                },
+                {
+                  "opened_at_ms": 1759536000000,
+                  "closed_at_ms": 1760140800000
+                }
+              ],
+              "trade_net_returns": [
+                -0.1330346315991199,
+                0.14851671042050968,
+                -0.07612919636711721
+              ],
+              "exit_reasons": {
+                "close_below_prior_range_low": 2,
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "8018.05490929174360000000000",
+              "net_return_pct": "-19.81945090708256400000000",
+              "max_drawdown_pct": "19.81945090708256400000000",
+              "max_intrabar_drawdown_pct": "21.59868882120550800000000",
+              "annualized_sharpe": -1.3924575861612989,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "17.01457800945640000000000",
+              "estimated_slippage_usd": "8.50679989880000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740614400000
+                }
+              ],
+              "trade_net_returns": [
+                -0.19819450907082564
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "8018.05490929174360000000000",
+              "net_return_pct": "-19.81945090708256400000000",
+              "max_drawdown_pct": "19.81945090708256400000000",
+              "max_intrabar_drawdown_pct": "21.59868882120550800000000",
+              "annualized_sharpe": -1.3924575861612989,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "17.01457800945640000000000",
+              "estimated_slippage_usd": "8.50679989880000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740614400000
+                }
+              ],
+              "trade_net_returns": [
+                -0.19819450907082564
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "6049.72274590739485000000000",
+            "net_return_pct": "-39.50277254092605150000000",
+            "trades": 1,
+            "max_drawdown_pct": "50.79481788519950695545656351",
+            "annualized_sharpe": -0.4655253708113244
+          }
+        }
+      }
+    },
+    "moderate_50bps_round_trip": {
+      "symbol": "BTCUSDT",
+      "playbook": "btc_trading_range_breakout_spot_v1",
+      "timeframe": "1d",
+      "data_hash": "48d924aeeb9d24986e1705f89a67ea257c0a151160366fdbe3f3dad466d15180",
+      "bar_count": 3389,
+      "research_only": true,
+      "split": {
+        "design": "60%",
+        "validation": "20%",
+        "holdout": "20%"
+      },
+      "parameters_predeclared": [
+        50,
+        150,
+        200
+      ],
+      "source_gaps": {
+        "gap_count": 1,
+        "missing_days": 1,
+        "largest_gap_days": 1
+      },
+      "execution_model": "Daily close signal; next daily open fill; one long or flat; no leverage.",
+      "risk_model": "95% max exposure; 20% intrabar drawdown exit at next open and window lock.",
+      "cost_model": {
+        "fee_bps_per_side": "15",
+        "slippage_bps_per_side": "10"
+      },
+      "lot_rules": {
+        "min_qty": "0.00001000",
+        "step_size": "0.00001000",
+        "min_notional": "5.00000000",
+        "basis": "current_exchange_rules"
+      },
+      "windows": {
+        "design": {
+          "start_utc": "2017-08-18T00:00:00+00:00",
+          "end_utc": "2023-03-14T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "10647.57869739610225000000000",
+              "net_return_pct": "6.47578697396102250000000",
+              "max_drawdown_pct": "20.22548352615956932614304626",
+              "max_intrabar_drawdown_pct": "26.75762342183639548559557055",
+              "annualized_sharpe": 0.17007881868802335,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "29.47290444179775000000000",
+              "estimated_slippage_usd": "19.6492996621000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1507852800000,
+                  "closed_at_ms": 1510531200000
+                }
+              ],
+              "trade_net_returns": [
+                0.06475786973961023
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "19247.53034294901240000000000",
+              "net_return_pct": "92.47530342949012400000000",
+              "max_drawdown_pct": "18.65550893192871307512666616",
+              "max_intrabar_drawdown_pct": "23.09176285936051701915329749",
+              "annualized_sharpe": 0.8163515361121121,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "42.39220827458760000000000",
+              "estimated_slippage_usd": "28.2707903764000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1555977600000,
+                  "closed_at_ms": 1562025600000
+                }
+              ],
+              "trade_net_returns": [
+                0.9247530342949012
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "14693.00405145401830000000000",
+              "net_return_pct": "46.93004051454018300000000",
+              "max_drawdown_pct": "18.52984848541537843117503747",
+              "max_intrabar_drawdown_pct": "22.93622053444859711725816071",
+              "annualized_sharpe": 0.5433754328954951,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "35.55012509218170000000000",
+              "estimated_slippage_usd": "23.7048356538000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1557619200000,
+                  "closed_at_ms": 1562025600000
+                }
+              ],
+              "trade_net_returns": [
+                0.46930040514540183
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "53692.77353982619600000000000",
+            "net_return_pct": "436.92773539826196000000000",
+            "trades": 1,
+            "max_drawdown_pct": "82.21396325930512966386194459",
+            "annualized_sharpe": 0.7832873540830743
+          }
+        },
+        "validation": {
+          "start_utc": "2023-03-14T00:00:00+00:00",
+          "end_utc": "2025-01-20T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "16658.18125540327125000000000",
+              "net_return_pct": "66.58181255403271250000000",
+              "max_drawdown_pct": "21.24836076182663253315831203",
+              "max_intrabar_drawdown_pct": "22.03448240434448011463895905",
+              "annualized_sharpe": 1.0264559838767329,
+              "closed_trades": 5,
+              "win_rate_pct": "60.0",
+              "estimated_fees_usd": "188.07187227322875000000000",
+              "estimated_slippage_usd": "125.3882198235000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1683849600000
+                },
+                {
+                  "opened_at_ms": 1687392000000,
+                  "closed_at_ms": 1692230400000
+                },
+                {
+                  "opened_at_ms": 1697500800000,
+                  "closed_at_ms": 1705968000000
+                },
+                {
+                  "opened_at_ms": 1707523200000,
+                  "closed_at_ms": 1714521600000
+                },
+                {
+                  "opened_at_ms": 1727222400000,
+                  "closed_at_ms": 1727827200000
+                }
+              ],
+              "trade_net_returns": [
+                0.06974563818369371,
+                -0.04455291760348052,
+                0.36231413263715223,
+                0.26679544216116785,
+                -0.05559850438243284
+              ],
+              "exit_reasons": {
+                "close_below_prior_range_low": 4,
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "10014.53618615481875000000000",
+              "net_return_pct": "0.14536186154818750000000",
+              "max_drawdown_pct": "19.38948744689810892571577349",
+              "max_intrabar_drawdown_pct": "20.18549159133635924956697025",
+              "annualized_sharpe": 0.10165851276826296,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "28.52187856348125000000000",
+              "estimated_slippage_usd": "19.0146477817000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1694476800000
+                }
+              ],
+              "trade_net_returns": [
+                0.001453618615481875
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "10014.53618615481875000000000",
+              "net_return_pct": "0.14536186154818750000000",
+              "max_drawdown_pct": "19.38948744689810892571577349",
+              "max_intrabar_drawdown_pct": "20.18549159133635924956697025",
+              "annualized_sharpe": 0.10165851276826296,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "28.52187856348125000000000",
+              "estimated_slippage_usd": "19.0146477817000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1694476800000
+                }
+              ],
+              "trade_net_returns": [
+                0.001453618615481875
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "40223.98184797735000000000000",
+            "net_return_pct": "302.23981847977350000000000",
+            "trades": 1,
+            "max_drawdown_pct": "25.70369256966518348353113252",
+            "annualized_sharpe": 1.8413490765657659
+          }
+        },
+        "holdout": {
+          "start_utc": "2025-01-20T00:00:00+00:00",
+          "end_utc": "2026-11-29T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "9147.08616954014355000000000",
+              "net_return_pct": "-8.52913830459856450000000",
+              "max_drawdown_pct": "18.71676721387804932501328055",
+              "max_intrabar_drawdown_pct": "26.06114176868060554666005847",
+              "annualized_sharpe": -0.21386546470650417,
+              "closed_trades": 3,
+              "win_rate_pct": "33.33333333333333333333333333",
+              "estimated_fees_usd": "80.14628729835645000000000",
+              "estimated_slippage_usd": "53.4301388615000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740441600000
+                },
+                {
+                  "opened_at_ms": 1745366400000,
+                  "closed_at_ms": 1756512000000
+                },
+                {
+                  "opened_at_ms": 1759536000000,
+                  "closed_at_ms": 1760140800000
+                }
+              ],
+              "trade_net_returns": [
+                -0.13466561286223208,
+                0.14632749073727425,
+                -0.07787435454604319
+              ],
+              "exit_reasons": {
+                "close_below_prior_range_low": 2,
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "8003.05263035583435000000000",
+              "net_return_pct": "-19.96947369644165650000000",
+              "max_drawdown_pct": "19.96947369644165650000000",
+              "max_intrabar_drawdown_pct": "21.74514129457448050000000",
+              "annualized_sharpe": -1.402021565523564,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "25.49762819846565000000000",
+              "estimated_slippage_usd": "16.9964643457000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740614400000
+                }
+              ],
+              "trade_net_returns": [
+                -0.19969473696441656
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "8003.05263035583435000000000",
+              "net_return_pct": "-19.96947369644165650000000",
+              "max_drawdown_pct": "19.96947369644165650000000",
+              "max_intrabar_drawdown_pct": "21.74514129457448050000000",
+              "annualized_sharpe": -1.402021565523564,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "25.49762819846565000000000",
+              "estimated_slippage_usd": "16.9964643457000000000",
+              "fees_and_slippage_bps_per_side": "25",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740614400000
+                }
+              ],
+              "trade_net_returns": [
+                -0.19969473696441656
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "6038.91123709361905000000000",
+            "net_return_pct": "-39.61088762906380950000000",
+            "trades": 1,
+            "max_drawdown_pct": "50.78981415711585935278885093",
+            "annualized_sharpe": -0.46683391988559947
+          }
+        }
+      }
+    },
+    "stress_80bps_round_trip": {
+      "symbol": "BTCUSDT",
+      "playbook": "btc_trading_range_breakout_spot_v1",
+      "timeframe": "1d",
+      "data_hash": "48d924aeeb9d24986e1705f89a67ea257c0a151160366fdbe3f3dad466d15180",
+      "bar_count": 3389,
+      "research_only": true,
+      "split": {
+        "design": "60%",
+        "validation": "20%",
+        "holdout": "20%"
+      },
+      "parameters_predeclared": [
+        50,
+        150,
+        200
+      ],
+      "source_gaps": {
+        "gap_count": 1,
+        "missing_days": 1,
+        "largest_gap_days": 1
+      },
+      "execution_model": "Daily close signal; next daily open fill; one long or flat; no leverage.",
+      "risk_model": "95% max exposure; 20% intrabar drawdown exit at next open and window lock.",
+      "cost_model": {
+        "fee_bps_per_side": "25",
+        "slippage_bps_per_side": "15"
+      },
+      "lot_rules": {
+        "min_qty": "0.00001000",
+        "step_size": "0.00001000",
+        "min_notional": "5.00000000",
+        "basis": "current_exchange_rules"
+      },
+      "windows": {
+        "design": {
+          "start_utc": "2017-08-18T00:00:00+00:00",
+          "end_utc": "2023-03-14T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "10617.18020453467000000000000",
+              "net_return_pct": "6.17180204534670000000000",
+              "max_drawdown_pct": "20.22431441832024015485059820",
+              "max_intrabar_drawdown_pct": "26.86040625475469182243517479",
+              "annualized_sharpe": 0.16448959972996224,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "49.047038898130000000000000",
+              "estimated_slippage_usd": "29.42978856720000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1507852800000,
+                  "closed_at_ms": 1510531200000
+                }
+              ],
+              "trade_net_returns": [
+                0.061718020453467
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "19191.35491659506600000000000",
+              "net_return_pct": "91.91354916595066000000000",
+              "max_drawdown_pct": "18.77386588292647784965108495",
+              "max_intrabar_drawdown_pct": "23.20331505893596856821890365",
+              "annualized_sharpe": 0.8132048889703081,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "70.536204049334000000000000",
+              "estimated_slippage_usd": "42.34265695560000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1555977600000,
+                  "closed_at_ms": 1562025600000
+                }
+              ],
+              "trade_net_returns": [
+                0.9191354916595066
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "14650.50175306114575000000000",
+              "net_return_pct": "46.50501753061145750000000",
+              "max_drawdown_pct": "18.64726750341886708514867860",
+              "max_intrabar_drawdown_pct": "23.04684744038664842352231716",
+              "annualized_sharpe": 0.539755788694695,
+              "closed_trades": 1,
+              "win_rate_pct": "100",
+              "estimated_fees_usd": "59.155789078154250000000000",
+              "estimated_slippage_usd": "35.50415006070000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1557619200000,
+                  "closed_at_ms": 1562025600000
+                }
+              ],
+              "trade_net_returns": [
+                0.4650501753061146
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "53533.60967805064000000000000",
+            "net_return_pct": "435.33609678050640000000000",
+            "trades": 1,
+            "max_drawdown_pct": "82.21259995396295613167993134",
+            "annualized_sharpe": 0.782936028338778
+          }
+        },
+        "validation": {
+          "start_utc": "2023-03-14T00:00:00+00:00",
+          "end_utc": "2025-01-20T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "16421.26770416139025000000000",
+              "net_return_pct": "64.21267704161390250000000",
+              "max_drawdown_pct": "21.58398362836964083378432197",
+              "max_intrabar_drawdown_pct": "22.36664399957448086658212661",
+              "annualized_sharpe": 1.0023485305604294,
+              "closed_trades": 5,
+              "win_rate_pct": "60.0",
+              "estimated_fees_usd": "310.932053747409750000000000",
+              "estimated_slippage_usd": "186.57479949120000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1683849600000
+                },
+                {
+                  "opened_at_ms": 1687392000000,
+                  "closed_at_ms": 1692230400000
+                },
+                {
+                  "opened_at_ms": 1697500800000,
+                  "closed_at_ms": 1705968000000
+                },
+                {
+                  "opened_at_ms": 1707523200000,
+                  "closed_at_ms": 1714521600000
+                },
+                {
+                  "opened_at_ms": 1727222400000,
+                  "closed_at_ms": 1727827200000
+                }
+              ],
+              "trade_net_returns": [
+                0.06669048224674562,
+                -0.047265070329090365,
+                0.3583810210983753,
+                0.2631418373868973,
+                -0.058278581283936294
+              ],
+              "exit_reasons": {
+                "close_below_prior_range_low": 4,
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "9986.035384082656250000000000",
+              "net_return_pct": "-0.139646159173437500000000",
+              "max_drawdown_pct": "19.50318800757952021246465900",
+              "max_intrabar_drawdown_pct": "20.29794425677007494697840502",
+              "annualized_sharpe": 0.09370101219940884,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "47.464907164843750000000000",
+              "estimated_slippage_usd": "28.47908375250000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1694476800000
+                }
+              ],
+              "trade_net_returns": [
+                -0.001396461591734375
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "9986.035384082656250000000000",
+              "net_return_pct": "-0.139646159173437500000000",
+              "max_drawdown_pct": "19.50318800757952021246465900",
+              "max_intrabar_drawdown_pct": "20.29794425677007494697840502",
+              "annualized_sharpe": 0.09370101219940884,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "47.464907164843750000000000",
+              "estimated_slippage_usd": "28.47908375250000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1679011200000,
+                  "closed_at_ms": 1694476800000
+                }
+              ],
+              "trade_net_returns": [
+                -0.001396461591734375
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "40105.60465322019750000000000",
+            "net_return_pct": "301.05604653220197500000000",
+            "trades": 1,
+            "max_drawdown_pct": "25.70321349564144091608532371",
+            "annualized_sharpe": 1.8397775238388496
+          }
+        },
+        "holdout": {
+          "start_utc": "2025-01-20T00:00:00+00:00",
+          "end_utc": "2026-11-29T00:00:00+00:00",
+          "strategies": {
+            "50": {
+              "starting_equity": "10000",
+              "ending_equity": "9069.289424493630375000000000",
+              "net_return_pct": "-9.307105755063696250000000",
+              "max_drawdown_pct": "19.06286116889989533289880789",
+              "max_intrabar_drawdown_pct": "26.37494772354875848340419428",
+              "annualized_sharpe": -0.2417578000696023,
+              "closed_trades": 3,
+              "win_rate_pct": "33.33333333333333333333333333",
+              "estimated_fees_usd": "132.998924320419625000000000",
+              "estimated_slippage_usd": "79.79773928595000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740441600000
+                },
+                {
+                  "opened_at_ms": 1745366400000,
+                  "closed_at_ms": 1756512000000
+                },
+                {
+                  "opened_at_ms": 1759536000000,
+                  "closed_at_ms": 1760140800000
+                }
+              ],
+              "trade_net_returns": [
+                -0.13711320043384684,
+                0.1430421818361505,
+                -0.08048847103275025
+              ],
+              "exit_reasons": {
+                "close_below_prior_range_low": 2,
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "150": {
+              "starting_equity": "10000",
+              "ending_equity": "7980.498736723804250000000000",
+              "net_return_pct": "-20.195012632761957500000000",
+              "max_drawdown_pct": "20.195012632761957500000000",
+              "max_intrabar_drawdown_pct": "21.965432118824877500000000",
+              "annualized_sharpe": -1.4159397604837307,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "42.436601370095750000000000",
+              "estimated_slippage_usd": "25.45756970610000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740614400000
+                }
+              ],
+              "trade_net_returns": [
+                -0.20195012632761958
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            },
+            "200": {
+              "starting_equity": "10000",
+              "ending_equity": "7980.498736723804250000000000",
+              "net_return_pct": "-20.195012632761957500000000",
+              "max_drawdown_pct": "20.195012632761957500000000",
+              "max_intrabar_drawdown_pct": "21.965432118824877500000000",
+              "annualized_sharpe": -1.4159397604837307,
+              "closed_trades": 1,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "42.436601370095750000000000",
+              "estimated_slippage_usd": "25.45756970610000000000",
+              "fees_and_slippage_bps_per_side": "40",
+              "drawdown_guard_tripped": true,
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1737504000000,
+                  "closed_at_ms": 1740614400000
+                }
+              ],
+              "trade_net_returns": [
+                -0.20195012632761958
+              ],
+              "exit_reasons": {
+                "max_drawdown_guard": 1
+              },
+              "rejections": []
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "6022.325303963443375000000000",
+            "net_return_pct": "-39.776746960365566250000000",
+            "trades": 1,
+            "max_drawdown_pct": "50.78664138409498836782833831",
+            "annualized_sharpe": -0.4687692651493121
+          }
+        }
+      }
+    }
+  },
+  "rolling_annual_base_cost": [
+    {
+      "start_utc": "2017-08-18T00:00:00+00:00",
+      "end_utc": "2018-08-19T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "10667.89377308795725000000000",
+          "net_return_pct": "6.67893773087957250000000",
+          "max_drawdown_pct": "20.22623229517030904635018300",
+          "max_intrabar_drawdown_pct": "26.68901957477473178631227133",
+          "annualized_sharpe": 0.40977818267366206,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "19.66857804189275000000000",
+          "estimated_slippage_usd": "9.83446337015000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1507852800000,
+              "closed_at_ms": 1510531200000
+            }
+          ],
+          "trade_net_returns": [
+            0.06678937730879572
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "10000",
+          "net_return_pct": "0",
+          "max_drawdown_pct": "0",
+          "max_intrabar_drawdown_pct": "0",
+          "annualized_sharpe": 0.0,
+          "closed_trades": 0,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "0",
+          "estimated_slippage_usd": "0",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": false,
+          "open_position": false,
+          "trade_times": [],
+          "trade_net_returns": [],
+          "exit_reasons": {},
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "10000",
+          "net_return_pct": "0",
+          "max_drawdown_pct": "0",
+          "max_intrabar_drawdown_pct": "0",
+          "annualized_sharpe": 0.0,
+          "closed_trades": 0,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "0",
+          "estimated_slippage_usd": "0",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": false,
+          "open_position": false,
+          "trade_times": [],
+          "trade_net_returns": [],
+          "exit_reasons": {},
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "14619.64481445598480000000000",
+        "net_return_pct": "46.19644814455984800000000",
+        "trades": 1,
+        "max_drawdown_pct": "68.54466585166621614646408853",
+        "annualized_sharpe": 0.8776422958574545
+      }
+    },
+    {
+      "start_utc": "2018-08-19T00:00:00+00:00",
+      "end_utc": "2019-08-19T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "24937.58154331900600000000000",
+          "net_return_pct": "149.37581543319006000000000",
+          "max_drawdown_pct": "18.66767872962603839048929560",
+          "max_intrabar_drawdown_pct": "23.13025380845289363078764729",
+          "annualized_sharpe": 2.320650041899159,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "33.95248103499400000000000",
+          "estimated_slippage_usd": "16.97998764600000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1550966400000,
+              "closed_at_ms": 1562025600000
+            }
+          ],
+          "trade_net_returns": [
+            1.4937581543319005
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "19285.02088478209960000000000",
+          "net_return_pct": "92.85020884782099600000000",
+          "max_drawdown_pct": "18.57651491764115324757982839",
+          "max_intrabar_drawdown_pct": "23.01729696256449673694822332",
+          "annualized_sharpe": 1.9375288468811853,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "28.29425503450040000000000",
+          "estimated_slippage_usd": "14.14945938340000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1555977600000,
+              "closed_at_ms": 1562025600000
+            }
+          ],
+          "trade_net_returns": [
+            0.9285020884782099
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "14721.42376233500830000000000",
+          "net_return_pct": "47.21423762335008300000000",
+          "max_drawdown_pct": "18.45155478562727122129826918",
+          "max_intrabar_drawdown_pct": "22.86246466599021492585427276",
+          "annualized_sharpe": 1.2890348964303573,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "23.72617667429170000000000",
+          "estimated_slippage_usd": "11.86427759070000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1557619200000,
+              "closed_at_ms": 1562025600000
+            }
+          ],
+          "trade_net_returns": [
+            0.4721423762335008
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "15782.02944958288540000000000",
+        "net_return_pct": "57.82029449582885400000000",
+        "trades": 1,
+        "max_drawdown_pct": "53.89099767912322360883487072",
+        "annualized_sharpe": 1.0182994965107937
+      }
+    },
+    {
+      "start_utc": "2019-08-19T00:00:00+00:00",
+      "end_utc": "2020-08-18T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "9781.97029557863200000000000",
+          "net_return_pct": "-2.18029704421368000000000",
+          "max_drawdown_pct": "21.54354166862883971260529620",
+          "max_intrabar_drawdown_pct": "21.86561054516550880307483128",
+          "annualized_sharpe": 0.005550713862292664,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "18.78174392376800000000000",
+          "estimated_slippage_usd": "9.39082449760000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1578700800000,
+              "closed_at_ms": 1583712000000
+            }
+          ],
+          "trade_net_returns": [
+            -0.0218029704421368
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "7870.39752902777620000000000",
+          "net_return_pct": "-21.29602470972223800000000",
+          "max_drawdown_pct": "21.32158910604250917635516150",
+          "max_intrabar_drawdown_pct": "21.64033986462178097318661572",
+          "annualized_sharpe": -1.4275771372521,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "16.86809963162380000000000",
+          "estimated_slippage_usd": "8.43352374060000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1581552000000,
+              "closed_at_ms": 1583712000000
+            }
+          ],
+          "trade_net_returns": [
+            -0.2129602470972224
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "11061.77280871720000000000000",
+          "net_return_pct": "10.61772808717200000000000",
+          "max_drawdown_pct": "5.893931590976989811325828047",
+          "max_intrabar_drawdown_pct": "10.48605302033141442623562074",
+          "annualized_sharpe": 0.9753534690637553,
+          "closed_trades": 0,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "9.49050848280000000000000",
+          "estimated_slippage_usd": "4.74288280000000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": false,
+          "open_position": true,
+          "trade_times": [],
+          "trade_net_returns": [],
+          "exit_reasons": {},
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "11786.55065569621720000000000",
+        "net_return_pct": "17.86550655696217200000000",
+        "trades": 1,
+        "max_drawdown_pct": "53.36950905673245350352675272",
+        "annualized_sharpe": 0.616197910153746
+      }
+    },
+    {
+      "start_utc": "2020-08-18T00:00:00+00:00",
+      "end_utc": "2021-08-18T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "26741.83561450963390000000000",
+          "net_return_pct": "167.41835614509633900000000",
+          "max_drawdown_pct": "12.66596815208251038710302158",
+          "max_intrabar_drawdown_pct": "24.74378465704677449091458310",
+          "annualized_sharpe": 3.066509221637666,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "35.75856961396610000000000",
+          "estimated_slippage_usd": "17.88348367640000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1603324800000,
+              "closed_at_ms": 1610409600000
+            }
+          ],
+          "trade_net_returns": [
+            1.6741835614509635
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "26741.83561450963390000000000",
+          "net_return_pct": "167.41835614509633900000000",
+          "max_drawdown_pct": "12.66596815208251038710302158",
+          "max_intrabar_drawdown_pct": "24.74378465704677449091458310",
+          "annualized_sharpe": 3.066509221637666,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "35.75856961396610000000000",
+          "estimated_slippage_usd": "17.88348367640000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1603324800000,
+              "closed_at_ms": 1610409600000
+            }
+          ],
+          "trade_net_returns": [
+            1.6741835614509635
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "26741.83561450963390000000000",
+          "net_return_pct": "167.41835614509633900000000",
+          "max_drawdown_pct": "12.66596815208251038710302158",
+          "max_intrabar_drawdown_pct": "24.74378465704677449091458310",
+          "annualized_sharpe": 3.066509221637666,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "35.75856961396610000000000",
+          "estimated_slippage_usd": "17.88348367640000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1603324800000,
+              "closed_at_ms": 1610409600000
+            }
+          ],
+          "trade_net_returns": [
+            1.6741835614509635
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "34970.54378352461200000000000",
+        "net_return_pct": "249.70543783524612000000000",
+        "trades": 1,
+        "max_drawdown_pct": "52.60569674291568524578548860",
+        "annualized_sharpe": 2.0144107742707185
+      }
+    },
+    {
+      "start_utc": "2021-08-18T00:00:00+00:00",
+      "end_utc": "2022-08-18T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "8322.30241611257920000000000",
+          "net_return_pct": "-16.77697583887420800000000",
+          "max_drawdown_pct": "21.69743486830302078087874892",
+          "max_intrabar_drawdown_pct": "23.74648580395267862847672759",
+          "annualized_sharpe": -0.8639194472665203,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "17.32050347782080000000000",
+          "estimated_slippage_usd": "8.65983880960000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1629504000000,
+              "closed_at_ms": 1632268800000
+            }
+          ],
+          "trade_net_returns": [
+            -0.16776975838874209
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "9939.16596041913850000000000",
+          "net_return_pct": "-0.60834039580861500000000",
+          "max_drawdown_pct": "19.55795505609165747453946157",
+          "max_intrabar_drawdown_pct": "20.33712161984190636526537311",
+          "annualized_sharpe": 0.080312557507764,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "18.93888312486150000000000",
+          "estimated_slippage_usd": "9.46943345600000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1633996800000,
+              "closed_at_ms": 1638144000000
+            }
+          ],
+          "trade_net_returns": [
+            -0.00608340395808615
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "8939.33330117625400000000000",
+          "net_return_pct": "-10.60666698823746000000000",
+          "max_drawdown_pct": "19.45815316860023264444787599",
+          "max_intrabar_drawdown_pct": "20.23334373928221532886991873",
+          "annualized_sharpe": -0.4730996069065652,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "17.93724350934600000000000",
+          "estimated_slippage_usd": "8.96836331440000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1634688000000,
+              "closed_at_ms": 1638144000000
+            }
+          ],
+          "trade_net_returns": [
+            -0.1060666698823746
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "5446.74379968109810000000000",
+        "net_return_pct": "-45.53256200318901900000000",
+        "trades": 1,
+        "max_drawdown_pct": "69.47975270868716985152152706",
+        "annualized_sharpe": -0.6395857122115189
+      }
+    },
+    {
+      "start_utc": "2022-08-18T00:00:00+00:00",
+      "end_utc": "2023-08-18T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "7631.11149482299240000000000",
+          "net_return_pct": "-23.68888505177007600000000",
+          "max_drawdown_pct": "24.09442870113874403626185219",
+          "max_intrabar_drawdown_pct": "25.58535232971854251994698454",
+          "annualized_sharpe": -1.551778211828265,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "16.62871730900760000000000",
+          "estimated_slippage_usd": "8.31377266800000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1667606400000,
+              "closed_at_ms": 1668038400000
+            }
+          ],
+          "trade_net_returns": [
+            -0.23688885051770076
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "8920.46406152388250000000000",
+          "net_return_pct": "-10.79535938476117500000000",
+          "max_drawdown_pct": "18.13464101240106392105602927",
+          "max_intrabar_drawdown_pct": "20.44172975092388397049730320",
+          "annualized_sharpe": -0.6059583157313465,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "17.91931109361750000000000",
+          "estimated_slippage_usd": "8.95939238250000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1674259200000,
+              "closed_at_ms": 1678492800000
+            }
+          ],
+          "trade_net_returns": [
+            -0.10795359384761175
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "8268.52897018851025000000000",
+          "net_return_pct": "-17.31471029811489750000000",
+          "max_drawdown_pct": "18.06474680175069642683399206",
+          "max_intrabar_drawdown_pct": "20.36294359991643220449958506",
+          "annualized_sharpe": -1.9658910661842641,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "17.26638446963975000000000",
+          "estimated_slippage_usd": "8.63276584185000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1676678400000,
+              "closed_at_ms": 1678492800000
+            }
+          ],
+          "trade_net_returns": [
+            -0.17314710298114896
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "11302.74197630033875000000000",
+        "net_return_pct": "13.02741976300338750000000",
+        "trades": 1,
+        "max_drawdown_pct": "30.86947304894672100000000",
+        "annualized_sharpe": 0.4983429139455739
+      }
+    },
+    {
+      "start_utc": "2023-08-18T00:00:00+00:00",
+      "end_utc": "2024-08-17T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "17324.22938156311300000000000",
+          "net_return_pct": "73.24229381563113000000000",
+          "max_drawdown_pct": "16.53230770478235287883488231",
+          "max_intrabar_drawdown_pct": "18.48868870806861131558580094",
+          "annualized_sharpe": 1.6448294846890743,
+          "closed_trades": 2,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "52.26492918648700000000000",
+          "estimated_slippage_usd": "26.13431525040000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": false,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1697500800000,
+              "closed_at_ms": 1705968000000
+            },
+            {
+              "opened_at_ms": 1707523200000,
+              "closed_at_ms": 1714521600000
+            }
+          ],
+          "trade_net_returns": [
+            0.36494220046693726,
+            0.26922805783546105
+          ],
+          "exit_reasons": {
+            "close_below_prior_range_low": 2
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "17216.02330671435670000000000",
+          "net_return_pct": "72.16023306714356700000000",
+          "max_drawdown_pct": "19.77495284815843037619195325",
+          "max_intrabar_drawdown_pct": "22.19344199095291801876024759",
+          "annualized_sharpe": 1.6377295626986748,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "26.22266189724330000000000",
+          "estimated_slippage_usd": "13.11314478840000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1698105600000,
+              "closed_at_ms": 1714608000000
+            }
+          ],
+          "trade_net_returns": [
+            0.7216023306714356
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "17216.02330671435670000000000",
+          "net_return_pct": "72.16023306714356700000000",
+          "max_drawdown_pct": "19.77495284815843037619195325",
+          "max_intrabar_drawdown_pct": "22.19344199095291801876024759",
+          "annualized_sharpe": 1.6377295626986748,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "26.22266189724330000000000",
+          "estimated_slippage_usd": "13.11314478840000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1698105600000,
+              "closed_at_ms": 1714608000000
+            }
+          ],
+          "trade_net_returns": [
+            0.7216023306714356
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "21445.08910151389255000000000",
+        "net_return_pct": "114.45089101513892550000000",
+        "trades": 1,
+        "max_drawdown_pct": "25.58351771311691582138020076",
+        "annualized_sharpe": 1.7926439558147382
+      }
+    },
+    {
+      "start_utc": "2024-08-17T00:00:00+00:00",
+      "end_utc": "2025-08-17T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "17373.96403422066925000000000",
+          "net_return_pct": "73.73964034220669250000000",
+          "max_drawdown_pct": "13.44608902616768027998683006",
+          "max_intrabar_drawdown_pct": "15.53147241225927934738603351",
+          "annualized_sharpe": 1.8377970969993518,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "36.27657911058075000000000",
+          "estimated_slippage_usd": "18.13597816875000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": false,
+          "open_position": true,
+          "trade_times": [
+            {
+              "opened_at_ms": 1727222400000,
+              "closed_at_ms": 1740441600000
+            }
+          ],
+          "trade_net_returns": [
+            0.3993535012603284
+          ],
+          "exit_reasons": {
+            "close_below_prior_range_low": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "11470.79084535200440000000000",
+          "net_return_pct": "14.70790845352004400000000",
+          "max_drawdown_pct": "20.02196953538280983887930543",
+          "max_intrabar_drawdown_pct": "21.83238855381528496135868292",
+          "annualized_sharpe": 0.6454583449510787,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "20.47185871549560000000000",
+          "estimated_slippage_usd": "10.23630473250000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1730246400000,
+              "closed_at_ms": 1740614400000
+            }
+          ],
+          "trade_net_returns": [
+            0.14707908453520044
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "11470.79084535200440000000000",
+          "net_return_pct": "14.70790845352004400000000",
+          "max_drawdown_pct": "20.02196953538280983887930543",
+          "max_intrabar_drawdown_pct": "21.83238855381528496135868292",
+          "annualized_sharpe": 0.6454583449510787,
+          "closed_trades": 1,
+          "win_rate_pct": "100",
+          "estimated_fees_usd": "20.47185871549560000000000",
+          "estimated_slippage_usd": "10.23630473250000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1730246400000,
+              "closed_at_ms": 1740614400000
+            }
+          ],
+          "trade_net_returns": [
+            0.14707908453520044
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "19383.32292566521885000000000",
+        "net_return_pct": "93.83322925665218850000000",
+        "trades": 1,
+        "max_drawdown_pct": "27.29640544918971195724302245",
+        "annualized_sharpe": 1.7412148376765917
+      }
+    },
+    {
+      "start_utc": "2025-08-17T00:00:00+00:00",
+      "end_utc": "2026-08-17T00:00:00+00:00",
+      "strategies": {
+        "50": {
+          "starting_equity": "10000",
+          "ending_equity": "8087.47334664922720000000000",
+          "net_return_pct": "-19.12526653350772800000000",
+          "max_drawdown_pct": "20.50881565385429291596386959",
+          "max_intrabar_drawdown_pct": "21.02510992636008693273914472",
+          "annualized_sharpe": -1.865238776517656,
+          "closed_trades": 2,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "33.96371543077280000000000",
+          "estimated_slippage_usd": "16.98139232000000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1759536000000,
+              "closed_at_ms": 1760659200000
+            },
+            {
+              "opened_at_ms": 1768348800000,
+              "closed_at_ms": 1769385600000
+            }
+          ],
+          "trade_net_returns": [
+            -0.1116166330944072,
+            -0.08964151649761007
+          ],
+          "exit_reasons": {
+            "close_below_prior_range_low": 1,
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "150": {
+          "starting_equity": "10000",
+          "ending_equity": "8146.95387869866255000000000",
+          "net_return_pct": "-18.53046121301337450000000",
+          "max_drawdown_pct": "19.14587190093533478122443117",
+          "max_intrabar_drawdown_pct": "20.43346420065233824833057577",
+          "annualized_sharpe": -1.4388680763638773,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "17.14293548958745000000000",
+          "estimated_slippage_usd": "8.57101091175000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1759708800000,
+              "closed_at_ms": 1763078400000
+            }
+          ],
+          "trade_net_returns": [
+            -0.18530461213013374
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        },
+        "200": {
+          "starting_equity": "10000",
+          "ending_equity": "8146.95387869866255000000000",
+          "net_return_pct": "-18.53046121301337450000000",
+          "max_drawdown_pct": "19.14587190093533478122443117",
+          "max_intrabar_drawdown_pct": "20.43346420065233824833057577",
+          "annualized_sharpe": -1.4388680763638773,
+          "closed_trades": 1,
+          "win_rate_pct": "0",
+          "estimated_fees_usd": "17.14293548958745000000000",
+          "estimated_slippage_usd": "8.57101091175000000000",
+          "fees_and_slippage_bps_per_side": "15",
+          "drawdown_guard_tripped": true,
+          "open_position": false,
+          "trade_times": [
+            {
+              "opened_at_ms": 1759708800000,
+              "closed_at_ms": 1763078400000
+            }
+          ],
+          "trade_net_returns": [
+            -0.18530461213013374
+          ],
+          "exit_reasons": {
+            "max_drawdown_guard": 1
+          },
+          "rejections": []
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "5575.56294390703270000000000",
+        "net_return_pct": "-44.24437056092967300000000",
+        "trades": 1,
+        "max_drawdown_pct": "50.46574694132421571030394081",
+        "annualized_sharpe": -1.274957043905617
+      }
+    }
+  ],
+  "research_decision": "REJECT_FOR_PROFITABILITY_PROMOTION"
+}

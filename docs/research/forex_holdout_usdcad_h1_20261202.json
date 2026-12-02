@@ -1,0 +1,82 @@
+{
+  "research_only": true,
+  "symbols": [
+    "EURUSD",
+    "USDJPY",
+    "GBPUSD",
+    "USDCAD"
+  ],
+  "timeframes": [
+    "M15",
+    "H1"
+  ],
+  "rules": [
+    "trend-ma-v1",
+    "mean-reversion-rsi-v1",
+    "session-momentum-v1"
+  ],
+  "costs": {
+    "fee_bps": 0.5,
+    "spread_bps": 1.0,
+    "slippage_bps": 0.5
+  },
+  "cells": {
+    "trend-ma-v1:USDCAD:H1": {
+      "strategy": "trend-ma-v1",
+      "symbol": "USDCAD",
+      "timeframe": "H1",
+      "Total Return [%]": 2.2937,
+      "Number of Trades": 17.0,
+      "Closed Trades": 16.0,
+      "Marked Open Trades": 1.0,
+      "Win Rate [%]": 29.41,
+      "Avg Trade [%]": 0.138,
+      "Max Drawdown [%]": -1.77,
+      "Sharpe": 1.804,
+      "Daily Sharpe": 1.804,
+      "Sharpe Basis": "UTC daily equity returns, annualized with sqrt(252).",
+      "Avg Daily Return [%]": 0.0241,
+      "Fees [bps]": 0.5,
+      "Slippage [bps]": 0.5,
+      "Spread [bps]": 1.0,
+      "Cost Assumption": "Fee and slippage per transaction; half of quoted spread per transaction.",
+      "Position Size [%]": 100.0,
+      "Execution Timing": "Signal on bar close; execute at next bar open.",
+      "Trade Sharpe": 0.144,
+      "SQN": 0.595,
+      "Trades/Day": 0.179,
+      "Observed Trading Days": 95.0,
+      "Avg Hold [bars]": 66.82,
+      "Avg Hold [min]": 5195.29,
+      "Selection Bias": {
+        "Trial ID": "TR-959ab30095da",
+        "Family": "exploratory:studio:trend-ma-v1:usdcad:h1",
+        "Trials In Family": 53,
+        "Deflated Sharpe": 0.0,
+        "Deflated Sharpe Passed": false,
+        "Deflated Sharpe Threshold": 0.95,
+        "Search Exhausted": true,
+        "Promotion Eligible": false
+      },
+      "Data Timezone": "UTC",
+      "Session Assumption": "Broker-observed bars only; calendar gaps are reported and never forward-filled.",
+      "Observed Gaps": 16,
+      "Largest Gap [min]": 3000.0,
+      "Validation Kind": "out_of_sample",
+      "Validation Selection": "Final 30% chronological holdout; excluded from development tuning.",
+      "Development Fraction [%]": 70.0,
+      "Holdout Fraction [%]": 30.0,
+      "Development Bars": 4341,
+      "Holdout Bars": 1861,
+      "Minimum Bars Required": 50,
+      "Split Timestamp": "2026-08-12T18:00:00+00:00",
+      "Data Start": "2026-08-12T18:00:00+00:00",
+      "Data End": "2026-11-30T07:00:00+00:00",
+      "Selected Bars": 1861,
+      "Fetched Bars": 6202,
+      "draft": true
+    }
+  },
+  "holdout": "NOT_OPENED",
+  "orders_submitted": false
+}

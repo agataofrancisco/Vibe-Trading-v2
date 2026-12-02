@@ -1,0 +1,30 @@
+{
+  "sdk": "ctrader-open-api==0.9.2",
+  "spotware_commits": {
+    "OpenApiPy": "e944996e",
+    "openapi-proto-messages": "a9676f27",
+    "ctrader-algo-samples": "0bcec493",
+    "ctrader-python-algo-samples": "929ba68d"
+  },
+  "units": {
+    "spot_bid_ask": "1/100000",
+    "trendbar_low_and_deltas": "1/100000",
+    "absolute_prices": "decimal-double",
+    "relative_stop_loss_take_profit": "1/100000",
+    "volume": "cents-of-measurement-unit",
+    "money": "10^-moneyDigits"
+  },
+  "symbols": {
+    "EURUSD": {"digits": 5, "spot_bid_raw": 108765, "spot_bid": 1.08765},
+    "USDJPY": {"digits": 3, "spot_bid_raw": 15731000, "spot_bid": 157.31},
+    "XAUUSD": {"digits": 2, "spot_bid_raw": 235678900, "spot_bid": 2356.789},
+    "US30": {"digits": 1, "spot_bid_raw": 3912345000, "spot_bid": 39123.45},
+    "HIGH_PRICE": {"digits": 2, "spot_bid_raw": 987654321000, "spot_bid": 9876543.21}
+  },
+  "absolute_price_fixture": {
+    "symbol": "US30",
+    "raw_position_price": 39123.45,
+    "moneyDigits": 2,
+    "decoded_position_price": 39123.45
+  }
+}

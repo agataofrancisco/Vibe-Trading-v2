@@ -1,7 +1,7 @@
 {
   "host": "demo",
   "account_id": 49475774,
-  "downloaded_at": "2026-11-26T21:28:37.997658+00:00",
+  "downloaded_at": "2026-11-30T08:36:46.412995+00:00",
   "files": {
     "XAUUSD_M15": {
       "path": "data\\ctrader_history\\XAUUSD_M15.csv",
@@ -152,6 +152,86 @@
       "bars": 214,
       "from": "2022-10-16T21:00:00+00:00",
       "to": "2026-11-15T22:00:00+00:00"
+    },
+    "USDJPY_M15": {
+      "path": "data\\ctrader_history\\USDJPY_M15.csv",
+      "symbol": "USDJPY",
+      "symbol_id": 4,
+      "digits": 3,
+      "timeframe": "M15",
+      "bars": 12284,
+      "from": "2026-06-03T08:15:00+00:00",
+      "to": "2026-11-30T08:00:00+00:00"
+    },
+    "USDJPY_H1": {
+      "path": "data\\ctrader_history\\USDJPY_H1.csv",
+      "symbol": "USDJPY",
+      "symbol_id": 4,
+      "digits": 3,
+      "timeframe": "H1",
+      "bars": 3071,
+      "from": "2026-06-03T08:00:00+00:00",
+      "to": "2026-11-30T07:00:00+00:00"
+    },
+    "USDCAD_M15": {
+      "path": "data\\ctrader_history\\USDCAD_M15.csv",
+      "symbol": "USDCAD",
+      "symbol_id": 8,
+      "digits": 5,
+      "timeframe": "M15",
+      "bars": 12284,
+      "from": "2026-06-03T08:15:00+00:00",
+      "to": "2026-11-30T08:00:00+00:00"
+    },
+    "USDCAD_H1": {
+      "path": "data\\ctrader_history\\USDCAD_H1.csv",
+      "symbol": "USDCAD",
+      "symbol_id": 8,
+      "digits": 5,
+      "timeframe": "H1",
+      "bars": 6202,
+      "from": "2025-11-30T22:00:00+00:00",
+      "to": "2026-11-30T07:00:00+00:00"
+    },
+    "AUDUSD_M15": {
+      "path": "data\\ctrader_history\\AUDUSD_M15.csv",
+      "symbol": "AUDUSD",
+      "symbol_id": 5,
+      "digits": 5,
+      "timeframe": "M15",
+      "bars": 4028,
+      "from": "2026-10-01T08:00:00+00:00",
+      "to": "2026-11-30T07:45:00+00:00"
+    },
+    "AUDUSD_H1": {
+      "path": "data\\ctrader_history\\AUDUSD_H1.csv",
+      "symbol": "AUDUSD",
+      "symbol_id": 5,
+      "digits": 5,
+      "timeframe": "H1",
+      "bars": 1007,
+      "from": "2026-10-01T08:00:00+00:00",
+      "to": "2026-11-30T07:00:00+00:00"
+    },
+    "USDCHF_M15": {
+      "path": "data\\ctrader_history\\USDCHF_M15.csv",
+      "symbol": "USDCHF",
+      "symbol_id": 6,
+      "digits": 5,
+      "timeframe": "M15",
+      "bars": 4028,
+      "from": "2026-10-01T08:00:00+00:00",
+      "to": "2026-11-30T07:45:00+00:00"
+    },
+    "USDCHF_H1": {
+      "path": "data\\ctrader_history\\USDCHF_H1.csv",
+      "symbol": "USDCHF",
+      "symbol_id": 6,
+      "digits": 5,
+      "timeframe": "H1",
+      "bars": 1007,
+      "from": "2026-10-01T08:00:00+00:00",
+      "to": "2026-11-30T07:00:00+00:00"
     }
   }
 }

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 import pandas as pd
+from backend.core.clock import resolve_clock
 
 
 def connect_readonly(timeout_sec: float = 90.0) -> None:
@@ -90,7 +91,7 @@ def download_history(
     manifest.update(
         host=(os.environ.get("CTRADER_HOST_TYPE") or "demo").lower(),
         account_id=int(os.environ.get("CTRADER_ACCOUNT_ID") or 0),
-        downloaded_at=datetime.now(UTC).isoformat(),
+        downloaded_at=resolve_clock(None).now().replace(tzinfo=UTC).isoformat(),
         read_only=True,
     )
     errors: dict[str, str] = {}
@@ -109,6 +110,8 @@ def download_history(
                     "timeframe": timeframe,
                     "requested_bars": int(bars),
                     "bars": len(csv_frame),
+                    "complete": bool(getattr(frame, "attrs", {}).get("history_complete", True)),
+                    "has_more": bool(getattr(frame, "attrs", {}).get("history_has_more", False)),
                     "from": csv_frame.index[0].isoformat(),
                     "to": csv_frame.index[-1].isoformat(),
                     "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),

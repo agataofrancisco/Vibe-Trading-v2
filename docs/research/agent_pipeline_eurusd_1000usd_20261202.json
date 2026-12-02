@@ -1,0 +1,2712 @@
+{
+  "dataset": "ctrader_demo_history",
+  "host_type": "demo",
+  "fetched_at": "2026-12-02T07:38:46.469681+00:00",
+  "symbols": [
+    "EURUSD"
+  ],
+  "agents": [
+    "day_trader",
+    "swing"
+  ],
+  "primary_timeframe": "M15",
+  "step": 2,
+  "folds": 3,
+  "bars_requested": {
+    "M1": 5000,
+    "M5": 3000,
+    "M15": 3000,
+    "H1": 3000,
+    "H4": 3000,
+    "D1": 500,
+    "W1": 200
+  },
+  "data_dir": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history",
+  "timeframes": [
+    "M15",
+    "H1",
+    "H4",
+    "D1",
+    "W1"
+  ],
+  "jev_mode": "deterministic",
+  "model_min_quality": null,
+  "jev_veto_policy": "absolute",
+  "position_profile": {
+    "position_caps": "removed",
+    "loss_streak_pause": "off",
+    "trade_risk_pct": {
+      "day_trader": 1.0,
+      "swing": 1.5
+    },
+    "max_total_exposure_pct": 30.0,
+    "max_correlated_exposure_pct": 15.0
+  },
+  "broker_reality_applied": true,
+  "broker_contracts": {
+    "EURUSD": {
+      "min_lots": 0.01,
+      "step_lots": 0.01,
+      "leverage": 500.0,
+      "currency": "USD",
+      "source": "broker+ctrader_contract"
+    }
+  },
+  "model_usage": {
+    "jev": {
+      "attempts": 0,
+      "verdicts": 0,
+      "fallback_reasons": {}
+    },
+    "deepseek": {
+      "attempts": 0,
+      "verdicts": 0,
+      "fallback_reasons": {}
+    }
+  },
+  "enforce_kill_switch": false,
+  "loss_streak_limit": null,
+  "cost_model": {
+    "formula": "total_bps = spread_bps + 2*commission_bps + 2*slippage_bps",
+    "cost_r": "(entry * total_bps / 10000) / risk_distance",
+    "profiles": {
+      "EURUSD": {
+        "spread_bps": 0.3,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.2,
+        "total_bps": 1.7000000000000002,
+        "adverse_stop_gap": true
+      }
+    },
+    "adverse_stop_gap": true,
+    "target_fill": "capped at take-profit"
+  },
+  "same_bar_policy": "stop loss wins when a bar touches both stop and target",
+  "engine": "GlobalReplayEngine + ReplayPipelineDriver (entry at next bar open)",
+  "trial_family": "exploratory:pipeline:day_trader+swing:m15",
+  "results": {
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "agents": [
+        "day_trader",
+        "swing"
+      ],
+      "primary_timeframe": "M15",
+      "engine": "GlobalReplayEngine+ReplayPipelineDriver (next-bar entry)",
+      "cost_model": {
+        "spread_bps": 0.3,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.2,
+        "total_bps": 1.7000000000000002,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 1000.0,
+      "ending_equity": 1011.4342702354054,
+      "realized_equity": 1011.2743432311595,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 1500,
+          "test_bars": 500,
+          "test_start": "2026-11-05T06:15:00",
+          "test_end": "2026-11-12T11:00:00",
+          "trades": 4,
+          "net_r": 1.7914235078443914
+        },
+        {
+          "fold": 2,
+          "train_bars": 2000,
+          "test_bars": 500,
+          "test_start": "2026-11-12T11:15:00",
+          "test_end": "2026-11-19T16:00:00",
+          "trades": 9,
+          "net_r": 2.668635184300556
+        },
+        {
+          "fold": 3,
+          "train_bars": 2500,
+          "test_bars": 500,
+          "test_start": "2026-11-19T16:15:00",
+          "test_end": "2026-11-26T21:00:00",
+          "trades": 3,
+          "net_r": -2.5555775852536424
+        }
+      ],
+      "metrics": {
+        "trades": 16,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 9,
+        "decisions": 39,
+        "orchestrator_rejected": 3,
+        "orchestrator_reasons": {
+          "no_eligible_proposals": 3,
+          "below_jev_probability": 3
+        },
+        "decision_stages": {
+          "orchestrator_rejected": 3,
+          "risk_approved": 26,
+          "risk_rejected": 13
+        },
+        "net_r_total": 1.9044811068913048,
+        "gross_r_total": 3.1407657935143303,
+        "cost_r_total": 1.2362846866230257,
+        "expectancy_r": 0.11903006918070655,
+        "win_rate": 0.375,
+        "profit_factor": 1.2180195934731375,
+        "max_drawdown_r": 4.3464653801554745,
+        "max_drawdown_currency": 31.340574907180667,
+        "max_drawdown_pct": 3.0293326931398705,
+        "unresolved": 1,
+        "mtm_pnl_currency": 0.15992700424592554,
+        "event_count": 2930,
+        "execution_price_model": "synthetic_bid_ask_from_ohlc",
+        "ohlc_approximation": true,
+        "execution_latency_bars": 0,
+        "swap_cost_per_lot_per_day": 0.0,
+        "mean_mfe_r": 1.147298131582406,
+        "mean_mae_r": -0.734975017128745,
+        "avg_cost_r": 0.0772677929139391
+      },
+      "gross_metrics": {
+        "expectancy_r": 0.19629786209464564
+      },
+      "stats": {
+        "decisions": 39,
+        "orchestrator_rejected": 3,
+        "orchestrator_reasons": {
+          "no_eligible_proposals": 3,
+          "below_jev_probability": 3
+        },
+        "risk_rejected": 13,
+        "unresolved": 1
+      },
+      "equity_metrics": {
+        "starting_equity": 1000.0,
+        "realized_equity": 1011.2743432311595,
+        "unrealized_pnl": 0.15992700424592554,
+        "ending_equity": 1011.4342702354054,
+        "realized_return_pct": 1.12743432311595,
+        "return_pct": 1.143427023540533
+      },
+      "kill_switch_triggered": false,
+      "resolved_trades": 16,
+      "trades": [
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.6180192460263839,
+          "gross_r": -0.602421239999984,
+          "cost_r": 0.015598006026400001,
+          "closed_at": "2026-11-09T14:00:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.9356776795030838,
+          "gross_r": -0.8091841193072898,
+          "cost_r": 0.1264935601957939,
+          "closed_at": "2026-11-10T12:00:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 1.124689878921847,
+          "gross_r": 1.15639485657098,
+          "cost_r": 0.03170497764913305,
+          "closed_at": "2026-11-11T14:30:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.220430554452012,
+          "gross_r": 2.267958585728802,
+          "cost_r": 0.0475280312767899,
+          "closed_at": "2026-11-12T03:30:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 1.7605876837130032,
+          "gross_r": 1.8526368571000638,
+          "cost_r": 0.09204917338706048,
+          "closed_at": "2026-11-12T15:30:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.9619345009048273,
+          "gross_r": -0.7063249131067402,
+          "cost_r": 0.25560958779808707,
+          "closed_at": "2026-11-13T09:15:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.9604906881101215,
+          "gross_r": -0.8366798291240808,
+          "cost_r": 0.12381085898604069,
+          "closed_at": "2026-11-13T13:45:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 1.695922403802114,
+          "gross_r": 1.7572636165600344,
+          "cost_r": 0.06134121275792059,
+          "closed_at": "2026-11-13T15:30:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.1422137971431296,
+          "gross_r": 2.2325980484463805,
+          "cost_r": 0.09038425130325121,
+          "closed_at": "2026-11-17T13:45:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.7920259357162556,
+          "gross_r": -0.7318895780688107,
+          "cost_r": 0.06013635764744471,
+          "closed_at": "2026-11-17T16:15:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.9857840575468009,
+          "gross_r": -0.9105903597101326,
+          "cost_r": 0.07519369783666836,
+          "closed_at": "2026-11-17T16:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.9258570533499576,
+          "gross_r": -0.8957772074434415,
+          "cost_r": 0.030079845906516082,
+          "closed_at": "2026-11-19T10:45:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.8296466917386481,
+          "gross_r": -0.7389461165230967,
+          "cost_r": 0.09070057521555153,
+          "closed_at": "2026-11-20T12:45:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.8131516418038128,
+          "gross_r": -0.7526895536698068,
+          "cost_r": 0.06046208813400594,
+          "closed_at": "2026-11-20T13:15:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 1.696003535270272,
+          "gross_r": 1.7411673496812268,
+          "cost_r": 0.0451638144109548,
+          "closed_at": "2026-11-23T13:00:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -0.9127792517111816,
+          "gross_r": -0.8827506036197741,
+          "cost_r": 0.03002864809140746,
+          "closed_at": "2026-11-25T18:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        }
+      ],
+      "cancelled_intents": [
+        {
+          "proposal_id": "prop_9413962c1dcbe99736032060",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-11T14:00:00"
+        },
+        {
+          "proposal_id": "prop_866e3efe675e9c48faf40c67",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-12T15:30:00"
+        },
+        {
+          "proposal_id": "prop_b90150e347fd54928c53fe13",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-12T16:30:00"
+        },
+        {
+          "proposal_id": "prop_a3c0ea9092dde61d67d00478",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-13T15:45:00"
+        },
+        {
+          "proposal_id": "prop_2295b770874ef7a8d9bba9f6",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-13T17:45:00"
+        },
+        {
+          "proposal_id": "prop_0c3ff973cdfe6dd922651932",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-17T13:45:00"
+        },
+        {
+          "proposal_id": "prop_a4b98759d9cfe45e1418d803",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-23T14:00:00"
+        },
+        {
+          "proposal_id": "prop_e665b7b6a0208f3c2d6fe8f6",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-23T14:30:00"
+        },
+        {
+          "proposal_id": "prop_18ead6d330cfee2c792ef683",
+          "reason": "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT",
+          "time": "2026-11-23T16:15:00"
+        }
+      ],
+      "decision_traces": [
+        {
+          "proposal_id": "prop_7936a3617b7e434f2739568f",
+          "time": "2026-11-05T18:00:00",
+          "bar_timestamp": "2026-11-05T14:00:00",
+          "symbol": "EURUSD",
+          "agent": "swing",
+          "setup": null,
+          "pattern_type": null,
+          "direction": "short",
+          "entry": 1.12397,
+          "stop_loss": 1.12816125,
+          "take_profit": 1.11046,
+          "rr": 3.2233820459289277,
+          "quality_score": 58.927958761851364,
+          "confidence": 0.55,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "reduce",
+            "jev_recommendation": "reduce",
+            "probability": 0.526822926400219,
+            "confidence": 0.05364585280043799,
+            "size_multiplier": 0.5,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "orchestrator_rejected",
+          "reasons": [
+            "below_jev_probability"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.12142,
+            "exit": 1.11046,
+            "opened_at": "2026-11-05T14:15:00",
+            "closed_at": "2026-11-11T13:45:00",
+            "gross_r": 2.6149716671636964,
+            "cost_r": 0.04548557113033007,
+            "net_r": 2.5694860960333665
+          }
+        },
+        {
+          "proposal_id": "prop_db96d972be56fedabae5cda2",
+          "time": "2026-11-06T18:00:00",
+          "bar_timestamp": "2026-11-06T14:00:00",
+          "symbol": "EURUSD",
+          "agent": "swing",
+          "setup": null,
+          "pattern_type": null,
+          "direction": "short",
+          "entry": 1.1145,
+          "stop_loss": 1.1276001785714285,
+          "take_profit": 1.0620992857142864,
+          "rr": 4.0,
+          "quality_score": 56.90458534534605,
+          "confidence": 0.55,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "reduce",
+            "jev_recommendation": "reduce",
+            "probability": 0.5182594559600744,
+            "confidence": 0.03651891192014878,
+            "size_multiplier": 0.5,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "orchestrator_rejected",
+          "reasons": [
+            "below_jev_probability"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.11372,
+            "exit": 1.10515,
+            "opened_at": "2026-11-06T14:15:00",
+            "closed_at": "2026-11-13T14:00:00",
+            "gross_r": 0.6541895557585142,
+            "cost_r": 0.014452657951772906,
+            "net_r": 0.6397368978067414
+          }
+        },
+        {
+          "proposal_id": "prop_c64c08cc0796643c9e364445",
+          "time": "2026-11-06T19:30:00",
+          "bar_timestamp": "2026-11-06T19:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.11417,
+          "stop_loss": 1.1201675,
+          "take_profit": 1.0991762500000004,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6199570897796005,
+            "confidence": 0.23991417955920102,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.11416,
+            "exit": 1.1201675,
+            "opened_at": "2026-11-06T19:30:00",
+            "closed_at": "2026-11-09T13:45:00",
+            "gross_r": -1.0016673614005944,
+            "cost_r": 0.031581025427262,
+            "net_r": -1.0332483868278564
+          }
+        },
+        {
+          "proposal_id": "prop_69f525ca56dacb90631b3012",
+          "time": "2026-11-10T11:00:00",
+          "bar_timestamp": "2026-11-10T10:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "support_bounce",
+          "direction": "long",
+          "entry": 1.12238,
+          "stop_loss": 1.121421607142857,
+          "take_profit": 1.12514,
+          "rr": 2.8798211291225924,
+          "quality_score": 72.5,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5975028586284478,
+            "confidence": 0.19500571725689553,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.12241,
+            "exit": 1.121421607142857,
+            "opened_at": "2026-11-10T11:00:00",
+            "closed_at": "2026-11-10T11:45:00",
+            "gross_r": -1.031302403577392,
+            "cost_r": 0.19909340786287102,
+            "net_r": -1.2303958114402629
+          }
+        },
+        {
+          "proposal_id": "prop_ac3561f53b94250a01a9cdef",
+          "time": "2026-11-10T14:00:00",
+          "bar_timestamp": "2026-11-10T10:00:00",
+          "symbol": "EURUSD",
+          "agent": "swing",
+          "setup": null,
+          "pattern_type": null,
+          "direction": "short",
+          "entry": 1.11864,
+          "stop_loss": 1.1257419642857143,
+          "take_profit": 1.0902321428571433,
+          "rr": 4.0,
+          "quality_score": 56.42587560386473,
+          "confidence": 0.55,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "reduce",
+            "jev_recommendation": "reduce",
+            "probability": 0.5140401647046745,
+            "confidence": 0.028080329409349014,
+            "size_multiplier": 0.5,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "orchestrator_rejected",
+          "reasons": [
+            "below_jev_probability"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.12202,
+            "exit": 1.09925,
+            "opened_at": "2026-11-10T10:15:00",
+            "closed_at": "2026-11-17T10:00:00",
+            "gross_r": 3.2061552387418337,
+            "cost_r": 0.026857837117498038,
+            "net_r": 3.1792974016243356
+          }
+        },
+        {
+          "proposal_id": "prop_5d914e17b7042830e1c2101e",
+          "time": "2026-11-11T08:30:00",
+          "bar_timestamp": "2026-11-11T08:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.11411,
+          "stop_loss": 1.1170898214285714,
+          "take_profit": 1.1066604464285712,
+          "rr": 2.5000000000000373,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6198597409183251,
+            "confidence": 0.23971948183665015,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.11412,
+            "exit": 1.1066604464285712,
+            "opened_at": "2026-11-11T08:30:00",
+            "closed_at": "2026-11-12T03:15:00",
+            "gross_r": 2.5033559057949892,
+            "cost_r": 0.06356098999220906,
+            "net_r": 2.4397949158027803
+          }
+        },
+        {
+          "proposal_id": "prop_794854bed5b44c8a6a80b50d",
+          "time": "2026-11-11T09:00:00",
+          "bar_timestamp": "2026-11-11T08:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.11482,
+          "stop_loss": 1.1171076785714287,
+          "take_profit": 1.109100803571428,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5878077104230848,
+            "confidence": 0.17561542084616955,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.11481,
+            "exit": 1.109100803571428,
+            "opened_at": "2026-11-11T09:00:00",
+            "closed_at": "2026-11-11T14:15:00",
+            "gross_r": 2.4956287565374193,
+            "cost_r": 0.0828428007181263,
+            "net_r": 2.412785955819293
+          }
+        },
+        {
+          "proposal_id": "prop_92f3f2c8b41fc0e85f6f3dde",
+          "time": "2026-11-11T09:30:00",
+          "bar_timestamp": "2026-11-11T09:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.11386,
+          "stop_loss": 1.1171160714285715,
+          "take_profit": 1.1057198214285715,
+          "rr": 2.5,
+          "quality_score": 100.0,
+          "confidence": 1.0,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.7730069064008521,
+            "confidence": 0.5460138128017042,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.11385,
+            "exit": 1.1057198214285715,
+            "opened_at": "2026-11-11T09:30:00",
+            "closed_at": "2026-11-12T15:15:00",
+            "gross_r": 2.4969288143029305,
+            "cost_r": 0.05815428320719538,
+            "net_r": 2.438774531095735
+          }
+        },
+        {
+          "proposal_id": "prop_fb836f6b11091590e58711cc",
+          "time": "2026-11-11T13:15:00",
+          "bar_timestamp": "2026-11-11T13:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.11272,
+          "stop_loss": 1.11712875,
+          "take_profit": 1.1016981249999998,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.619848026903924,
+            "confidence": 0.2396960538078481,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.11271,
+            "exit": 1.1016981249999998,
+            "opened_at": "2026-11-11T13:15:00",
+            "closed_at": "2026-11-16T03:30:00",
+            "gross_r": 2.497731783385349,
+            "cost_r": 0.042905744258576,
+            "net_r": 2.454826039126773
+          }
+        },
+        {
+          "proposal_id": "prop_b87eadc5adb455e64f678973",
+          "time": "2026-11-11T13:45:00",
+          "bar_timestamp": "2026-11-11T13:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.1115,
+          "stop_loss": 1.117138392857143,
+          "take_profit": 1.0974040178571423,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6199723314979225,
+            "confidence": 0.23994466299584505,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.11148,
+            "exit": 1.0974040178571423,
+            "opened_at": "2026-11-11T13:45:00",
+            "closed_at": "2026-11-17T13:30:00",
+            "gross_r": 2.496452889944593,
+            "cost_r": 0.033511606017417574,
+            "net_r": 2.4629412839271754
+          }
+        },
+        {
+          "proposal_id": "prop_9413962c1dcbe99736032060",
+          "time": "2026-11-11T14:00:00",
+          "bar_timestamp": "2026-11-11T10:00:00",
+          "symbol": "EURUSD",
+          "agent": "swing",
+          "setup": null,
+          "pattern_type": null,
+          "direction": "short",
+          "entry": 1.11047,
+          "stop_loss": 1.1257623214285715,
+          "take_profit": 1.0493007142857145,
+          "rr": 4.0,
+          "quality_score": 79.89498297287189,
+          "confidence": 0.8,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6703016088485219,
+            "confidence": 0.3406032176970437,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.11387,
+            "exit": 1.09751,
+            "opened_at": "2026-11-11T10:15:00",
+            "closed_at": "2026-11-18T10:00:00",
+            "gross_r": 1.0698179525205203,
+            "cost_r": 0.012382547730537059,
+            "net_r": 1.0574354047899832
+          }
+        },
+        {
+          "proposal_id": "prop_b3d291a8c69b6391e4ab62c7",
+          "time": "2026-11-11T14:15:00",
+          "bar_timestamp": "2026-11-11T14:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10979,
+          "stop_loss": 1.117163392857143,
+          "take_profit": 1.0913565178571427,
+          "rr": 2.500000000000015,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6202932426833614,
+            "confidence": 0.24058648536672278,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.10978,
+            "exit": 1.09666,
+            "opened_at": "2026-11-11T14:15:00",
+            "closed_at": "2026-11-18T14:00:00",
+            "gross_r": 1.779370807197689,
+            "cost_r": 0.025586945339177915,
+            "net_r": 1.753783861858511
+          }
+        },
+        {
+          "proposal_id": "prop_cd0cbb43e29b0b66ee545d45",
+          "time": "2026-11-12T11:30:00",
+          "bar_timestamp": "2026-11-12T11:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10892,
+          "stop_loss": 1.1101844642857144,
+          "take_profit": 1.1057588392857136,
+          "rr": 2.500000000000088,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6199260485600109,
+            "confidence": 0.23985209712002176,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.1089,
+            "exit": 1.1057588392857136,
+            "opened_at": "2026-11-12T11:30:00",
+            "closed_at": "2026-11-12T15:15:00",
+            "gross_r": 2.4841830249966317,
+            "cost_r": 0.14908527044200592,
+            "net_r": 2.3350977545546256
+          }
+        },
+        {
+          "proposal_id": "prop_d033a8a37df691ab5f28d3a5",
+          "time": "2026-11-12T12:45:00",
+          "bar_timestamp": "2026-11-12T12:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10842,
+          "stop_loss": 1.1101928571428572,
+          "take_profit": 1.1039878571428567,
+          "rr": 2.5000000000000626,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6200338030003015,
+            "confidence": 0.24006760600060306,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10845,
+            "exit": 1.1039878571428567,
+            "opened_at": "2026-11-12T12:45:00",
+            "closed_at": "2026-11-13T15:15:00",
+            "gross_r": 2.516921837228089,
+            "cost_r": 0.10628972602739128,
+            "net_r": 2.4106321112006976
+          }
+        },
+        {
+          "proposal_id": "prop_57eb1b368416aaff031634b9",
+          "time": "2026-11-12T15:00:00",
+          "bar_timestamp": "2026-11-12T14:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10743,
+          "stop_loss": 1.110118392857143,
+          "take_profit": 1.1007090178571421,
+          "rr": 2.5000000000000413,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6211265062280085,
+            "confidence": 0.24225301245601694,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10742,
+            "exit": 1.1007090178571421,
+            "opened_at": "2026-11-12T15:00:00",
+            "closed_at": "2026-11-16T09:45:00",
+            "gross_r": 2.49628030554643,
+            "cost_r": 0.07002748854200729,
+            "net_r": 2.4262528170044226
+          }
+        },
+        {
+          "proposal_id": "prop_866e3efe675e9c48faf40c67",
+          "time": "2026-11-12T15:30:00",
+          "bar_timestamp": "2026-11-12T15:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10606,
+          "stop_loss": 1.110075,
+          "take_profit": 1.0960225000000003,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6213419341790992,
+            "confidence": 0.24268386835819844,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10607,
+            "exit": 1.0960225000000003,
+            "opened_at": "2026-11-12T15:30:00",
+            "closed_at": "2026-11-18T08:45:00",
+            "gross_r": 2.502490660024923,
+            "cost_r": 0.046832353673724944,
+            "net_r": 2.4556583063511983
+          }
+        },
+        {
+          "proposal_id": "prop_b90150e347fd54928c53fe13",
+          "time": "2026-11-12T16:30:00",
+          "bar_timestamp": "2026-11-12T16:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10588,
+          "stop_loss": 1.1100898214285715,
+          "take_profit": 1.095355446428571,
+          "rr": 2.500000000000026,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5895581943256083,
+            "confidence": 0.1791163886512166,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10584,
+            "exit": 1.095355446428571,
+            "opened_at": "2026-11-12T16:30:00",
+            "closed_at": "2026-11-18T12:45:00",
+            "gross_r": 2.4904984093319364,
+            "cost_r": 0.04465576585365763,
+            "net_r": 2.445842643478279
+          }
+        },
+        {
+          "proposal_id": "prop_c93a597f24a75f4aa39950c6",
+          "time": "2026-11-13T09:00:00",
+          "bar_timestamp": "2026-11-13T08:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10593,
+          "stop_loss": 1.1063512500000001,
+          "take_profit": 1.104876875,
+          "rr": 2.5,
+          "quality_score": 72.5,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.597054182803426,
+            "confidence": 0.19410836560685207,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.10594,
+            "exit": 1.1063512500000001,
+            "opened_at": "2026-11-13T09:00:00",
+            "closed_at": "2026-11-13T09:00:00",
+            "gross_r": -0.9762611275968129,
+            "cost_r": 0.4463140652818571,
+            "net_r": -1.42257519287867
+          }
+        },
+        {
+          "proposal_id": "prop_6ae6bc6f3af75d3345f73f70",
+          "time": "2026-11-13T09:45:00",
+          "bar_timestamp": "2026-11-13T09:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10551,
+          "stop_loss": 1.1065192857142858,
+          "take_profit": 1.1029867857142854,
+          "rr": 2.5,
+          "quality_score": 72.5,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.611505516959216,
+            "confidence": 0.2230110339184319,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.10549,
+            "exit": 1.1065192857142858,
+            "opened_at": "2026-11-13T09:45:00",
+            "closed_at": "2026-11-13T13:30:00",
+            "gross_r": -1.019815994338195,
+            "cost_r": 0.1862042604387626,
+            "net_r": -1.2060202547769576
+          }
+        },
+        {
+          "proposal_id": "prop_a3c0ea9092dde61d67d00478",
+          "time": "2026-11-13T15:45:00",
+          "bar_timestamp": "2026-11-13T15:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10318,
+          "stop_loss": 1.1075198214285715,
+          "take_profit": 1.0923304464285715,
+          "rr": 2.4999999999999742,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6212834961664973,
+            "confidence": 0.2425669923329945,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.10321,
+            "exit": 1.09953,
+            "opened_at": "2026-11-13T15:45:00",
+            "closed_at": "2026-11-20T15:30:00",
+            "gross_r": 0.8479611570588191,
+            "cost_r": 0.04321507303625018,
+            "net_r": 0.804746084022569
+          }
+        },
+        {
+          "proposal_id": "prop_2295b770874ef7a8d9bba9f6",
+          "time": "2026-11-13T17:45:00",
+          "bar_timestamp": "2026-11-13T17:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10288,
+          "stop_loss": 1.107478392857143,
+          "take_profit": 1.0913840178571428,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6207538452757276,
+            "confidence": 0.24150769055145527,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.10289,
+            "exit": 1.09756,
+            "opened_at": "2026-11-13T17:45:00",
+            "closed_at": "2026-11-20T17:30:00",
+            "gross_r": 1.159100617451698,
+            "cost_r": 0.04077322356413289,
+            "net_r": 1.118327393887565
+          }
+        },
+        {
+          "proposal_id": "prop_409e3961b68aad996a41d734",
+          "time": "2026-11-16T09:45:00",
+          "bar_timestamp": "2026-11-16T09:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10074,
+          "stop_loss": 1.1031269642857142,
+          "take_profit": 1.0947725892857147,
+          "rr": 2.4999999999999534,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6204835192322717,
+            "confidence": 0.24096703846454348,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.10073,
+            "exit": 1.09796,
+            "opened_at": "2026-11-16T09:45:00",
+            "closed_at": "2026-11-23T09:30:00",
+            "gross_r": 1.1604698137203888,
+            "cost_r": 0.07839417670382678,
+            "net_r": 1.082075637016562
+          }
+        },
+        {
+          "proposal_id": "prop_9f860a71061038cf4439a2b7",
+          "time": "2026-11-16T13:00:00",
+          "bar_timestamp": "2026-11-16T12:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.1014,
+          "stop_loss": 1.102922142857143,
+          "take_profit": 1.0975946428571424,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5878885075745384,
+            "confidence": 0.17577701514907673,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10142,
+            "exit": 1.0975946428571424,
+            "opened_at": "2026-11-16T13:00:00",
+            "closed_at": "2026-11-17T13:30:00",
+            "gross_r": 2.5131393711873207,
+            "cost_r": 0.12301171281087317,
+            "net_r": 2.3901276583764477
+          }
+        },
+        {
+          "proposal_id": "prop_bd4922b1dd3fec1dd9db4404",
+          "time": "2026-11-16T15:00:00",
+          "bar_timestamp": "2026-11-16T14:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.10044,
+          "stop_loss": 1.1029089285714286,
+          "take_profit": 1.0942676785714287,
+          "rr": 2.5,
+          "quality_score": 72.5,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6113808158711734,
+            "confidence": 0.22276163174234687,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10043,
+            "exit": 1.0942676785714287,
+            "opened_at": "2026-11-16T15:00:00",
+            "closed_at": "2026-11-23T12:45:00",
+            "gross_r": 2.4959496600607287,
+            "cost_r": 0.07577096484883611,
+            "net_r": 2.4201786952118924
+          }
+        },
+        {
+          "proposal_id": "prop_66bbf63ad82445188b78a21a",
+          "time": "2026-11-16T21:00:00",
+          "bar_timestamp": "2026-11-16T20:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09959,
+          "stop_loss": 1.1031830357142858,
+          "take_profit": 1.0906074107142858,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6200497041897828,
+            "confidence": 0.24009940837956556,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.09958,
+            "exit": 1.0906074107142858,
+            "opened_at": "2026-11-16T21:00:00",
+            "closed_at": "2026-11-23T15:45:00",
+            "gross_r": 2.497216838129299,
+            "cost_r": 0.05202525520600377,
+            "net_r": 2.4451915829232953
+          }
+        },
+        {
+          "proposal_id": "prop_22e6c7452782ca0398fcd094",
+          "time": "2026-11-17T08:00:00",
+          "bar_timestamp": "2026-11-17T07:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.0996,
+          "stop_loss": 1.1014176785714285,
+          "take_profit": 1.0950558035714284,
+          "rr": 2.5000000000000613,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6198522537444684,
+            "confidence": 0.2397045074889368,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09957,
+            "exit": 1.1014176785714285,
+            "opened_at": "2026-11-17T08:00:00",
+            "closed_at": "2026-11-17T16:15:00",
+            "gross_r": -1.0165045682286922,
+            "cost_r": 0.10283825916101841,
+            "net_r": -1.1193428273897106
+          }
+        },
+        {
+          "proposal_id": "prop_c8503cd17338c4e037b990d7",
+          "time": "2026-11-17T10:15:00",
+          "bar_timestamp": "2026-11-17T10:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09925,
+          "stop_loss": 1.1010864285714286,
+          "take_profit": 1.0946589285714288,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6204795384756268,
+            "confidence": 0.24095907695125351,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09923,
+            "exit": 1.1010864285714286,
+            "opened_at": "2026-11-17T10:15:00",
+            "closed_at": "2026-11-17T16:00:00",
+            "gross_r": -1.0108907040062949,
+            "cost_r": 0.1017568028004698,
+            "net_r": -1.1126475068067647
+          }
+        },
+        {
+          "proposal_id": "prop_0c3ff973cdfe6dd922651932",
+          "time": "2026-11-17T13:45:00",
+          "bar_timestamp": "2026-11-17T13:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09775,
+          "stop_loss": 1.1014732142857142,
+          "take_profit": 1.0884419642857144,
+          "rr": 2.5000000000000298,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6205697958968901,
+            "confidence": 0.2411395917937802,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09774,
+            "exit": 1.1014732142857142,
+            "opened_at": "2026-11-17T13:45:00",
+            "closed_at": "2026-11-17T16:15:00",
+            "gross_r": -1.0026858513189625,
+            "cost_r": 0.05012222925659582,
+            "net_r": -1.0528080805755584
+          }
+        },
+        {
+          "proposal_id": "prop_0c8c9d8daeef873a71612d88",
+          "time": "2026-11-18T08:00:00",
+          "bar_timestamp": "2026-11-18T07:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09727,
+          "stop_loss": 1.1024698214285713,
+          "take_profit": 1.0842704464285715,
+          "rr": 2.5000000000000213,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6198830764872815,
+            "confidence": 0.23976615297456294,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.09726,
+            "exit": 1.09343,
+            "opened_at": "2026-11-18T08:00:00",
+            "closed_at": "2026-11-25T07:45:00",
+            "gross_r": 0.7365637556234889,
+            "cost_r": 0.035873193447577806,
+            "net_r": 0.7006905621759111
+          }
+        },
+        {
+          "proposal_id": "prop_ac3fa261d9864e39eefd1458",
+          "time": "2026-11-18T12:00:00",
+          "bar_timestamp": "2026-11-18T11:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09625,
+          "stop_loss": 1.1007939285714285,
+          "take_profit": 1.0848901785714284,
+          "rr": 2.5,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.620066427233576,
+            "confidence": 0.24013285446715193,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09624,
+            "exit": 1.1007939285714285,
+            "opened_at": "2026-11-18T12:00:00",
+            "closed_at": "2026-11-19T10:45:00",
+            "gross_r": -1.0022007388194263,
+            "cost_r": 0.041013144698577114,
+            "net_r": -1.0432138835180034
+          }
+        },
+        {
+          "proposal_id": "prop_af2fb30b4c4bdf71c3741191",
+          "time": "2026-11-18T19:15:00",
+          "bar_timestamp": "2026-11-18T19:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09689,
+          "stop_loss": 1.0991642857142856,
+          "take_profit": 1.0912042857142858,
+          "rr": 2.499999999999951,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6200700219630584,
+            "confidence": 0.24014004392611676,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09692,
+            "exit": 1.0991642857142856,
+            "opened_at": "2026-11-18T19:15:00",
+            "closed_at": "2026-11-19T09:00:00",
+            "gross_r": -0.9868090452261417,
+            "cost_r": 0.08199339195980049,
+            "net_r": -1.0688024371859421
+          }
+        },
+        {
+          "proposal_id": "prop_2fd9d231437aa5a32df99783",
+          "time": "2026-11-18T19:45:00",
+          "bar_timestamp": "2026-11-18T19:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09639,
+          "stop_loss": 1.0991580357142856,
+          "take_profit": 1.089469910714286,
+          "rr": 2.49999999999996,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.619990230993224,
+            "confidence": 0.23998046198644807,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.0964,
+            "exit": 1.0991580357142856,
+            "opened_at": "2026-11-18T19:45:00",
+            "closed_at": "2026-11-19T09:00:00",
+            "gross_r": -0.9963873298496634,
+            "cost_r": 0.06733583639765377,
+            "net_r": -1.0637231662473172
+          }
+        },
+        {
+          "proposal_id": "prop_16e60ac40d0144e7db803a3f",
+          "time": "2026-11-20T09:00:00",
+          "bar_timestamp": "2026-11-20T08:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09666,
+          "stop_loss": 1.0985448214285716,
+          "take_profit": 1.0919479464285708,
+          "rr": 2.500000000000059,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6200772897523015,
+            "confidence": 0.24015457950460295,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09665,
+            "exit": 1.0985448214285716,
+            "opened_at": "2026-11-20T09:00:00",
+            "closed_at": "2026-11-20T13:00:00",
+            "gross_r": -1.0053055423970025,
+            "cost_r": 0.09891149218378996,
+            "net_r": -1.1042170345807925
+          }
+        },
+        {
+          "proposal_id": "prop_ad9e3863be2286b22f9da137",
+          "time": "2026-11-20T10:15:00",
+          "bar_timestamp": "2026-11-20T10:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09675,
+          "stop_loss": 1.0979744642857143,
+          "take_profit": 1.0936888392857138,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5880597615366464,
+            "confidence": 0.17611952307329282,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09674,
+            "exit": 1.0979744642857143,
+            "opened_at": "2026-11-20T10:15:00",
+            "closed_at": "2026-11-20T12:30:00",
+            "gross_r": -1.0081668368089713,
+            "cost_r": 0.15226724223419494,
+            "net_r": -1.1604340790431662
+          }
+        },
+        {
+          "proposal_id": "prop_f83e790ed6b70873e346df5e",
+          "time": "2026-11-20T10:45:00",
+          "bar_timestamp": "2026-11-20T10:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.0965,
+          "stop_loss": 1.097955892857143,
+          "take_profit": 1.0928602678571429,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5883442466578046,
+            "confidence": 0.1766884933156092,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09649,
+            "exit": 1.097955892857143,
+            "opened_at": "2026-11-20T10:45:00",
+            "closed_at": "2026-11-20T12:30:00",
+            "gross_r": -1.0068686373114641,
+            "cost_r": 0.1280336661351638,
+            "net_r": -1.134902303446628
+          }
+        },
+        {
+          "proposal_id": "prop_a899ff174d8b61ffb3c23aeb",
+          "time": "2026-11-20T11:15:00",
+          "bar_timestamp": "2026-11-20T11:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09618,
+          "stop_loss": 1.0978675,
+          "take_profit": 1.0919612499999998,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5883662323694474,
+            "confidence": 0.1767324647388948,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09616,
+            "exit": 1.0978675,
+            "opened_at": "2026-11-20T11:15:00",
+            "closed_at": "2026-11-20T12:30:00",
+            "gross_r": -1.0118518518517974,
+            "cost_r": 0.1104279703703662,
+            "net_r": -1.1222798222221635
+          }
+        },
+        {
+          "proposal_id": "prop_258b1412f85158ba568ccaa5",
+          "time": "2026-11-20T11:45:00",
+          "bar_timestamp": "2026-11-20T11:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.0961,
+          "stop_loss": 1.0978925000000002,
+          "take_profit": 1.0916187499999999,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5881675280512966,
+            "confidence": 0.17633505610259315,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09611,
+            "exit": 1.0978925000000002,
+            "opened_at": "2026-11-20T11:45:00",
+            "closed_at": "2026-11-20T12:30:00",
+            "gross_r": -0.9944211994422075,
+            "cost_r": 0.10395464435145949,
+            "net_r": -1.098375843793667
+          }
+        },
+        {
+          "proposal_id": "prop_f75282d824fac00dbd6bbaa2",
+          "time": "2026-11-20T12:15:00",
+          "bar_timestamp": "2026-11-20T12:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09637,
+          "stop_loss": 1.09812,
+          "take_profit": 1.0919950000000003,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5881338567724069,
+            "confidence": 0.17626771354481385,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09636,
+            "exit": 1.09812,
+            "opened_at": "2026-11-20T12:15:00",
+            "closed_at": "2026-11-20T12:30:00",
+            "gross_r": -1.0057142857143233,
+            "cost_r": 0.10650354285714785,
+            "net_r": -1.1122178285714712
+          }
+        },
+        {
+          "proposal_id": "prop_25f169e30efd3f3bedae72c8",
+          "time": "2026-11-23T13:00:00",
+          "bar_timestamp": "2026-11-23T12:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09452,
+          "stop_loss": 1.0990382142857142,
+          "take_profit": 1.0832244642857143,
+          "rr": 2.4999999999999756,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6205118340864845,
+            "confidence": 0.24102366817296894,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09455,
+            "exit": 1.0990382142857142,
+            "opened_at": "2026-11-23T13:00:00",
+            "closed_at": "2026-11-25T18:15:00",
+            "gross_r": -0.9933602086791615,
+            "cost_r": 0.04118297367796994,
+            "net_r": -1.0345431823571314
+          }
+        },
+        {
+          "proposal_id": "prop_a4b98759d9cfe45e1418d803",
+          "time": "2026-11-23T14:00:00",
+          "bar_timestamp": "2026-11-23T13:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.0932,
+          "stop_loss": 1.1000524999999999,
+          "take_profit": 1.0760687500000001,
+          "rr": 2.5,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5892363891362928,
+            "confidence": 0.17847277827258567,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "open_at_end",
+            "exit_reason": "timeout",
+            "fill": 1.09317,
+            "exit": 1.09693,
+            "opened_at": "2026-11-23T14:00:00",
+            "closed_at": "2026-11-26T21:00:00",
+            "gross_r": -0.5487048522437104,
+            "cost_r": 0.027119868661072886,
+            "net_r": -0.5758247209047832
+          }
+        },
+        {
+          "proposal_id": "prop_e665b7b6a0208f3c2d6fe8f6",
+          "time": "2026-11-23T14:30:00",
+          "bar_timestamp": "2026-11-23T14:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.09386,
+          "stop_loss": 1.1005128571428573,
+          "take_profit": 1.0772278571428568,
+          "rr": 2.500000000000017,
+          "quality_score": 70.0,
+          "confidence": 0.6499999999999999,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5896374109967298,
+            "confidence": 0.17927482199345968,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "open_at_end",
+            "exit_reason": "timeout",
+            "fill": 1.09385,
+            "exit": 1.09693,
+            "opened_at": "2026-11-23T14:30:00",
+            "closed_at": "2026-11-26T21:00:00",
+            "gross_r": -0.46295898647196676,
+            "cost_r": 0.02795107365256563,
+            "net_r": -0.49091006012453237
+          }
+        },
+        {
+          "proposal_id": "prop_18ead6d330cfee2c792ef683",
+          "time": "2026-11-23T16:15:00",
+          "bar_timestamp": "2026-11-23T16:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "support_resistance",
+          "pattern_type": "resistance_bounce",
+          "direction": "short",
+          "entry": 1.08919,
+          "stop_loss": 1.1009442857142857,
+          "take_profit": 1.0598042857142862,
+          "rr": 2.4999999999999907,
+          "quality_score": 75.0,
+          "confidence": 0.7,
+          "quality_gate": {
+            "source": "agent_config",
+            "min_quality": 60.0,
+            "min_confidence": 0.55,
+            "passed": true
+          },
+          "setup_score": null,
+          "jev": {
+            "source": "deterministic",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.6230624749861509,
+            "confidence": 0.24612494997230172,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "open_at_end",
+            "exit_reason": "timeout",
+            "fill": 1.0892,
+            "exit": 1.09693,
+            "opened_at": "2026-11-23T16:15:00",
+            "closed_at": "2026-11-26T21:00:00",
+            "gross_r": -0.6576324744774016,
+            "cost_r": 0.015752892561983617,
+            "net_r": -0.6733853670393852
+          }
+        }
+      ],
+      "model_arms": {
+        "proposals": 42,
+        "A_deterministic": {
+          "trades": 42,
+          "net_r": 23.583815844357396,
+          "expectancy_r": 0.5615194248656523,
+          "win_rate": 0.5238095238095238,
+          "profit_factor": 2.130583188833422,
+          "max_drawdown_r": 15.266937581631105,
+          "cost_r": 3.3920529775897106
+        },
+        "A_deterministic_no_overlap": {
+          "trades": 4,
+          "net_r": 4.680309861560895,
+          "expectancy_r": 1.1700774653902237,
+          "win_rate": 0.75,
+          "profit_factor": 5.445548954185669,
+          "max_drawdown_r": 1.0528080805755584,
+          "cost_r": 0.16499259985192127
+        },
+        "B_jev": {
+          "trades": 39,
+          "net_r": 17.195295448892953,
+          "expectancy_r": 0.4409050115100757,
+          "win_rate": 0.48717948717948717,
+          "profit_factor": 1.8243242777098585,
+          "max_drawdown_r": 15.266937581631105,
+          "cost_r": 3.3052569113901096
+        },
+        "B_jev_no_overlap": {
+          "trades": 8,
+          "net_r": 1.7849326779845578,
+          "expectancy_r": 0.22311658474806972,
+          "win_rate": 0.375,
+          "profit_factor": 1.3277741075614469,
+          "max_drawdown_r": 3.1819741004559274,
+          "cost_r": 0.67126065795841
+        },
+        "C_jev_deepseek": {
+          "trades": 39,
+          "net_r": 17.195295448892953,
+          "expectancy_r": 0.4409050115100757,
+          "win_rate": 0.48717948717948717,
+          "profit_factor": 1.8243242777098585,
+          "max_drawdown_r": 15.266937581631105,
+          "cost_r": 3.3052569113901096
+        },
+        "C_jev_deepseek_no_overlap": {
+          "trades": 8,
+          "net_r": 1.7849326779845578,
+          "expectancy_r": 0.22311658474806972,
+          "win_rate": 0.375,
+          "profit_factor": 1.3277741075614469,
+          "max_drawdown_r": 3.1819741004559274,
+          "cost_r": 0.67126065795841
+        },
+        "jev_filtered_out": {
+          "trades": 3,
+          "net_r": 6.388520395464443,
+          "expectancy_r": 2.1295067984881477,
+          "win_rate": 1.0,
+          "profit_factor": null,
+          "max_drawdown_r": 0.0,
+          "cost_r": 0.08679606619960101
+        }
+      },
+      "diagnostics": {
+        "by_agent": {
+          "day_trader": {
+            "proposals": 38,
+            "selected": 38,
+            "risk_rejected": 13,
+            "closed_trades": 16,
+            "open_at_end": 1
+          },
+          "swing": {
+            "proposals": 4,
+            "selected": 1,
+            "risk_rejected": 0,
+            "closed_trades": 0,
+            "open_at_end": 0
+          }
+        },
+        "risk_rejection_reasons": {
+          "reject:agent_daily_risk_budget_exhausted": 13
+        },
+        "cancelled_intent_reasons": {
+          "broker_reality_rejected:VOLUME_BELOW_MINIMUM,RISK_BUDGET_INSUFFICIENT": 9
+        },
+        "unresolved_positions": [
+          {
+            "proposal_id": "prop_0c8c9d8daeef873a71612d88",
+            "agent": "day_trader",
+            "symbol": "EURUSD",
+            "direction": "short",
+            "entry": 1.0972435410999999,
+            "last_close": 1.09693,
+            "opened_at": "2026-11-18T08:00:00",
+            "mtm_r": 0.015672571060381852,
+            "mtm_pnl_currency": 0.15992700424592554,
+            "mfe_r": 0.8934712939566796,
+            "mae_r": -0.3707244290403864
+          }
+        ]
+      },
+      "trial_id": "TR-ff1132d88161"
+    }
+  },
+  "errors": {}
+}

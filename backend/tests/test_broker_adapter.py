@@ -304,6 +304,12 @@ def test_symbol_details_preserve_protocol_volume_metadata(monkeypatch) -> None:
     monkeypatch.setattr(ctd, "symbol_min_verified", {})
     monkeypatch.setattr(ctd, "symbol_step_verified", {})
     monkeypatch.setattr(ctd, "symbol_digits_map", {})
+    monkeypatch.setattr(ctd, "symbol_swap_long_map", {})
+    monkeypatch.setattr(ctd, "symbol_swap_short_map", {})
+    monkeypatch.setattr(ctd, "symbol_commission_map", {})
+    monkeypatch.setattr(ctd, "symbol_commission_type_map", {})
+    monkeypatch.setattr(ctd, "symbol_swap_calculation_type_map", {})
+    monkeypatch.setattr(ctd, "symbol_pnl_conversion_fee_rate_map", {})
     monkeypatch.setattr(
         ctd.Protobuf,
         "extract",
@@ -316,6 +322,12 @@ def test_symbol_details_preserve_protocol_volume_metadata(monkeypatch) -> None:
                     minVolume=100,       # 1.00 measurement unit = 0.01 lot
                     stepVolume=100,
                     maxVolume=1_000_000,
+                    swapLong=-0.624,
+                    swapShort=0.238,
+                    commission=2250,
+                    commissionType=1,
+                    swapCalculationType=0,
+                    pnlConversionFeeRate=0,
                 )
             ]
         ),
@@ -328,6 +340,11 @@ def test_symbol_details_preserve_protocol_volume_metadata(monkeypatch) -> None:
     assert ctd.symbol_step_volume_map[7] == 100
     assert ctd.symbol_max_volume_map[7] == 1_000_000
     assert ctd.volume_lots_to_units(7, 0.01) == 100
+    assert ctd.symbol_swap_long_map[7] == -0.624
+    assert ctd.symbol_swap_short_map[7] == 0.238
+    assert ctd.symbol_commission_map[7] == 2250
+    assert ctd.symbol_commission_type_map[7] == 1
+    assert ctd.symbol_swap_calculation_type_map[7] == 0
 
 
 def test_demo_symbol_execution_readiness_waits_for_full_contract(monkeypatch) -> None:
