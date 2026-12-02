@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field, model_validator
 from backend.config import resolve_jev_mode
 from backend.core.clock import SYSTEM_CLOCK
 
-
 SignalValue = Literal["long", "short", "flat", "no_trade"]
 BrokerVenue = Literal["ctrader", "alpaca"]
 AlpacaAssetClass = Literal["us_equity", "crypto"]
@@ -236,9 +235,9 @@ class EngineConfig(BaseModel):
     # agent/symbol (cold start), use this lower probability threshold so the
     # pipeline can generate trades and fill the learning history.
     jev_learning_min_probability: float = Field(default=0.40, ge=0.0, le=1.0)
-    # Enable the cold-start Jev probability override. Set False to keep
-    # config.jev_min_probability enforced even without learning history.
+    # Cold-start override on/off (False keeps jev_min_probability enforced).
     jev_cold_start_enabled: bool = True
+    jev_veto_policy: Literal["absolute", "confidence_gated"] = "absolute"
     max_drawdown_from_hwm_pct: float = Field(default=8.0, gt=0.0, le=100.0)
     max_total_exposure_pct: float = Field(default=30.0, gt=0.0, le=100.0)
     max_correlated_exposure_pct: float = Field(default=15.0, gt=0.0, le=100.0)

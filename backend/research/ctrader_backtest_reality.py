@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from ctrader_open_api.messages.OpenApiMessages_pb2 import ProtoOATraderReq
-
 import backend.ctrader_client as ctd
 from backend.services.broker_reality import InstrumentReality, reality_from_broker_contract
 
@@ -19,7 +17,7 @@ def load_broker_realities(adapter: Any, symbols: list[str]) -> dict[str, Instrum
 
     raw = ctd.wait_for_deferred(
         ctd.client.send(
-            ProtoOATraderReq(ctidTraderAccountId=ctd.ACCOUNT_ID),
+            ctd.ProtoOATraderReq(ctidTraderAccountId=ctd.ACCOUNT_ID),
             responseTimeoutInSeconds=10,
         ),
         timeout=12,

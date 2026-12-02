@@ -1,6 +1,5 @@
 # backend/ctrader_client.py
 # ---------------------------------------------------------------------------
-
 from ctrader_open_api import Client, Protobuf, TcpProtocol, EndPoints
 from ctrader_open_api.messages.OpenApiMessages_pb2 import (
     ProtoOAApplicationAuthReq,
@@ -21,6 +20,9 @@ from ctrader_open_api.messages.OpenApiMessages_pb2 import (
     ProtoOADealListByPositionIdReq,
     ProtoOADealListReq,
     ProtoOAOrderListReq,
+    ProtoOASubscribeSpotsReq,
+    ProtoOAUnsubscribeSpotsReq,
+    ProtoOAExpectedMarginReq,
 )
 from ctrader_open_api.messages.OpenApiModelMessages_pb2 import (
     ProtoOAOrderType,
@@ -28,27 +30,35 @@ from ctrader_open_api.messages.OpenApiModelMessages_pb2 import (
     ProtoOATrendbarPeriod,
 )
 from google.protobuf.json_format import MessageToDict
-
 from twisted.application.internet import ClientService
 from twisted.internet import reactor
-import asyncio
+import calendar
+import json
 import os
 import threading
 import time
 from collections import deque
-from datetime import datetime, timezone, timedelta
-import calendar, time, threading, os, json, math
-
+from datetime import datetime, timedelta, timezone
 # Try to find a .env (root), otherwise fall back to backend/.env.
 # On Windows, cTrader secrets are read from Windows Credential Manager first;
 # environment variables remain a non-Windows/CI fallback.
 from dotenv import load_dotenv, find_dotenv
 from backend.security.credential_store import get_ctrader_secret
 from backend.core.clock import resolve_clock, utc_timestamp
-
+from backend.services.ctrader_contracts import (
+    HistoricalRows,
+    PRICE_FACTOR,
+    collect_historical_pages,
+    decode_spot_price,
+    decode_trendbar,
+    fetch_paginated,
+    fetch_with_fallback,
+    expected_margin as expected_margin_read,
+    reconcile_snapshot,
+    send_read_event,
+)
 dotenv_path = find_dotenv() or "backend/.env"
 load_dotenv(dotenv_path)
-
 # ── Credentials & client ───────────────────────────────────────────────────
 CLIENT_ID     = get_ctrader_secret("CTRADER_CLIENT_ID")
 CLIENT_SECRET = get_ctrader_secret("CTRADER_CLIENT_SECRET")
@@ -66,24 +76,40 @@ except (TypeError, ValueError):
 HOST_TYPE     = (os.getenv("CTRADER_HOST_TYPE") or "demo").lower()
 if HOST_TYPE not in {"demo", "live"}:
     HOST_TYPE = "demo"
-
-
 class _TradeAgentTcpProtocol(TcpProtocol):
     """Isolate OpenApiPy transport state per connection.
-
     Upstream TcpProtocol keeps its outbound queue/task/timestamp as class
     attributes. With simultaneous Live + Demo clients that makes different
     sockets share the same send queue, so a Demo probe request can be emitted
     by the Live protocol. Shadow those fields on each protocol instance.
     """
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._send_queue = deque([])
         self._send_task = None
         self._lastSendMessageTime = None
-
-
+        self._last_send_monotonic = None
+    # Spotware's FAQ recommends an application heartbeat at least every 10s.
+    # OpenApiPy 0.9.x hard-codes a 20s idle threshold, so keep the official
+    # queue semantics but tighten the threshold locally.
+    _HEARTBEAT_INTERVAL_SECONDS = 8.0
+    def _sendStrings(self):
+        size = len(self._send_queue)
+        if size == 0:
+            if (
+                self._last_send_monotonic is None
+                or time.perf_counter() - self._last_send_monotonic >= self._HEARTBEAT_INTERVAL_SECONDS
+            ):
+                self.heartbeat()
+                self._last_send_monotonic = time.perf_counter()
+            return
+        for _ in range(min(size, self.factory.numberOfMessagesToSendPerSecond)):
+            is_canceled, data = self._send_queue.popleft()
+            if is_canceled is not None and is_canceled():
+                continue
+            self.sendString(data)
+        self._lastSendMessageTime = None
+        self._last_send_monotonic = time.perf_counter()
 def _new_client(host_type: str):
     host = (
         EndPoints.PROTOBUF_LIVE_HOST
@@ -91,11 +117,8 @@ def _new_client(host_type: str):
         else EndPoints.PROTOBUF_DEMO_HOST
     )
     return Client(host, EndPoints.PROTOBUF_PORT, _TradeAgentTcpProtocol)
-
-
 client = _new_client(HOST_TYPE)
 CLIENT_HOST_TYPE = HOST_TYPE
-
 # ── symbol maps ────────────────────────────────────────────────────────────
 symbol_map            : dict[int, str] = {}   # {id: name}
 symbol_name_to_id     : dict[str, int] = {}   # {name.upper(): id}
@@ -105,20 +128,27 @@ symbol_min_volume_map : dict[int, int] = {}   # {id: minimum volume in API units
 symbol_step_volume_map: dict[int, int] = {}   # {id: step volume in API units}
 symbol_max_volume_map: dict[int, int] = {}   # {id: maximum volume in units}
 symbol_lot_size_map: dict[int, float] = {}   # {id: one lot's underlying units}
+symbol_base_asset_map: dict[int, int] = {}   # {id: base asset id}
+symbol_quote_asset_map: dict[int, int] = {}  # {id: quote asset id}
+symbol_swap_long_map: dict[int, float] = {}  # {id: broker raw swap-long value}
+symbol_swap_short_map: dict[int, float] = {}  # {id: broker raw swap-short value}
+symbol_commission_map: dict[int, int] = {}  # {id: broker raw symbol commission}
+symbol_commission_type_map: dict[int, int] = {}  # {id: ProtoOACommissionType enum}
+symbol_swap_calculation_type_map: dict[int, int] = {}  # {id: ProtoOASwapCalculationType enum}
+symbol_pnl_conversion_fee_rate_map: dict[int, int] = {}  # {id: broker raw conversion fee rate}
 symbol_min_verified: dict[int, bool] = {}     # {id: True if learned from broker error}
 symbol_step_verified: dict[int, bool] = {}    # {id: True if learned from broker error}
 SYMBOL_METADATA_READY: bool = False        # full contract metadata loaded for current session
-
 # Optional fallback if cTrader rejects symbol list (e.g., invalid credentials or maintenance)
 _fallback_symbols_cfg = os.getenv("CTRADER_FALLBACK_SYMBOLS", "XAUUSD,EURUSD,GBPUSD,US500").strip()
 FALLBACK_SYMBOLS = [s.strip().upper() for s in _fallback_symbols_cfg.split(",") if s.strip()]
-
 # connection state
 CONNECTED = False
 AUTHORIZED = False
 AUTH_ERROR = None
 LAST_AUTH_ATTEMPT_AT = None
 ACCOUNT_IS_DEMO: bool | None = None
+ACCOUNT_TYPE: str | None = None  # HEDGED or NETTED, as reported by ProtoOAAccountAuthRes
 ACCOUNT_VERIFICATION_ERROR: str | None = None
 AVAILABLE_ACCOUNTS: list[dict[str, object]] = []
 _DEMO_DIRECTORY_PROBE_CLIENT = None
@@ -129,40 +159,34 @@ ACCOUNT_SWITCH_IN_PROGRESS: bool = False
 ACCOUNT_SWITCH_TARGET_ID: int | None = None
 ACCOUNT_SWITCH_ERROR: str | None = None
 _transport_lock = threading.Lock()
-
 _asset_name_cache: dict[int, str] = {}
 _asset_cache_account_id: int | None = None
 _asset_cache_lock = threading.Lock()
-
-_PRICE_FACTOR = 100_000
+_PRICE_FACTOR = PRICE_FACTOR
 _PROTOCOL_VOLUME_SCALE = 100       # cTrader volume fields are cents of measurement units.
 _AUTH_RESPONSE_TIMEOUT_SECONDS = 15   # Cross-host auth can exceed the library's 5s default.
-
-
+_HISTORICAL_READ_BUDGET = threading.BoundedSemaphore(1)
+_COMMON_READ_BUDGET = threading.BoundedSemaphore(4)
 def _request_client_msg_id(stage: str, account_id: int | None = None) -> str:
     """Create a correlation id that is safe to expose in diagnostics."""
     account_part = str(int(account_id)) if account_id is not None else "none"
     return f"tradeagent:{stage}:{account_part}:{time.monotonic_ns()}"
-
-
 # Track the last order's symbol so we can reconcile broker-side volume
 # requirements if an immediate TRADING_BAD_VOLUME error arrives.
 _LAST_ORDER_CTX: dict[str, int] = {"symbol_id": -1}
-
+_SPOT_QUOTES: dict[int, dict[str, object]] = {}
+_SPOT_QUOTES_EVENT = threading.Event()
 def _normalize_host_type(value: str) -> str:
     host_type = str(value or "").strip().lower()
     if host_type not in {"demo", "live"}:
         raise ValueError("cTrader account type must be 'demo' or 'live'.")
     return host_type
-
-
 def _account_id_int(value) -> int | None:
     try:
         account_id = int(value)
     except (TypeError, ValueError):
         return None
     return account_id if account_id > 0 else None
-
 
 def _refresh_account_flags() -> None:
     desired = _account_id_int(ACCOUNT_ID)
@@ -191,6 +215,14 @@ def _clear_symbol_metadata() -> None:
     symbol_step_volume_map.clear()
     symbol_max_volume_map.clear()
     symbol_lot_size_map.clear()
+    symbol_base_asset_map.clear()
+    symbol_quote_asset_map.clear()
+    symbol_swap_long_map.clear()
+    symbol_swap_short_map.clear()
+    symbol_commission_map.clear()
+    symbol_commission_type_map.clear()
+    symbol_swap_calculation_type_map.clear()
+    symbol_pnl_conversion_fee_rate_map.clear()
     symbol_min_verified.clear()
     symbol_step_verified.clear()
     SYMBOL_METADATA_READY = False
@@ -222,26 +254,20 @@ def _px_sym(symbol_id: int | None, x):
         return float(x)
 
 def _decode_px(symbol_id: int | None, raw):
-    """Decode cTrader price; avoid over-dividing indices like US30.
-    Divide only if value looks like a scaled integer using moneyDigits."""
+    """Decode an absolute cTrader price.
+
+    ProtoOAPosition/ProtoOAOrder/ProtoOADeal prices are decimal doubles.
+    ``moneyDigits`` applies only to monetary fields; using it as a price
+    decoder silently corrupts instruments such as indices and metals.
+    """
     if raw is None:
         return None
     try:
         v = float(raw)
     except Exception:
         return raw
-    try:
-        sid = int(symbol_id) if symbol_id is not None else None
-        md = int(symbol_money_digits_map.get(sid, symbol_digits_map.get(sid, 2))) if sid is not None else 2
-    except Exception:
-        md = 2
-    try:
-        threshold = float(10 ** (md + 3))
-    except Exception:
-        threshold = 100000.0
-    if v >= threshold:
-        return v / (10 ** md)
     return v
+
 
 def _price_factor_for_symbol(symbol_id: int | None) -> int:
     """Return price scaling factor: prefer moneyDigits if known; else digits; fallback 1e5."""
@@ -255,6 +281,21 @@ def _price_factor_for_symbol(symbol_id: int | None) -> int:
         return 10 ** d
     except Exception:
         return _PRICE_FACTOR
+
+
+_decode_spot_price = decode_spot_price
+_decode_trendbar = decode_trendbar
+
+
+def _send_read_event(request, label: str, *, timeout: float = 25.0, historical: bool = False):
+    return send_read_event(
+        request, label, client=client, wait_for_deferred=wait_for_deferred,
+        protobuf=Protobuf, budget=_HISTORICAL_READ_BUDGET,
+        common_budget=_COMMON_READ_BUDGET, timeout=timeout, historical=historical,
+    )
+
+
+_collect_historical_pages = collect_historical_pages
 
 def normalize_sltp_for_side(*, side: str, entry_price: float | None, sl: float | None, tp: float | None) -> tuple[float | None, float | None]:
     """Return (sl, tp) corrected for order side using entry_price as a hint.
@@ -476,6 +517,10 @@ def symbols_response_cb(res, source_client=None, expected_account_id: int | None
         digits = getattr(s, "digits", getattr(s, "pipPosition", 5))
         symbol_map[s.symbolId]                  = s.symbolName
         symbol_name_to_id[s.symbolName.upper()] = s.symbolId
+        for field_name, target in (("baseAssetId", symbol_base_asset_map), ("quoteAssetId", symbol_quote_asset_map)):
+            value = getattr(s, field_name, None)
+            if value is not None and int(value or 0) > 0:
+                target[int(s.symbolId)] = int(value)
         symbol_digits_map[s.symbolId]           = digits
         min_vol_raw = getattr(s, "minVolume", None) or getattr(s, "min_volume", None)
         step_vol_raw = getattr(s, "stepVolume", None) or getattr(s, "step_volume", None)
@@ -485,14 +530,12 @@ def symbols_response_cb(res, source_client=None, expected_account_id: int | None
         min_api = int(min_vol_raw) if min_vol_raw is not None else 1
         step_api = int(step_vol_raw) if step_vol_raw is not None else min_api
         max_api = int(max_vol_raw) if max_vol_raw is not None else max(min_api, step_api)
-        
         symbol_min_volume_map[s.symbolId] = min_api
         symbol_step_volume_map[s.symbolId] = step_api
         symbol_max_volume_map[s.symbolId] = max_api
         symbol_min_verified[s.symbolId] = False
         symbol_step_verified[s.symbolId] = False
         loaded += 1
-
     if loaded == 0:
         _install_fallback_symbols("empty symbol list")
     else:
@@ -515,8 +558,6 @@ def symbols_response_cb(res, source_client=None, expected_account_id: int | None
                 expected_account_id,
             ),
         )
-
-
 def symbol_details_response_cb(res, source_client=None, expected_account_id: int | None = None):
     global SYMBOL_METADATA_READY
     if not _is_current_session(source_client, expected_account_id):
@@ -527,10 +568,13 @@ def symbol_details_response_cb(res, source_client=None, expected_account_id: int
         err = f"{getattr(payload, 'errorCode', 'ERR')} {getattr(payload, 'description', '').strip()}".strip()
         print(f"[WARN] Full symbol contract metadata unavailable: {err or 'ProtoOAErrorRes'}")
         return
-
     detailed = 0
     for item in getattr(payload, "symbol", []):
         sid = int(item.symbolId)
+        for field_name, target in (("baseAssetId", symbol_base_asset_map), ("quoteAssetId", symbol_quote_asset_map)):
+            value = getattr(item, field_name, None)
+            if value is not None and int(value or 0) > 0:
+                target[sid] = int(value)
         digits = getattr(item, "digits", None)
         lot_size_raw = getattr(item, "lotSize", None)
         min_volume_raw = getattr(item, "minVolume", None)
@@ -551,6 +595,25 @@ def symbol_details_response_cb(res, source_client=None, expected_account_id: int
             symbol_step_verified[sid] = True
         if max_volume_raw is not None:
             symbol_max_volume_map[sid] = int(max_volume_raw)
+        for field_name, target in (
+            ("swapLong", symbol_swap_long_map),
+            ("swapShort", symbol_swap_short_map),
+        ):
+            value = getattr(item, field_name, None)
+            if value is not None:
+                target[sid] = float(value)
+        commission_raw = getattr(item, "commission", None)
+        if commission_raw is not None:
+            symbol_commission_map[sid] = int(commission_raw)
+        commission_type = getattr(item, "commissionType", None)
+        if commission_type is not None:
+            symbol_commission_type_map[sid] = int(commission_type)
+        swap_calc_type = getattr(item, "swapCalculationType", None)
+        if swap_calc_type is not None:
+            symbol_swap_calculation_type_map[sid] = int(swap_calc_type)
+        pnl_fee_rate = getattr(item, "pnlConversionFeeRate", None)
+        if pnl_fee_rate is not None:
+            symbol_pnl_conversion_fee_rate_map[sid] = int(pnl_fee_rate)
         if (
             lot_size_raw
             and min_volume_raw is not None
@@ -561,14 +624,27 @@ def symbol_details_response_cb(res, source_client=None, expected_account_id: int
     expected = len(symbol_map)
     SYMBOL_METADATA_READY = expected > 0 and detailed == expected
     print(f"[DEBUG] Loaded complete contract metadata for {detailed}/{expected} symbols.")
-
 def account_auth_cb(_, source_client=None, expected_account_id: int | None = None):
-    global AUTHORIZED, AUTH_ERROR, ACTIVE_ACCOUNT_ID, ACTIVE_HOST_TYPE
+    global AUTHORIZED, AUTH_ERROR, ACTIVE_ACCOUNT_ID, ACTIVE_HOST_TYPE, ACCOUNT_TYPE
     global ACCOUNT_SWITCH_IN_PROGRESS, ACCOUNT_SWITCH_TARGET_ID, ACCOUNT_SWITCH_ERROR
     global ACCOUNT_VERIFICATION_ERROR, LAST_AUTH_ATTEMPT_AT
     if not _is_current_session(source_client, expected_account_id):
         return None
     active_client = source_client or client
+    try:
+        payload = Protobuf.extract(_) if _ is not None else None
+    except Exception:
+        # Unit fakes and older SDK callbacks may provide no protobuf envelope;
+        # authorization state is still valid, while accountType is optional.
+        payload = _
+    account_type_raw = getattr(payload, "accountType", None)
+    if account_type_raw is not None:
+        try:
+            ACCOUNT_TYPE = payload.DESCRIPTOR.fields_by_name["accountType"].enum_type.values_by_number[
+                int(account_type_raw)
+            ].name
+        except Exception:
+            ACCOUNT_TYPE = str(account_type_raw).upper()
     active_account_id = _account_id_int(expected_account_id or ACCOUNT_ID)
     if (
         AUTHORIZED
@@ -600,7 +676,6 @@ def account_auth_cb(_, source_client=None, expected_account_id: int | None = Non
         # overlap with teardown of the previous Demo transport and interfere with
         # the sensitive Live auth sequence.
         _start_demo_directory_probe()
-
     # Phase 1: Fetch asset classes
     req = ProtoOAAssetClassListReq(
         ctidTraderAccountId=active_account_id,
@@ -617,8 +692,6 @@ def account_auth_cb(_, source_client=None, expected_account_id: int | None = Non
             active_account_id,
         ),
     )
-
-
 def asset_class_response_cb(res, source_client=None, expected_account_id: int | None = None):
     if not _is_current_session(source_client, expected_account_id):
         return None
@@ -643,7 +716,6 @@ def asset_class_response_cb(res, source_client=None, expected_account_id: int | 
             account_id,
         ),
     )
-
 def _apply_account_directory(accounts) -> None:
     AVAILABLE_ACCOUNTS.clear()
     for account in accounts:
@@ -666,8 +738,6 @@ def _apply_account_directory(accounts) -> None:
             }
         )
     _refresh_account_flags()
-
-
 def account_list_response_cb(res, source_client=None):
     global ACCOUNT_IS_DEMO, ACCOUNT_VERIFICATION_ERROR, AUTH_ERROR
     if source_client is not None and source_client is not client:
@@ -677,7 +747,6 @@ def account_list_response_cb(res, source_client=None):
     accounts = list(getattr(payload, "ctidTraderAccount", []) or [])
     _apply_account_directory(accounts)
     print(f"[CTRADER DIRECTORY] demo host returned {len(accounts)} token-granted account(s).")
-
     selected = next(
         (
             account
@@ -697,7 +766,6 @@ def account_list_response_cb(res, source_client=None):
             ACCOUNT_SWITCH_ERROR = ACCOUNT_VERIFICATION_ERROR
         print(f"[SAFETY] {ACCOUNT_VERIFICATION_ERROR}")
         return None
-
     is_live = bool(getattr(selected, "isLive", True))
     ACCOUNT_IS_DEMO = not is_live
     expected_host = "live" if is_live else "demo"
@@ -708,7 +776,6 @@ def account_list_response_cb(res, source_client=None):
         )
     else:
         ACCOUNT_VERIFICATION_ERROR = None
-
     _refresh_account_flags()
     if ACCOUNT_VERIFICATION_ERROR:
         AUTH_ERROR = ACCOUNT_VERIFICATION_ERROR
@@ -718,7 +785,6 @@ def account_list_response_cb(res, source_client=None):
             ACCOUNT_SWITCH_ERROR = ACCOUNT_VERIFICATION_ERROR
         print(f"[SAFETY] {ACCOUNT_VERIFICATION_ERROR}")
         return None
-
     account_id = int(ACCOUNT_ID)
     req = ProtoOAAccountAuthReq(
         ctidTraderAccountId=account_id,
@@ -737,8 +803,6 @@ def account_list_response_cb(res, source_client=None):
             stage=f"cTrader {expected_host} account auth {account_id}",
         ),
     )
-
-
 def account_list_error_cb(failure, source_client=None):
     global ACCOUNT_IS_DEMO, ACCOUNT_VERIFICATION_ERROR, AUTH_ERROR
     global ACCOUNT_SWITCH_IN_PROGRESS, ACCOUNT_SWITCH_TARGET_ID, ACCOUNT_SWITCH_ERROR
@@ -754,14 +818,9 @@ def account_list_error_cb(failure, source_client=None):
         ACCOUNT_SWITCH_ERROR = ACCOUNT_VERIFICATION_ERROR
     print(f"[SAFETY] {ACCOUNT_VERIFICATION_ERROR}")
     return failure
-
-
-
 def _demo_directory_probe_is_current(probe_client) -> bool:
     with _demo_directory_probe_lock:
         return _DEMO_DIRECTORY_PROBE_CLIENT is probe_client
-
-
 def _finish_demo_directory_probe(probe_client, *, error: str | None = None) -> None:
     global _DEMO_DIRECTORY_PROBE_CLIENT
     with _demo_directory_probe_lock:
@@ -771,8 +830,6 @@ def _finish_demo_directory_probe(probe_client, *, error: str | None = None) -> N
     _stop_client_service(probe_client)
     if error:
         print(f"[WARN] cTrader demo account-directory probe failed: {error}")
-
-
 def _cancel_demo_directory_probe() -> bool:
     global _DEMO_DIRECTORY_PROBE_CLIENT
     with _demo_directory_probe_lock:
@@ -782,8 +839,6 @@ def _cancel_demo_directory_probe() -> bool:
         return False
     _stop_client_service(probe_client)
     return True
-
-
 def _demo_directory_probe_error(failure, probe_client, *, stage: str):
     if not _demo_directory_probe_is_current(probe_client):
         return None
@@ -792,8 +847,6 @@ def _demo_directory_probe_error(failure, probe_client, *, stage: str):
         return None
     _finish_demo_directory_probe(probe_client, error=f"{stage}: {failure}")
     return None
-
-
 def _demo_directory_probe_send_account_list(probe_client):
     if not _demo_directory_probe_is_current(probe_client):
         return None
@@ -816,8 +869,6 @@ def _demo_directory_probe_send_account_list(probe_client):
             stage="account_list",
         ),
     )
-
-
 def _demo_directory_probe_message_received(source_client, message, probe_client) -> None:
     if source_client is not probe_client or not _demo_directory_probe_is_current(probe_client):
         return
@@ -825,15 +876,12 @@ def _demo_directory_probe_message_received(source_client, message, probe_client)
         payload = Protobuf.extract(message)
     except Exception:
         return
-
     message_name = payload.__class__.__name__
     stage = str(getattr(probe_client, "_tradeagent_directory_stage", ""))
-
     if message_name == "ProtoOAApplicationAuthRes":
         if stage == "app_auth":
             _demo_directory_probe_send_account_list(probe_client)
         return
-
     if message_name == "ProtoOAGetAccountListByAccessTokenRes":
         if stage == "account_list":
             accounts = list(getattr(payload, "ctidTraderAccount", []) or [])
@@ -844,10 +892,8 @@ def _demo_directory_probe_message_received(source_client, message, probe_client)
             )
             _finish_demo_directory_probe(probe_client)
         return
-
     if message_name != "ProtoOAErrorRes":
         return
-
     client_msg_id = str(getattr(message, "clientMsgId", None) or "")
     expected_msg_id = str(
         getattr(probe_client, "_tradeagent_directory_client_msg_id", "") or ""
@@ -880,8 +926,6 @@ def _demo_directory_probe_message_received(source_client, message, probe_client)
         probe_client,
         error=f"{stage or 'unknown'}: cTrader error {error_code} {description}".strip(),
     )
-
-
 def _demo_directory_probe_connected(connected_client, probe_client):
     if connected_client is not probe_client or not _demo_directory_probe_is_current(probe_client):
         return None
@@ -902,16 +946,12 @@ def _demo_directory_probe_connected(connected_client, probe_client):
             stage="app_auth",
         ),
     )
-
-
 def _demo_directory_probe_disconnected(disconnected_client, reason, probe_client) -> None:
     if disconnected_client is probe_client and _demo_directory_probe_is_current(probe_client):
         _finish_demo_directory_probe(
             probe_client,
             error=f"disconnected before account discovery completed: {reason}",
         )
-
-
 def _start_demo_directory_probe() -> bool:
     """Refresh the token-granted account directory through cTrader's Demo endpoint."""
     global _DEMO_DIRECTORY_PROBE_CLIENT
@@ -922,7 +962,6 @@ def _start_demo_directory_probe() -> bool:
             return False
         probe_client = _new_client("demo")
         _DEMO_DIRECTORY_PROBE_CLIENT = probe_client
-
     probe_client.setConnectedCallback(
         lambda connected_client: _demo_directory_probe_connected(
             connected_client,
@@ -949,8 +988,6 @@ def _start_demo_directory_probe() -> bool:
         _finish_demo_directory_probe(probe_client, error=str(exc))
         return False
     return True
-
-
 def app_auth_cb(_, source_client=None):
     global LAST_AUTH_ATTEMPT_AT, ACCOUNT_IS_DEMO, ACCOUNT_VERIFICATION_ERROR
     if source_client is not None and source_client is not client:
@@ -958,7 +995,6 @@ def app_auth_cb(_, source_client=None):
     active_client = source_client or client
     LAST_AUTH_ATTEMPT_AT = resolve_clock(None).now().replace(tzinfo=timezone.utc)
     ACCOUNT_VERIFICATION_ERROR = None
-
     if CLIENT_HOST_TYPE == "live":
         # Spotware's own multi-environment sample obtains the token account
         # directory through the Demo client. Authenticate the selected Live
@@ -987,7 +1023,6 @@ def app_auth_cb(_, source_client=None):
                 stage=f"cTrader live account auth {account_id}",
             ),
         )
-
     AVAILABLE_ACCOUNTS.clear()
     ACCOUNT_IS_DEMO = None
     req = ProtoOAGetAccountListByAccessTokenReq(
@@ -997,10 +1032,8 @@ def app_auth_cb(_, source_client=None):
         lambda response: account_list_response_cb(response, active_client),
         lambda failure: account_list_error_cb(failure, active_client),
     )
-
-
 def _on_connected(connected_client):
-    global CONNECTED, AUTHORIZED, AUTH_ERROR, ACCOUNT_IS_DEMO, ACCOUNT_VERIFICATION_ERROR
+    global CONNECTED, AUTHORIZED, AUTH_ERROR, ACCOUNT_IS_DEMO, ACCOUNT_TYPE, ACCOUNT_VERIFICATION_ERROR
     if connected_client is not client:
         return
     _clear_asset_cache()
@@ -1009,6 +1042,7 @@ def _on_connected(connected_client):
     AUTHORIZED = False
     AUTH_ERROR = None
     ACCOUNT_IS_DEMO = None
+    ACCOUNT_TYPE = None
     ACCOUNT_VERIFICATION_ERROR = None
     host_type = CLIENT_HOST_TYPE
     print(f"[CTRADER AUTH] connected host={host_type}; sending application auth.")
@@ -1025,10 +1059,8 @@ def _on_connected(connected_client):
             stage=f"cTrader {host_type} application auth",
         ),
     )
-
-
 def _on_disconnected(disconnected_client, reason):
-    global CONNECTED, AUTHORIZED, ACCOUNT_IS_DEMO, ACTIVE_ACCOUNT_ID, ACTIVE_HOST_TYPE
+    global CONNECTED, AUTHORIZED, ACCOUNT_IS_DEMO, ACCOUNT_TYPE, ACTIVE_ACCOUNT_ID, ACTIVE_HOST_TYPE
     if disconnected_client is not client:
         return
     _clear_asset_cache()
@@ -1037,14 +1069,12 @@ def _on_disconnected(disconnected_client, reason):
     CONNECTED = False
     AUTHORIZED = False
     ACCOUNT_IS_DEMO = None
+    ACCOUNT_TYPE = None
     ACTIVE_ACCOUNT_ID = None
     ACTIVE_HOST_TYPE = None
     print("[INFO] Disconnected:", reason)
-
-
 def _log_event(event) -> None:
     name = getattr(event, "__class__", type("x", (), {})).__name__
-
     large_collection_attrs = {
         "ProtoOASymbolsListRes": "symbol",
         "ProtoOASymbolByIdRes": "symbol",
@@ -1056,7 +1086,6 @@ def _log_event(event) -> None:
         items = getattr(event, attr_name, []) or []
         print(f"[CTRADER EVENT] {name}: count={len(items)}")
         return
-
     if name == "ProtoOAGetTrendbarsRes":
         bars = getattr(event, "trendbar", []) or []
         first = bars[0] if bars else None
@@ -1073,13 +1102,11 @@ def _log_event(event) -> None:
         )
         print(f"[CTRADER TREND] bars={len(bars)} ts_range={first_ts}->{last_ts}")
         return
-
     try:
         payload = MessageToDict(event, preserving_proto_field_name=True)
     except Exception as e:
         payload = {"decode_error": str(e)}
     summary = _format_payload(payload)
-
     if name == "ProtoOAExecutionEvent":
         print(f"[CTRADER EXECUTION] {summary}")
     elif name == "ProtoOAErrorRes":
@@ -1128,7 +1155,6 @@ def _log_event(event) -> None:
     else:
         print(f"[CTRADER EVENT] {name}: {summary}")
 
-
 def _redact_sensitive_payload(value):
     """Remove credential material before broker messages are written to logs."""
     sensitive_keys = {
@@ -1148,7 +1174,6 @@ def _redact_sensitive_payload(value):
     if isinstance(value, tuple):
         return tuple(_redact_sensitive_payload(item) for item in value)
     return value
-
 
 def _format_payload(payload) -> str:
     payload = _redact_sensitive_payload(payload)
@@ -1187,6 +1212,19 @@ def _configure_client_callbacks(target_client) -> None:
         except Exception as e:
             print(f"[CTRADER EVENT] decode_error: {e}")
             return
+        if event.__class__.__name__ == "ProtoOASpotEvent":
+            sid = int(getattr(event, "symbolId", 0) or 0)
+            if sid > 0 and int(getattr(event, "ctidTraderAccountId", 0) or 0) == int(ACCOUNT_ID):
+                bid_raw = int(getattr(event, "bid", 0) or 0)
+                ask_raw = int(getattr(event, "ask", 0) or 0)
+                if bid_raw > 0 and ask_raw > 0:
+                    _SPOT_QUOTES[sid] = {
+                        "symbol": symbol_map.get(sid, str(sid)),
+                        "bid": _decode_spot_price(bid_raw),
+                        "ask": _decode_spot_price(ask_raw),
+                        "timestamp": int(getattr(event, "timestamp", 0) or 0),
+                    }
+                    _SPOT_QUOTES_EVENT.set()
         _log_event(event)
         if event.__class__.__name__ == "ProtoOAExecutionEvent":
             # Capture immutable evidence off the Twisted reactor. A database
@@ -1273,7 +1311,7 @@ def configure_target_account(account_id: int, account_type: str) -> None:
 
 
 def _switch_account_on_reactor(account_id: int, account_type: str) -> None:
-    global client, CLIENT_HOST_TYPE, ACCOUNT_IS_DEMO
+    global client, CLIENT_HOST_TYPE, ACCOUNT_IS_DEMO, ACCOUNT_TYPE
     target_host = _normalize_host_type(account_type)
     target_id = int(account_id)
     current_client = client
@@ -1324,7 +1362,7 @@ def _switch_account_on_reactor(account_id: int, account_type: str) -> None:
 
 def switch_account(account_id: int, account_type: str) -> dict[str, object]:
     """Begin a fail-closed account switch without restarting Twisted's reactor."""
-    global ACCOUNT_ID, HOST_TYPE, AUTHORIZED, AUTH_ERROR, ACCOUNT_IS_DEMO
+    global ACCOUNT_ID, HOST_TYPE, AUTHORIZED, AUTH_ERROR, ACCOUNT_IS_DEMO, ACCOUNT_TYPE
     global ACTIVE_ACCOUNT_ID, ACTIVE_HOST_TYPE
     global ACCOUNT_SWITCH_IN_PROGRESS, ACCOUNT_SWITCH_TARGET_ID, ACCOUNT_SWITCH_ERROR
     global ACCOUNT_VERIFICATION_ERROR, CONNECTED
@@ -1366,6 +1404,7 @@ def switch_account(account_id: int, account_type: str) -> dict[str, object]:
         AUTHORIZED = False
         AUTH_ERROR = "cTrader account switch in progress."
         ACCOUNT_IS_DEMO = None
+        ACCOUNT_TYPE = None
         ACCOUNT_VERIFICATION_ERROR = "cTrader account switch in progress."
         ACTIVE_ACCOUNT_ID = None
         ACTIVE_HOST_TYPE = None
@@ -1489,10 +1528,6 @@ def _trendbar_lookback_minutes(tf: str, n: int | None) -> int:
 # ── OHLC fetch (local event; handles errors; timeout) ──────────────────────
 # --- replace get_ohlc_data() body with this version ---
 def get_ohlc_data(symbol: str, tf: str = "D1", n: int = 10):
-    ev = threading.Event()
-    out: list[dict] = []
-    err_txt = None
-
     sid = symbol_name_to_id.get(symbol.upper())
     if sid is None:
         raise ValueError(f"Unknown symbol '{symbol}'")
@@ -1501,73 +1536,29 @@ def get_ohlc_data(symbol: str, tf: str = "D1", n: int = 10):
     buffer_minutes = _trendbar_lookback_minutes(tf, n)
     from_time = now - timedelta(minutes=buffer_minutes)
 
-    req = ProtoOAGetTrendbarsReq(
-        symbolId=sid,
-        ctidTraderAccountId=ACCOUNT_ID,
-        period=getattr(ProtoOATrendbarPeriod, tf),
-        fromTimestamp=int(calendar.timegm(from_time.utctimetuple())) * 1000,
-        toTimestamp=int(calendar.timegm(now.utctimetuple())) * 1000,
+    start_ms = int(calendar.timegm(from_time.utctimetuple())) * 1000
+    end_ms = int(calendar.timegm(now.utctimetuple())) * 1000
+
+    from_time_fb = now - timedelta(days=60)
+    fb_start = int(calendar.timegm(from_time_fb.utctimetuple())) * 1000
+    event_rows = fetch_with_fallback(
+        request_factory=lambda page_start, page_end: ProtoOAGetTrendbarsReq(
+            symbolId=sid, ctidTraderAccountId=ACCOUNT_ID,
+            period=getattr(ProtoOATrendbarPeriod, tf),
+            fromTimestamp=page_start, toTimestamp=page_end,
+        ),
+        rows_attr="trendbar", start_ms=start_ms, end_ms=end_ms,
+        fallback_start_ms=fb_start, timestamp_fields=("utcTimestampInMinutes",),
+        key_fields=("utcTimestampInMinutes",), label=f"cTrader trendbars {symbol} {tf}",
+        send_page=_send_read_event, timestamp_multiplier=60_000,
     )
 
-    def _tb(tb):
-        ts = datetime.fromtimestamp(tb.utcTimestampInMinutes * 60, timezone.utc)
-        return dict(
-            time=ts.isoformat(),
-            open=(tb.low + tb.deltaOpen)/100_000,
-            high=(tb.low + tb.deltaHigh)/100_000,
-            low=tb.low/100_000,
-            close=(tb.low + tb.deltaClose)/100_000,
-            volume=tb.volume,
-        )
-
-    def _ok(res):
-        nonlocal err_txt
-        obj = Protobuf.extract(res)
-        # Got an API error, not trendbars
-        if getattr(obj, "__class__", type("x",(object,),{})).__name__ == "ProtoOAErrorRes" or hasattr(obj, "errorCode"):
-            err_txt = f"{getattr(obj,'errorCode','ERR')} {getattr(obj,'description','')}".strip()
-            ev.set(); return
-        try:
-            out.extend(map(_tb, obj.trendbar))
-        finally:
-            ev.set()
-
-    def _err(f):
-        nonlocal err_txt
-        err_txt = str(f); ev.set()
-
-    print(f"[DEBUG] OHLC Fetch: {symbol} {tf} | window={buffer_minutes}m")
-    d = client.send(req, responseTimeoutInSeconds=10)
-    d.addCallbacks(_ok, _err)
-
-    if not ev.wait(12):
-        err_txt = "trendbars timeout (no event set after 12s)"
-        print(f"[WARN] OHLC timeout for {symbol} {tf}")
-
-    # --- FALLBACK ---
-    if not out and not err_txt:
-        print(f"[DEBUG] OHLC tight window empty for {symbol} {tf}. Trying 60-day fallback...")
-        ev = threading.Event()
-        from_time_fb = now - timedelta(days=60)
-        req_fb = ProtoOAGetTrendbarsReq(
-            symbolId=sid,
-            ctidTraderAccountId=ACCOUNT_ID,
-            period=getattr(ProtoOATrendbarPeriod, tf),
-            fromTimestamp=int(calendar.timegm(from_time_fb.utctimetuple())) * 1000,
-            toTimestamp=int(calendar.timegm(now.utctimetuple())) * 1000,
-        )
-        d_fb = client.send(req_fb, responseTimeoutInSeconds=10)
-        d_fb.addCallbacks(_ok, _err)
-        if not ev.wait(12):
-            print(f"[WARN] OHLC fallback timeout for {symbol} {tf}")
-
+    out = [_decode_trendbar(tb) for tb in event_rows]
     if not out:
-        msg = f"trendbars error for {symbol} {tf}: {err_txt or 'empty response after fallback'}"
-        print(f"[ERROR] {msg}")
-        raise RuntimeError(msg)
-
+        raise RuntimeError(f"trendbars error for {symbol} {tf}: empty response after fallback")
     print(f"[DEBUG] OHLC Success for {symbol} {tf}: returned {len(out)} bars")
-    return out[-n:] if n else out
+    rows = out[-n:] if n else out
+    return HistoricalRows(rows, complete=event_rows.complete, has_more=event_rows.has_more, pages=event_rows.pages)
 
 
 # --- reconcile snapshot helpers ---
@@ -1588,6 +1579,7 @@ def _parse_reconcile_positions(obj):
             symbol_id=sid,
             digits=symbol_digits_map.get(sid),
             money_digits=symbol_money_digits_map.get(int(sid)) if sid is not None else None,
+            used_margin=_decode_money(getattr(p, "usedMargin", 0), int(md or 0)),
             position_id=p.positionId,
             client_order_label=str(getattr(td, "label", "") or ""),
             stop_loss_trigger_method=(
@@ -1605,40 +1597,20 @@ def _parse_reconcile_positions(obj):
 
 
 def get_reconcile_snapshot():
-    ev = threading.Event()
-    positions = []
-    orders = []
-    err = None
     expected_account = ACCOUNT_ID
     expected_client = client
-
-    def _ok(res):
-        nonlocal err
-        obj = Protobuf.extract(res)
-        if getattr(obj, "__class__", type("x", (object,), {})).__name__ == "ProtoOAErrorRes" or hasattr(obj, "errorCode"):
-            err = f"{getattr(obj, 'errorCode', 'ERR')} {getattr(obj, 'description', '')}".strip()
-            ev.set()
-            return
-        if getattr(obj, "ctidTraderAccountId", None) != expected_account:
-            err = "reconcile response account mismatch"
-            ev.set()
-            return
-        positions.extend(_parse_reconcile_positions(obj))
-        orders.extend(getattr(obj, "order", []))
-        ev.set()
-
-    def _err(f):
-        nonlocal err
-        err = str(f)
-        ev.set()
-
-    d = expected_client.send(ProtoOAReconcileReq(ctidTraderAccountId=expected_account), responseTimeoutInSeconds=10)
-    d.addCallbacks(_ok, _err)
-    if not ev.wait(10):
-        err = "reconcile timeout"
+    result = reconcile_snapshot(
+        client=expected_client,
+        request_factory=lambda account_id: ProtoOAReconcileReq(ctidTraderAccountId=account_id),
+        account_id=expected_account,
+        parser=_parse_reconcile_positions,
+        extractor=Protobuf.extract,
+    )
+    err = result.get("error")
     if ACCOUNT_ID != expected_account or client is not expected_client:
         err = "account changed during reconciliation"
-    return {"positions": positions, "orders": orders, "error": err}
+    result["error"] = err
+    return result
 
 
 def get_open_positions():
@@ -1717,6 +1689,20 @@ def _get_deposit_currency(deposit_asset_id: int) -> str:
         return currency
 
 
+def get_symbol_asset_currencies(symbol_id: int) -> tuple[str | None, str | None]:
+    """Return broker-declared (base, quote) currencies for a symbol."""
+    base_id = symbol_base_asset_map.get(int(symbol_id))
+    quote_id = symbol_quote_asset_map.get(int(symbol_id))
+    if base_id is None and quote_id is None:
+        return None, None
+    try:
+        if _asset_cache_account_id != int(ACCOUNT_ID):
+            _get_deposit_currency(int(quote_id or base_id or 0))
+        return _asset_name_cache.get(base_id), _asset_name_cache.get(quote_id)
+    except Exception:
+        return _asset_name_cache.get(base_id), _asset_name_cache.get(quote_id)
+
+
 def _decode_money(raw, money_digits: int) -> float:
     return float(raw or 0) / float(10 ** max(int(money_digits or 0), 0))
 
@@ -1742,6 +1728,15 @@ def get_account_snapshot() -> dict[str, object]:
     if trader is None:
         raise RuntimeError("cTrader trader snapshot did not include trader account data.")
 
+    global ACCOUNT_TYPE
+    account_type_value = getattr(trader, "accountType", None)
+    if account_type_value is not None:
+        try:
+            ACCOUNT_TYPE = trader.DESCRIPTOR.fields_by_name["accountType"].enum_type.values_by_number[
+                int(account_type_value)
+            ].name
+        except Exception:
+            ACCOUNT_TYPE = str(account_type_value).upper()
     money_digits = int(getattr(trader, "moneyDigits", 0) or 0)
     balance = _decode_money(getattr(trader, "balance", 0), money_digits)
     deposit_asset_id = int(getattr(trader, "depositAssetId", 0) or 0)
@@ -1766,16 +1761,29 @@ def get_account_snapshot() -> dict[str, object]:
 
     return {
         "account_id": int(ACCOUNT_ID),
+        "account_type": ACCOUNT_TYPE,
         "currency": currency,
         "balance": float(balance),
         "unrealized_pnl": float(unrealized_pnl),
         "equity": float(balance + unrealized_pnl),
+        "free_margin": None,
         "money_digits": money_digits,
         "deposit_asset_id": deposit_asset_id,
         "source": "ctrader",
         "verified": True,
         "as_of": resolve_clock(None).now().replace(tzinfo=timezone.utc).isoformat(),
     }
+
+
+def get_free_margin() -> float:
+    """Calculate free margin from authoritative equity and reconciled positions."""
+    snapshot = get_account_snapshot()
+    reconcile = get_reconcile_snapshot()
+    if reconcile.get("error"):
+        raise RuntimeError(f"cTrader free-margin reconciliation failed: {reconcile['error']}")
+    used_margin = sum(float(row.get("used_margin") or 0.0) for row in reconcile.get("positions", []))
+    free_margin = float(snapshot["equity"]) - used_margin
+    return free_margin
 
 
 def get_deals_by_position_id(position_id: int, *, from_timestamp: int | None = None, to_timestamp: int | None = None):
@@ -1803,24 +1811,16 @@ def get_deals_by_position_id(position_id: int, *, from_timestamp: int | None = N
     if end_ms < start_ms:
         start_ms, end_ms = end_ms, start_ms
 
-    req = ProtoOADealListByPositionIdReq(
-        ctidTraderAccountId=ACCOUNT_ID,
-        positionId=int(position_id),
-        fromTimestamp=start_ms,
-        toTimestamp=end_ms,
+    return fetch_paginated(
+        request_factory=lambda page_start, page_end: ProtoOADealListByPositionIdReq(
+            ctidTraderAccountId=ACCOUNT_ID,
+            positionId=int(position_id),
+            fromTimestamp=page_start,
+            toTimestamp=page_end,
+        ), rows_attr="deal", start_ms=start_ms, end_ms=end_ms,
+        timestamp_fields=("executionTimestamp", "createTimestamp", "utcLastUpdateTimestamp"),
+        key_fields=("dealId", "orderId"), label="cTrader deal history", send_page=_send_read_event,
     )
-
-    raw = wait_for_deferred(client.send(req, responseTimeoutInSeconds=20), timeout=25)
-    if isinstance(raw, dict) and raw.get("status") == "failed":
-        raise RuntimeError(f"cTrader deal history failed: {raw.get('error') or 'unknown error'}")
-
-    event = Protobuf.extract(raw)
-    if getattr(event, "__class__", type("x", (object,), {})).__name__ == "ProtoOAErrorRes" or hasattr(event, "errorCode"):
-        code = getattr(event, "errorCode", "ERR")
-        description = getattr(event, "description", "")
-        raise RuntimeError(f"cTrader deal history failed: {code} {description}".strip())
-
-    return list(getattr(event, "deal", []) or [])
 
 
 def get_account_deals(*, from_timestamp: int, to_timestamp: int, max_rows: int = 500):
@@ -1831,21 +1831,16 @@ def get_account_deals(*, from_timestamp: int, to_timestamp: int, max_rows: int =
     if end_ms < start_ms:
         start_ms, end_ms = end_ms, start_ms
 
-    req = ProtoOADealListReq(
-        ctidTraderAccountId=ACCOUNT_ID,
-        fromTimestamp=start_ms,
-        toTimestamp=end_ms,
-        maxRows=max(1, min(1000, int(max_rows))),
+    return fetch_paginated(
+        request_factory=lambda page_start, page_end: ProtoOADealListReq(
+            ctidTraderAccountId=ACCOUNT_ID,
+            fromTimestamp=page_start,
+            toTimestamp=page_end,
+            maxRows=max(1, min(1000, int(max_rows))),
+        ), rows_attr="deal", start_ms=start_ms, end_ms=end_ms,
+        timestamp_fields=("executionTimestamp", "createTimestamp", "utcLastUpdateTimestamp"),
+        key_fields=("dealId", "orderId"), label="cTrader account deal history", send_page=_send_read_event,
     )
-    raw = wait_for_deferred(client.send(req, responseTimeoutInSeconds=20), timeout=25)
-    if isinstance(raw, dict) and raw.get("status") == "failed":
-        raise RuntimeError(f"cTrader account deal history failed: {raw.get('error') or 'unknown error'}")
-    event = Protobuf.extract(raw)
-    if getattr(event, "__class__", type("x", (object,), {})).__name__ == "ProtoOAErrorRes" or hasattr(event, "errorCode"):
-        code = getattr(event, "errorCode", "ERR")
-        description = getattr(event, "description", "")
-        raise RuntimeError(f"cTrader account deal history failed: {code} {description}".strip())
-    return list(getattr(event, "deal", []) or [])
 
 
 def get_account_orders(*, from_timestamp: int, to_timestamp: int):
@@ -1856,20 +1851,73 @@ def get_account_orders(*, from_timestamp: int, to_timestamp: int):
     if end_ms < start_ms:
         start_ms, end_ms = end_ms, start_ms
 
-    req = ProtoOAOrderListReq(
-        ctidTraderAccountId=ACCOUNT_ID,
-        fromTimestamp=start_ms,
-        toTimestamp=end_ms,
+    return fetch_paginated(
+        request_factory=lambda page_start, page_end: ProtoOAOrderListReq(
+            ctidTraderAccountId=ACCOUNT_ID,
+            fromTimestamp=page_start,
+            toTimestamp=page_end,
+        ), rows_attr="order", start_ms=start_ms, end_ms=end_ms,
+        timestamp_fields=("utcLastUpdateTimestamp", "executionTimestamp", "expirationTimestamp"),
+        key_fields=("orderId", "clientOrderId"), label="cTrader account order history", send_page=_send_read_event,
     )
-    raw = wait_for_deferred(client.send(req, responseTimeoutInSeconds=20), timeout=25)
-    if isinstance(raw, dict) and raw.get("status") == "failed":
-        raise RuntimeError(f"cTrader account order history failed: {raw.get('error') or 'unknown error'}")
-    event = Protobuf.extract(raw)
-    if getattr(event, "__class__", type("x", (object,), {})).__name__ == "ProtoOAErrorRes" or hasattr(event, "errorCode"):
-        code = getattr(event, "errorCode", "ERR")
-        description = getattr(event, "description", "")
-        raise RuntimeError(f"cTrader account order history failed: {code} {description}".strip())
-    return list(getattr(event, "order", []) or [])
+
+
+def get_spot_quotes(symbols: list[str] | tuple[str, ...], *, timeout: float = 8.0) -> dict[str, dict[str, object]]:
+    """Read current bid/ask quotes through the cTrader spot subscription.
+
+    This is a read-only observation and is deliberately reported as current,
+    not historical, spread evidence.
+    """
+    symbol_ids = [
+        int(symbol_name_to_id[symbol.upper()])
+        for symbol in symbols
+        if symbol.upper() in symbol_name_to_id
+    ]
+    if not symbol_ids:
+        return {}
+    _SPOT_QUOTES.clear()
+    _SPOT_QUOTES_EVENT.clear()
+    req = ProtoOASubscribeSpotsReq(
+        ctidTraderAccountId=ACCOUNT_ID,
+        symbolId=symbol_ids,
+        subscribeToSpotTimestamp=True,
+    )
+    raw = wait_for_deferred(client.send(req, responseTimeoutInSeconds=10), timeout=12)
+    event = _extract_response_or_raise(raw, "cTrader spot subscription")
+    if event.__class__.__name__ == "ProtoOAErrorRes":
+        raise RuntimeError(
+            f"cTrader spot subscription failed: {getattr(event, 'errorCode', 'ERR')} "
+            f"{getattr(event, 'description', '')}".strip()
+        )
+    _SPOT_QUOTES_EVENT.wait(max(0.1, float(timeout)))
+    result = {
+        str(row["symbol"]): dict(row)
+        for sid, row in _SPOT_QUOTES.items()
+        if sid in symbol_ids
+    }
+    try:
+        client.send(
+            ProtoOAUnsubscribeSpotsReq(ctidTraderAccountId=ACCOUNT_ID, symbolId=symbol_ids),
+            responseTimeoutInSeconds=10,
+        )
+    except Exception:
+        pass
+    return result
+
+
+def get_expected_margin(symbol: str, volume_lots: float = 0.01) -> dict[str, object]:
+    """Read broker-calculated buy/sell margin for a volume, without an order."""
+    sid = symbol_name_to_id.get(symbol.upper())
+    if sid is None:
+        raise ValueError(f"Unknown cTrader symbol: {symbol}")
+    return expected_margin_read(
+        symbol=symbol, volume_lots=float(volume_lots), symbol_id=int(sid),
+        volume_to_units=volume_lots_to_units,
+        request_factory=lambda symbol_id, volume: ProtoOAExpectedMarginReq(
+            ctidTraderAccountId=ACCOUNT_ID, symbolId=symbol_id, volume=[volume],
+        ),
+        send_event=lambda request, label: _send_read_event(request, label),
+    )
 
 
 # ── place order ───────────────────────────────────────────────────────────-

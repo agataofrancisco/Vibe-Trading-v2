@@ -1,0 +1,207 @@
+{
+  "files": {
+    "EURUSD_M15": {
+      "path": "data\\ctrader_history_v2\\EURUSD_M15.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "timeframe": "M15",
+      "requested_bars": 17000,
+      "bars": 13999,
+      "from": "2026-05-10T23:30:00+00:00",
+      "to": "2026-11-30T20:00:00+00:00",
+      "sha256": "bd3529e45614f4c7c44fd4978da0589dc0da9b3b841bc908e6cc3af96f607e31"
+    },
+    "EURUSD_H1": {
+      "path": "data\\ctrader_history_v2\\EURUSD_H1.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "timeframe": "H1",
+      "requested_bars": 4500,
+      "bars": 3862,
+      "from": "2026-04-19T21:00:00+00:00",
+      "to": "2026-11-30T19:00:00+00:00",
+      "sha256": "7a61ed57b3e2e5d9c246245cf71ca3f30a42d213014eff5068fe0845afc42702"
+    },
+    "EURUSD_H4": {
+      "path": "data\\ctrader_history_v2\\EURUSD_H4.csv",
+      "symbol": "EURUSD",
+      "symbol_id": 1,
+      "timeframe": "H4",
+      "requested_bars": 1400,
+      "bars": 1200,
+      "from": "2026-02-23T18:00:00+00:00",
+      "to": "2026-11-30T14:00:00+00:00",
+      "sha256": "ba44f2618ee7e9cfbeff61ceaf4bcd1e9577014f84c2b8beb5462be667d1b2c2"
+    },
+    "GBPUSD_M15": {
+      "path": "data\\ctrader_history_v2\\GBPUSD_M15.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "timeframe": "M15",
+      "requested_bars": 17000,
+      "bars": 13999,
+      "from": "2026-05-10T23:30:00+00:00",
+      "to": "2026-11-30T20:00:00+00:00",
+      "sha256": "544b93c588ecdd9111024ac1ab264f9e9a4e79130db248681efbcfe4b7e588ac"
+    },
+    "GBPUSD_H1": {
+      "path": "data\\ctrader_history_v2\\GBPUSD_H1.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "timeframe": "H1",
+      "requested_bars": 4500,
+      "bars": 3862,
+      "from": "2026-04-19T21:00:00+00:00",
+      "to": "2026-11-30T19:00:00+00:00",
+      "sha256": "a37cb11eafbc4853cf756ec3e14ad6faea096577db5cc9f38ad1e43c171d87a5"
+    },
+    "GBPUSD_H4": {
+      "path": "data\\ctrader_history_v2\\GBPUSD_H4.csv",
+      "symbol": "GBPUSD",
+      "symbol_id": 2,
+      "timeframe": "H4",
+      "requested_bars": 1400,
+      "bars": 1200,
+      "from": "2026-02-23T18:00:00+00:00",
+      "to": "2026-11-30T14:00:00+00:00",
+      "sha256": "f59be5628bd2f3a453b9d7923ceca6c0bf9526c7d550b5103a04d6ff8efe0c1b"
+    },
+    "USDJPY_M15": {
+      "path": "data\\ctrader_history_v2\\USDJPY_M15.csv",
+      "symbol": "USDJPY",
+      "symbol_id": 4,
+      "timeframe": "M15",
+      "requested_bars": 17000,
+      "bars": 13999,
+      "from": "2026-05-10T23:45:00+00:00",
+      "to": "2026-11-30T20:15:00+00:00",
+      "sha256": "376e2ea3c91fcffea9c3caf4143ee7b828bcc88f5b6f423094f65808c2588447"
+    },
+    "USDJPY_H1": {
+      "path": "data\\ctrader_history_v2\\USDJPY_H1.csv",
+      "symbol": "USDJPY",
+      "symbol_id": 4,
+      "timeframe": "H1",
+      "requested_bars": 4500,
+      "bars": 3862,
+      "from": "2026-04-19T21:00:00+00:00",
+      "to": "2026-11-30T19:00:00+00:00",
+      "sha256": "d0bca9f1488b85bc6a77e22e90eafbdfcbed74cc06eb87be58e6e5160c36034c"
+    },
+    "USDJPY_H4": {
+      "path": "data\\ctrader_history_v2\\USDJPY_H4.csv",
+      "symbol": "USDJPY",
+      "symbol_id": 4,
+      "timeframe": "H4",
+      "requested_bars": 1400,
+      "bars": 1200,
+      "from": "2026-02-23T18:00:00+00:00",
+      "to": "2026-11-30T14:00:00+00:00",
+      "sha256": "420acb7aa4c928d952255484af249f91e45ed563ec6c500b14f48b51bfe0e1e4"
+    },
+    "USDCAD_M15": {
+      "path": "data\\ctrader_history_v2\\USDCAD_M15.csv",
+      "symbol": "USDCAD",
+      "symbol_id": 8,
+      "timeframe": "M15",
+      "requested_bars": 17000,
+      "bars": 13999,
+      "from": "2026-05-10T23:45:00+00:00",
+      "to": "2026-11-30T20:15:00+00:00",
+      "sha256": "5c51c41f618292db156e3722697251366170f19e9385e467758364de69bdd9c3"
+    },
+    "USDCAD_H1": {
+      "path": "data\\ctrader_history_v2\\USDCAD_H1.csv",
+      "symbol": "USDCAD",
+      "symbol_id": 8,
+      "timeframe": "H1",
+      "requested_bars": 4500,
+      "bars": 3862,
+      "from": "2026-04-19T21:00:00+00:00",
+      "to": "2026-11-30T19:00:00+00:00",
+      "sha256": "1b01513a619c7999b3da876482a29661f63b903506b8e67f0c66bf97cee4a9af"
+    },
+    "USDCAD_H4": {
+      "path": "data\\ctrader_history_v2\\USDCAD_H4.csv",
+      "symbol": "USDCAD",
+      "symbol_id": 8,
+      "timeframe": "H4",
+      "requested_bars": 1400,
+      "bars": 1200,
+      "from": "2026-02-23T18:00:00+00:00",
+      "to": "2026-11-30T14:00:00+00:00",
+      "sha256": "f7b3c55dd230fb688f48a4601eb9960a555c9f539b80b39c0b1cd35591c3241d"
+    },
+    "AUDUSD_M15": {
+      "path": "data\\ctrader_history_v2\\AUDUSD_M15.csv",
+      "symbol": "AUDUSD",
+      "symbol_id": 5,
+      "timeframe": "M15",
+      "requested_bars": 17000,
+      "bars": 13999,
+      "from": "2026-05-10T23:45:00+00:00",
+      "to": "2026-11-30T20:15:00+00:00",
+      "sha256": "a7cc600e9ada7b049c34f644146d3fbff53fe885a1d95f0f28cb532e9c951edc"
+    },
+    "AUDUSD_H1": {
+      "path": "data\\ctrader_history_v2\\AUDUSD_H1.csv",
+      "symbol": "AUDUSD",
+      "symbol_id": 5,
+      "timeframe": "H1",
+      "requested_bars": 4500,
+      "bars": 3862,
+      "from": "2026-04-19T21:00:00+00:00",
+      "to": "2026-11-30T19:00:00+00:00",
+      "sha256": "57c8132b5e426e7fe8c74f01135d1a6200142bfd5dcf4906707209e05f2e956d"
+    },
+    "AUDUSD_H4": {
+      "path": "data\\ctrader_history_v2\\AUDUSD_H4.csv",
+      "symbol": "AUDUSD",
+      "symbol_id": 5,
+      "timeframe": "H4",
+      "requested_bars": 1400,
+      "bars": 1200,
+      "from": "2026-02-23T18:00:00+00:00",
+      "to": "2026-11-30T14:00:00+00:00",
+      "sha256": "789da8b1fc334599a7de20b4ffd02e7df69a5a1c558e37231ed6621c74d25ef8"
+    },
+    "USDCHF_M15": {
+      "path": "data\\ctrader_history_v2\\USDCHF_M15.csv",
+      "symbol": "USDCHF",
+      "symbol_id": 6,
+      "timeframe": "M15",
+      "requested_bars": 17000,
+      "bars": 13999,
+      "from": "2026-05-10T23:45:00+00:00",
+      "to": "2026-11-30T20:15:00+00:00",
+      "sha256": "6c9910060fef042edb26faf6c715eb99324fbb412a12db9b89e43ea6a370b8d2"
+    },
+    "USDCHF_H1": {
+      "path": "data\\ctrader_history_v2\\USDCHF_H1.csv",
+      "symbol": "USDCHF",
+      "symbol_id": 6,
+      "timeframe": "H1",
+      "requested_bars": 4500,
+      "bars": 3862,
+      "from": "2026-04-19T21:00:00+00:00",
+      "to": "2026-11-30T19:00:00+00:00",
+      "sha256": "bc1a7f1fa797d82798ed2f2a35a8fd7dd540ca2f3f06b9f7bdf170eee43e7ad5"
+    },
+    "USDCHF_H4": {
+      "path": "data\\ctrader_history_v2\\USDCHF_H4.csv",
+      "symbol": "USDCHF",
+      "symbol_id": 6,
+      "timeframe": "H4",
+      "requested_bars": 1400,
+      "bars": 1200,
+      "from": "2026-02-23T18:00:00+00:00",
+      "to": "2026-11-30T14:00:00+00:00",
+      "sha256": "12d7e6a88aac0abbabbb811dc0b8752d19c18f336730239d980226ed761a4626"
+    }
+  },
+  "host": "demo",
+  "account_id": 49475774,
+  "downloaded_at": "2026-11-30T20:29:24.073456+00:00",
+  "read_only": true,
+  "errors": {}
+}

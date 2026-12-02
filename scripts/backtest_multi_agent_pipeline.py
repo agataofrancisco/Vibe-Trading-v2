@@ -20,7 +20,6 @@ Environment (loaded from backend/.env when present):
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import sys
@@ -47,7 +46,6 @@ def _load_env_file() -> None:
 # the account id at import time.
 _load_env_file()
 
-import backend.ctrader_client as ctd  # noqa: E402
 from backend.adapters.ctrader import adapter  # noqa: E402
 from backend.agents.day_trader import DayTraderAgent  # noqa: E402
 from backend.agents.replay_state import CostModel  # noqa: E402
@@ -55,8 +53,16 @@ from backend.agents.scalper import ScalperAgent  # noqa: E402
 from backend.agents.swing import SwingAgent  # noqa: E402
 from backend.domain.models import EngineConfig  # noqa: E402
 from backend.research.backtest_diagnostics import agent_table, summary_table, trace_agents  # noqa: E402
+from backend.research.ctrader_history import connect_readonly  # noqa: E402
 from backend.research.kernel_walk_forward import walk_forward_on_kernel  # noqa: E402
+from backend.research.pipeline_backtest_cli import (  # noqa: E402
+    arms_table,
+    build_model_clients,
+    build_parser,
+    remove_position_caps,
+)
 from backend.research.trial_ledger import TrialLedger  # noqa: E402
+from backend.run_backtest_real import load_frame  # noqa: E402
 
 AGENT_FRAMES: dict[str, tuple[str, ...]] = {
     "scalper": ("M1", "M5", "M15"),
@@ -102,53 +108,6 @@ DEFAULT_COST_PROFILES: dict[str, CostModel] = {
     "NAS100": CostModel(spread_bps=1.5, commission_bps=0.5, slippage_bps=0.5),
 }
 FALLBACK_COST = CostModel(spread_bps=1.0, commission_bps=0.5, slippage_bps=0.5)
-
-
-def _connect(timeout_sec: float = 90.0) -> None:
-    account_id = int((os.environ.get("CTRADER_ACCOUNT_ID") or "0").strip() or 0)
-    host_type = (os.environ.get("CTRADER_HOST_TYPE") or "demo").strip().lower()
-    if account_id <= 0:
-        raise RuntimeError("CTRADER_ACCOUNT_ID must be a positive integer.")
-    if host_type not in {"demo", "live"}:
-        raise RuntimeError("CTRADER_HOST_TYPE must be 'demo' or 'live'.")
-
-    print(
-        f"Connecting to cTrader {host_type} account {account_id} (read-only market data)...",
-        flush=True,
-    )
-    adapter.start_transport(account_id=account_id, account_type=host_type)
-
-    deadline = time.monotonic() + timeout_sec
-    last_note = 0.0
-    while time.monotonic() < deadline:
-        if ctd.is_connected() and ctd.is_authorized() and ctd.symbol_name_to_id:
-            print(
-                f"Connected. {len(ctd.symbol_name_to_id)} symbols loaded.",
-                flush=True,
-            )
-            return
-        auth_error = ctd.get_auth_error()
-        if auth_error:
-            raise RuntimeError(f"cTrader authorization failed: {auth_error}")
-        now = time.monotonic()
-        if now - last_note >= 5:
-            last_note = now
-            print(
-                "  waiting... connected=%s authorized=%s symbols=%d"
-                % (
-                    ctd.is_connected(),
-                    ctd.is_authorized(),
-                    len(ctd.symbol_name_to_id or {}),
-                ),
-                flush=True,
-            )
-        time.sleep(1.0)
-
-    raise RuntimeError(
-        "Timed out waiting for cTrader "
-        f"(connected={ctd.is_connected()}, authorized={ctd.is_authorized()}, "
-        f"symbols={len(ctd.symbol_name_to_id or {})})."
-    )
 
 
 def _fetch_frame(symbol: str, timeframe: str, bars: int):
@@ -206,112 +165,16 @@ def _cost_model_for(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--symbols",
-        default="XAUUSD,EURUSD,GBPUSD",
-        help="Comma-separated symbols (default: XAUUSD,EURUSD,GBPUSD).",
-    )
-    parser.add_argument(
-        "--agents",
-        default="day_trader,swing",
-        help="Comma-separated agents (default: day_trader,swing).",
-    )
-    parser.add_argument(
-        "--primary",
-        default=None,
-        help="Primary clock timeframe (default: finest enabled agent timeframe).",
-    )
-    parser.add_argument(
-        "--step",
-        type=int,
-        default=None,
-        help="Evaluation cadence in primary bars (default: per-timeframe plan).",
-    )
-    parser.add_argument("--folds", type=int, default=3, help="Forward test folds.")
-    parser.add_argument(
-        "--bars",
-        type=int,
-        default=None,
-        help="Base bars for M1..H4 (default: per-timeframe plan).",
-    )
-    parser.add_argument(
-        "--jev-mode",
-        default="deterministic",
-        choices=("deterministic", "hybrid", "llm"),
-        help="Jev mode (default: deterministic, no network/cost).",
-    )
-    parser.add_argument(
-        "--analyst",
-        action="store_true",
-        help="Enable the advisory DeepSeek analyst in hybrid mode.",
-    )
-    parser.add_argument(
-        "--jev-min-probability",
-        type=float,
-        default=None,
-        help="Jev probability threshold (default: uses config default 0.40 cold-start).",
-    )
-    parser.add_argument(
-        "--spread-bps",
-        type=float,
-        default=None,
-        help="Override the spread assumption for every symbol.",
-    )
-    parser.add_argument(
-        "--commission-bps",
-        type=float,
-        default=None,
-        help="Override the per-side commission assumption for every symbol.",
-    )
-    parser.add_argument(
-        "--slippage-bps",
-        type=float,
-        default=None,
-        help="Override the per-side slippage assumption for every symbol.",
-    )
-    parser.add_argument(
-        "--enforce-kill-switch",
-        action="store_true",
-        help="Apply the real 8%% drawdown / 2%% daily-loss kill switch.",
-    )
-    parser.add_argument(
-        "--loss-streak-limit",
-        type=int,
-        default=None,
-        help=(
-            "Override agent_max_consecutive_losses for the selected agents. "
-            "Use 0 to disable the hard loss-streak pause (operator-review proxy)."
-        ),
-    )
-    parser.add_argument(
-        "--starting-equity",
-        type=float,
-        default=100_000.0,
-        help="Starting equity for currency PnL (default: 100000).",
-    )
-    parser.add_argument(
-        "--broker-reality", action="store_true",
-        help="Require verified cTrader volume limits, valuation and account leverage.",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path("docs/research/multi_agent_pipeline_walk_forward.json"),
-        help="JSON output path. Use '-' to skip writing.",
-    )
-    parser.add_argument(
-        "--family",
-        default=None,
-        help="Trial-ledger family (default: exploratory:pipeline:<agents>:<primary>).",
-    )
-    args = parser.parse_args()
+    args = build_parser(__doc__).parse_args()
 
     symbols = [item.strip().upper() for item in args.symbols.split(",") if item.strip()]
     agents = [item.strip().lower() for item in args.agents.split(",") if item.strip()]
     unknown_agents = sorted(set(agents).difference(AGENT_FACTORY))
     if unknown_agents:
         print(f"Unknown agents: {', '.join(unknown_agents)}", file=sys.stderr)
+        return 2
+    if args.day_trader_pattern and agents != ["day_trader"]:
+        print("--day-trader-pattern requires --agents day_trader.", file=sys.stderr)
         return 2
     if args.folds < 2:
         print("--folds must be >= 2.", file=sys.stderr)
@@ -347,49 +210,25 @@ def main() -> int:
     if args.analyst and args.jev_mode != "hybrid":
         print("--analyst requires --jev-mode hybrid.", file=sys.stderr)
         return 2
+    if args.model_min_quality is not None and not 0.0 <= args.model_min_quality <= 100.0:
+        print("--model-min-quality must be between 0 and 100.", file=sys.stderr)
+        return 2
     if args.jev_mode != "deterministic" and not os.environ.get("OPENROUTER_API_KEY"):
         print("OPENROUTER_API_KEY is required for external Jev.", file=sys.stderr)
         return 2
 
-    jev_client = None
-    analyst_client = None
-    model_usage = {
-        "jev": {"calls": 0, "verdicts": 0},
-        "deepseek": {"calls": 0, "verdicts": 0},
-    }
-
-    def trace_client(client: Any, name: str) -> Any:
-        evaluate = client.evaluate
-
-        def traced_evaluate(*args: Any, **kwargs: Any) -> Any:
-            model_usage[name]["calls"] += 1
-            verdict = evaluate(*args, **kwargs)
-            if verdict is not None:
-                model_usage[name]["verdicts"] += 1
-            return verdict
-
-        client.evaluate = traced_evaluate
-        return client
-
-    if args.jev_mode != "deterministic":
-        from backend.agents.jev_llm import JevClient
-
-        jev_client = trace_client(JevClient(), "jev")
-        if args.analyst:
-            from backend.agents.llm_analyst import AnalystClient, AnalystSettings
-
-            settings = AnalystSettings.from_env()
-            if not settings.enabled:
-                print("Analyst requested but disabled by environment.", file=sys.stderr)
-                return 2
-            analyst_client = trace_client(AnalystClient(settings), "deepseek")
+    jev_client, analyst_client, model_usage, client_error = build_model_clients(args)
+    if client_error:
+        print(client_error, file=sys.stderr)
+        return 2
 
     errors: dict[str, str] = {}
-    try:
-        _connect()
-    except Exception as exc:  # pragma: no cover - live environment
-        print(f"Connection failed: {exc}", file=sys.stderr)
-        return 1
+    if args.data_dir is None or args.broker_reality:
+        try:
+            connect_readonly()
+        except Exception as exc:  # pragma: no cover - live environment
+            print(f"Connection failed: {exc}", file=sys.stderr)
+            return 1
 
     frames: dict[tuple[str, str], Any] = {}
     for symbol in symbols:
@@ -397,9 +236,20 @@ def main() -> int:
         for timeframe in needed_timeframes:
             key = f"{symbol}:{timeframe}"
             try:
-                frames[(symbol, timeframe)] = _fetch_frame(
-                    symbol, timeframe, bars_plan[timeframe]
-                )
+                if args.data_dir is not None:
+                    path = args.data_dir / f"{symbol}_{timeframe}.csv"
+                    frame = load_frame(path)
+                    frames[(symbol, timeframe)] = frame.tail(bars_plan[timeframe])
+                    print(
+                        f"  {symbol:<7} {timeframe:<4} {len(frames[(symbol, timeframe)]):>5} bars  "
+                        f"{frames[(symbol, timeframe)].index[0]} .. "
+                        f"{frames[(symbol, timeframe)].index[-1]}  source={path}",
+                        flush=True,
+                    )
+                else:
+                    frames[(symbol, timeframe)] = _fetch_frame(
+                        symbol, timeframe, bars_plan[timeframe]
+                    )
             except Exception as exc:  # pragma: no cover - live environment
                 errors[key] = str(exc)
                 print(f"  {symbol:<7} {timeframe:<4} FAILED: {exc}", flush=True)
@@ -415,7 +265,16 @@ def main() -> int:
             print(f"Broker reality unavailable: {exc}", file=sys.stderr)
             return 1
 
-    config = EngineConfig(multi_agent_enabled=True, kill_switch=False)
+    # Isolated triangle/hammer arms carry their own setup gate (setup_scoring),
+    # which replaces the generic confluence thresholds end to end.
+    config = EngineConfig(
+        multi_agent_enabled=True, kill_switch=False, jev_veto_policy=args.jev_veto_policy
+    )
+    position_profile = (
+        {"position_caps": "production"}
+        if args.keep_position_caps
+        else remove_position_caps(config, agents)
+    )
     if args.jev_min_probability is not None:
         if not 0.0 <= args.jev_min_probability <= 1.0:
             print("--jev-min-probability must be between 0.0 and 1.0.", file=sys.stderr)
@@ -431,7 +290,8 @@ def main() -> int:
         }
     # Every symbol run is one trial: it counts toward the family's Deflated Sharpe N.
     ledger = TrialLedger()
-    family_id = args.family or f"exploratory:pipeline:{'+'.join(sorted(agents))}:{primary.lower()}"
+    pattern_suffix = f":{args.day_trader_pattern}" if args.day_trader_pattern else ""
+    family_id = args.family or f"exploratory:pipeline:{'+'.join(sorted(agents))}:{primary.lower()}{pattern_suffix}"
     if args.step is not None and args.step != 1:
         print("note: --step is ignored; the kernel evaluates every closed primary bar.", file=sys.stderr)
     if args.enforce_kill_switch:
@@ -465,7 +325,13 @@ def main() -> int:
                 symbol_frames,
                 config,
                 agents_factory=lambda: trace_agents(
-                    [AGENT_FACTORY[agent]() for agent in agents], proposal_counts
+                    [
+                        DayTraderAgent(setup_filter=args.day_trader_pattern, max_cost_r=args.max_cost_r)
+                        if agent == "day_trader" and args.day_trader_pattern
+                        else AGENT_FACTORY[agent]()
+                        for agent in agents
+                    ],
+                    proposal_counts,
                 ),
                 primary_timeframe=primary,
                 folds=args.folds,
@@ -480,7 +346,13 @@ def main() -> int:
                     "agents": agents,
                     "jev_mode": args.jev_mode,
                     "jev_min_probability": args.jev_min_probability,
+                    "model_min_quality": args.model_min_quality,
+                    "jev_veto_policy": args.jev_veto_policy,
+                    "position_profile": position_profile,
                     "loss_streak_limit": args.loss_streak_limit,
+                    "day_trader_pattern": args.day_trader_pattern,
+                    "max_cost_r": args.max_cost_r,
+                    "setup_gate": args.day_trader_pattern in {"triangle", "hammer"},
                     "cost_model": cost_model.to_dict(),
                 },
                 proposal_counts=proposal_counts,
@@ -508,8 +380,12 @@ def main() -> int:
         "step": step,
         "folds": args.folds,
         "bars_requested": bars_plan,
+        "data_dir": str(args.data_dir.resolve()) if args.data_dir is not None else None,
         "timeframes": needed_timeframes,
         "jev_mode": args.jev_mode,
+        "model_min_quality": args.model_min_quality,
+        "jev_veto_policy": args.jev_veto_policy,
+        "position_profile": position_profile,
         "broker_reality_applied": args.broker_reality,
         "broker_contracts": {
             symbol: {"min_lots": reality.min_lots, "step_lots": reality.step_lots,
@@ -552,6 +428,10 @@ def main() -> int:
         if detail:
             print(f"\n{result['symbol']} per-agent:")
             print(detail)
+        arms = arms_table(result)
+        if arms:
+            print(f"\n{result['symbol']} paired arms (counterfactual, same proposals):")
+            print(arms)
     if str(args.output) != "-":
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")

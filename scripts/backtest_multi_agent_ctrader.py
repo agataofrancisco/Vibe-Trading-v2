@@ -43,6 +43,11 @@ def _load_env_file() -> None:
         key, _, value = line.partition("=")
         key = key.strip()
         value = value.strip()
+        # .env values may be quoted.  Keep the loader compatible with the
+        # standard KEY="value" form; retaining the quotes breaks paths such as
+        # TRADEAGENT_DB_PATH on Windows before the read-only replay starts.
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
         if key and os.environ.get(key) is None:
             os.environ[key] = value
 
@@ -110,9 +115,9 @@ def _connect(timeout_sec: float = 90.0) -> None:
     deadline = time.monotonic() + timeout_sec
     last_note = 0.0
     while time.monotonic() < deadline:
-        if ctd.is_connected() and ctd.is_authorized() and ctd.symbol_name_to_id:
+        if ctd.is_connected() and ctd.is_authorized() and ctd.is_symbol_metadata_ready():
             print(
-                f"Connected. {len(ctd.symbol_name_to_id)} symbols loaded.",
+                f"Connected. {len(ctd.symbol_name_to_id)} complete symbol contracts loaded.",
                 flush=True,
             )
             return

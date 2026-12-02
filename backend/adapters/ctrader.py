@@ -1,32 +1,25 @@
 from __future__ import annotations
-
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 import threading
 import time
 from typing import Any, Dict, List
-
 import backend.ctrader_client as ctd
 from backend.services.ctrader_writer import fenced_mutation
 import pandas as pd
-
 from backend.domain.models import BrokerAccountSnapshot, BrokerStatus, CTraderAccount, InstrumentSpec, SymbolLimits
 from backend.services.runtime_state import external_dependency_state, market_data_dependency_state
 from backend.services.market_bar_validation import assess_market_frame
+from backend.services.ctrader_contracts import conversion_rate_to_account, pre_order_contract_gate
 from backend.core.clock import resolve_clock
-
-
 class CTraderOrderAcknowledgementTimeout(RuntimeError):
     """Broker submission was sent, but the acknowledgement outcome is unknown."""
-
     def __init__(self, message: str, *, client_msg_id: str | None = None) -> None:
         super().__init__(message)
         self.client_msg_id = client_msg_id
         self.submitted = True
-
-
 class CTraderProtectionSyncFailure(RuntimeError):
     """Broker protection amend/verification failed after the target-sync path began."""
-
     def __init__(
         self,
         message: str,
@@ -39,11 +32,8 @@ class CTraderProtectionSyncFailure(RuntimeError):
         self.failure_kind = failure_kind
         self.broker_position_id = int(broker_position_id)
         self.ack = dict(ack or {})
-
-
 class CTraderCloseRejected(RuntimeError):
     """Broker explicitly rejected a submitted cTrader close request."""
-
     def __init__(
         self,
         message: str,
@@ -56,11 +46,8 @@ class CTraderCloseRejected(RuntimeError):
         self.ack = dict(ack or {})
         self.submitted = True
         self.ambiguous = False
-
-
 class CTraderCloseOutcomeAmbiguous(RuntimeError):
     """A cTrader close was submitted, but broker truth did not resolve its outcome."""
-
     def __init__(
         self,
         message: str,
@@ -75,22 +62,15 @@ class CTraderCloseOutcomeAmbiguous(RuntimeError):
         self.ack = dict(ack or {})
         self.submitted = True
         self.ambiguous = True
-
-
 # Backward-compatible aliases for pre-Phase-10.4 callers/tests.
 DemoOrderAcknowledgementTimeout = CTraderOrderAcknowledgementTimeout
 DemoProtectionSyncFailure = CTraderProtectionSyncFailure
 DemoCloseRejected = CTraderCloseRejected
 DemoCloseOutcomeAmbiguous = CTraderCloseOutcomeAmbiguous
-
-
 def _utc_now() -> datetime:
     return resolve_clock(None).now().replace(tzinfo=UTC)
-
-
 class CTraderBrokerAdapter:
     _USD_INDEX_ALIASES = ("US100", "NAS100", "USTEC", "NAS", "US500", "SPX", "US30", "DJ30")
-
     @staticmethod
     def _default_symbol_limits(symbol: str) -> SymbolLimits:
         min_api = 100
@@ -108,7 +88,6 @@ class CTraderBrokerAdapter:
             hard_min=False,
             hard_step=False,
         )
-
     def __init__(self) -> None:
         self._thread_lock = threading.Lock()
         self._thread_started = False
@@ -117,7 +96,6 @@ class CTraderBrokerAdapter:
         self._account_snapshot_cache: BrokerAccountSnapshot | None = None
         self._account_snapshot_cached_at: float = 0.0
         self._conversion_rate_cache: Dict[tuple[str, str], tuple[float, float]] = {}
-
     def start_transport(
         self,
         *,
@@ -132,13 +110,10 @@ class CTraderBrokerAdapter:
             threading.Thread(target=ctd.init_client, daemon=True).start()
             self._thread_started = True
             return True
-
     def transport_started(self) -> bool:
         return self._thread_started
-
     def list_accounts(self) -> List[CTraderAccount]:
         return [CTraderAccount(**row) for row in ctd.get_available_accounts()]
-
     @fenced_mutation
     def switch_account(self, account_id: int, account_type: str) -> Dict[str, Any]:
         self._account_snapshot_cache = None
@@ -299,7 +274,7 @@ class CTraderBrokerAdapter:
         switch_error = ctd.get_account_switch_error()
         if switch_in_progress:
             notes.append(
-                f"cTrader account switch is in progress"
+                "cTrader account switch is in progress"
                 + (f" for account {switch_target_id}." if switch_target_id is not None else ".")
             )
         if switch_error:
@@ -331,13 +306,11 @@ class CTraderBrokerAdapter:
             notes.append(f"account_snapshot_unavailable: {snapshot_reason}")
         if connected and not account_verified:
             notes.append("Order execution is blocked until the selected cTrader account is the authenticated active account.")
-        
         notes.extend(external_dependency_state.snapshot_notes())
         auth_note = next((note for note in notes if "not authorized" in note.lower()), "")
         if authorized and auth_note:
             authorized = False
             auth_error = auth_note
-
         ready = connected and authorized and metadata_ready and symbols_loaded > 0
         market_data_ready = bool(market_data_dependency_state.market_data_ready and ready)
         if (
@@ -360,7 +333,6 @@ class CTraderBrokerAdapter:
             notes.append(
                 "Execution is blocked until cTrader provides a verified account currency and positive equity."
             )
-
         return BrokerStatus(
             connected=connected,
             socket_connected=connected,
@@ -385,7 +357,6 @@ class CTraderBrokerAdapter:
             account_snapshot=account_snapshot,
             notes=notes,
         )
-
     @fenced_mutation
     def place_market_order(
         self,
@@ -408,27 +379,34 @@ class CTraderBrokerAdapter:
         if not ctd.is_account_confirmed():
             reason = ctd.get_account_verification_error() or "The selected cTrader account is not the authenticated active account."
             raise RuntimeError(f"cTrader order blocked: {reason}")
-
         sym = (symbol or "").strip().upper()
         metadata_ready, metadata_reason = self.symbol_execution_readiness(sym)
         if not metadata_ready:
             raise RuntimeError(f"cTrader order blocked: {metadata_reason}")
-
         symbol_id = (ctd.symbol_name_to_id or {}).get(sym)
         if symbol_id is None:
             raise RuntimeError(f"cTrader order blocked: broker symbol {sym!r} is unavailable.")
-
         side = "BUY" if direction == "long" else ("SELL" if direction == "short" else "")
         if not side:
             raise RuntimeError(f"cTrader order blocked: unsupported direction {direction!r}.")
-
-        volume = ctd.volume_lots_to_units(symbol_id, quantity_lots)
         account_id = ctd.ACCOUNT_ID
         account_type = ctd.get_active_host_type()
         if expected_account_id is not None and account_id != expected_account_id:
             raise RuntimeError("cTrader account changed immediately before dispatch")
         if expected_account_type is not None and account_type != expected_account_type:
             raise RuntimeError("cTrader environment changed immediately before dispatch")
+        production_dispatch = getattr(ctd.place_order, "__module__", "") == ctd.__name__
+        volume, normalized_lots, expected_margin = pre_order_contract_gate(
+            symbol=sym, side=side, requested_lots=quantity_lots,
+            strict_volume=lambda lots: ctd.volume_lots_to_units(symbol_id, lots),
+            protocol_to_lots=lambda units: ctd.protocol_volume_to_lots(symbol_id, units),
+            coerce_volume=lambda lots: ctd.coerce_volume_lots_to_units(symbol_id, lots),
+            account_type=getattr(ctd, "ACCOUNT_TYPE", None), production=production_dispatch,
+            open_positions=ctd.get_open_positions,
+            margin_reader=lambda lots: ctd.get_expected_margin(sym, lots),
+            free_margin_reader=ctd.get_free_margin,
+        )
+        quantity_lots = normalized_lots
         deferred = ctd.place_order(
             client=ctd.client,
             account_id=account_id,
@@ -475,8 +453,8 @@ class CTraderBrokerAdapter:
             "volume_api_units": volume,
             "position_id": result.get("position_id"),
             "ack": result.get("ack", {}),
+            "expected_margin": expected_margin,
         }
-
     @fenced_mutation
     def sync_position_targets(
         self,
@@ -490,23 +468,19 @@ class CTraderBrokerAdapter:
         expected_quantity_lots: float | None = None,
     ) -> Dict[str, Any]:
         """Synchronize protective levels to exactly one cTrader position.
-
         This is deliberately synchronous: local targets are considered broker-synced
         only after reconcile confirms the requested SL/TP values.
         """
         if not ctd.is_account_confirmed():
             reason = ctd.get_account_verification_error() or "The selected cTrader account is not the authenticated active account."
             raise RuntimeError(f"cTrader target sync blocked: {reason}")
-
         sym = (symbol or "").strip().upper()
         side = "buy" if direction == "long" else ("sell" if direction == "short" else "")
         if not side:
             raise RuntimeError(f"cTrader target sync blocked: unsupported direction {direction!r}.")
-
         symbol_id = (ctd.symbol_name_to_id or {}).get(sym)
         if symbol_id is None:
             raise RuntimeError(f"cTrader target sync blocked: broker symbol {sym!r} is unavailable.")
-
         def _matching_position() -> Dict[str, Any] | None:
             rows = ctd.get_open_positions() or []
             if position_id is not None:
@@ -534,7 +508,6 @@ class CTraderBrokerAdapter:
                     f"cTrader target sync is ambiguous: {len(matches)} broker positions match {sym} {side}."
                 )
             return matches[0] if matches else None
-
         broker_position = None
         for attempt in range(3):
             broker_position = _matching_position()
@@ -544,11 +517,9 @@ class CTraderBrokerAdapter:
                 time.sleep(0.4)
         if broker_position is None:
             raise RuntimeError(f"cTrader target sync could not find broker position for {sym} {side}.")
-
         broker_position_id = int(broker_position.get("position_id") or 0)
         if broker_position_id <= 0:
             raise RuntimeError(f"cTrader target sync found {sym} {side} without a valid position id.")
-
         # Do not move a stale protective target farther away after the market
         # has already crossed it. Signal the caller to close the broker position
         # instead, preserving the strategy's intended protective exit.
@@ -602,7 +573,6 @@ class CTraderBrokerAdapter:
                         "take_profit": tp,
                         "verified": False,
                     }
-
         tick_size = None
         try:
             digits = int((ctd.symbol_digits_map or {}).get(symbol_id))
@@ -610,7 +580,6 @@ class CTraderBrokerAdapter:
         except (TypeError, ValueError):
             tick_size = None
         tolerance = max(float(tick_size or 0.0) * 1.5, 1e-6)
-
         def _same(actual: Any, expected: float | None) -> bool:
             if expected is None:
                 return actual in (None, 0, 0.0)
@@ -620,12 +589,10 @@ class CTraderBrokerAdapter:
                 return abs(float(actual) - float(expected)) <= tolerance
             except (TypeError, ValueError):
                 return False
-
         def _trigger_ok(row):
             # Real reconcile rows include the SDK enum. Legacy mocks/adapters
             # may omit it; real protobuf defaults are decoded by the client.
             return row.get("stop_loss_trigger_method") in {None, "TRADE"}
-
         if _trigger_ok(broker_position) and _same(broker_position.get("stop_loss"), stop_loss) and _same(
             broker_position.get("take_profit"), take_profit
         ):
@@ -637,7 +604,6 @@ class CTraderBrokerAdapter:
                 "take_profit": take_profit,
                 "verified": True,
             }
-
         deferred = ctd.modify_position_sltp(
             client=ctd.client,
             account_id=ctd.ACCOUNT_ID,
@@ -698,7 +664,6 @@ class CTraderBrokerAdapter:
                 raise
             except Exception as exc:
                 ack_payload = {"parse_error": str(exc), "raw_type": type(ack).__name__}
-
         verified_row = None
         last_observed = None
         for attempt in range(8):
@@ -713,7 +678,6 @@ class CTraderBrokerAdapter:
             ):
                 verified_row = candidate
                 break
-
         if verified_row is None:
             observed_sl = (last_observed or {}).get("stop_loss")
             observed_tp = (last_observed or {}).get("take_profit")
@@ -725,7 +689,6 @@ class CTraderBrokerAdapter:
                 broker_position_id=broker_position_id,
                 ack=ack_payload,
             )
-
         return {
             "status": "synced",
             "symbol": sym,
@@ -735,7 +698,6 @@ class CTraderBrokerAdapter:
             "verified": True,
             "ack": ack_payload,
         }
-
     def _normalize_closing_deals(
         self,
         deals: list[Any],
@@ -748,7 +710,6 @@ class CTraderBrokerAdapter:
             if symbol_hint
             else None
         )
-
         def _money_digits(deal: Any, detail: Any) -> int:
             for obj in (detail, deal):
                 try:
@@ -762,7 +723,6 @@ class CTraderBrokerAdapter:
                         except (TypeError, ValueError):
                             pass
             return 2
-
         for deal in deals:
             detail = getattr(deal, "closePositionDetail", None)
             has_detail = False
@@ -775,14 +735,12 @@ class CTraderBrokerAdapter:
                     has_detail = detail is not None
             if detail is None or not has_detail:
                 continue
-
             try:
                 deal_id = int(getattr(deal, "dealId", 0) or 0)
             except (TypeError, ValueError):
                 deal_id = 0
             if deal_id <= 0:
                 continue
-
             digits = _money_digits(deal, detail)
             scale = float(10 ** max(0, digits))
             gross_profit = float(getattr(detail, "grossProfit", 0) or 0) / scale
@@ -795,12 +753,10 @@ class CTraderBrokerAdapter:
                 or getattr(deal, "volume", 0)
                 or 0
             )
-
             trade_data = getattr(deal, "tradeData", None)
             symbol_id = getattr(trade_data, "symbolId", None) if trade_data is not None else None
             if symbol_id in (None, 0):
                 symbol_id = hinted_symbol_id
-
             closed_volume_lots = None
             if symbol_id not in (None, 0) and closed_volume_api > 0:
                 try:
@@ -810,7 +766,6 @@ class CTraderBrokerAdapter:
                     )
                 except Exception:
                     closed_volume_lots = None
-
             execution_ts_ms = int(getattr(deal, "executionTimestamp", 0) or 0)
             execution_at = (
                 datetime.fromtimestamp(execution_ts_ms / 1000.0, tz=UTC).replace(tzinfo=None)
@@ -837,7 +792,6 @@ class CTraderBrokerAdapter:
                 }
             )
         return rows
-
     def get_account_trade_history(
         self,
         *,
@@ -845,7 +799,6 @@ class CTraderBrokerAdapter:
         to_time: datetime,
     ) -> list[Dict[str, Any]]:
         """Return exact-ID closed-history candidates opened by TradeAgent.
-
         A candidate is admitted only when the broker opening order carries a
         TradeAgent client-order marker. This intentionally does not map the
         numeric suffix back to a local intent because legacy runtime databases
@@ -855,10 +808,13 @@ class CTraderBrokerAdapter:
         end = to_time if to_time.tzinfo is not None else to_time.replace(tzinfo=UTC)
         start_ms = int(start.astimezone(UTC).timestamp() * 1000)
         end_ms = int(end.astimezone(UTC).timestamp() * 1000)
-
         orders = ctd.get_account_orders(from_timestamp=start_ms, to_timestamp=end_ms)
         deals = ctd.get_account_deals(from_timestamp=start_ms, to_timestamp=end_ms, max_rows=1000)
-
+        for label, rows in (("orders", orders), ("deals", deals)):
+            if not bool(getattr(rows, "complete", True)):
+                raise RuntimeError(
+                    f"cTrader {label} history is incomplete (hasMore=true); refusing to treat a fragment as authoritative."
+                )
         opening_by_position: Dict[int, Any] = {}
         for order in orders:
             if bool(getattr(order, "closingOrder", False)):
@@ -882,7 +838,6 @@ class CTraderBrokerAdapter:
             next_ts = int(getattr(next_trade, "openTimestamp", 0) or 0) if next_trade is not None else 0
             if current_ts <= 0 or (next_ts > 0 and next_ts < current_ts):
                 opening_by_position[position_id] = order
-
         raw_closes: Dict[int, list[Any]] = {}
         for deal in deals:
             detail = getattr(deal, "closePositionDetail", None)
@@ -898,7 +853,6 @@ class CTraderBrokerAdapter:
                 position_id = 0
             if position_id in opening_by_position:
                 raw_closes.setdefault(position_id, []).append(deal)
-
         rows: list[Dict[str, Any]] = []
         buy_value = ctd.ProtoOATradeSide.Value("BUY")
         for position_id, opening_order in opening_by_position.items():
@@ -929,7 +883,6 @@ class CTraderBrokerAdapter:
             normalized = self._normalize_closing_deals(position_deals, symbol_hint=symbol)
             if not normalized:
                 continue
-
             first_detail = getattr(position_deals[0], "closePositionDetail", None)
             entry_price = float(getattr(first_detail, "entryPrice", 0) or 0)
             total_api = sum(float(item.get("closed_volume_api") or 0.0) for item in normalized)
@@ -942,7 +895,6 @@ class CTraderBrokerAdapter:
             else:
                 exit_price = float(normalized[-1].get("execution_price") or 0.0)
             closed_at = max(item["execution_at"] for item in normalized)
-
             rows.append(
                 {
                     "broker_position_id": position_id,
@@ -958,10 +910,8 @@ class CTraderBrokerAdapter:
                     "deals": normalized,
                 }
             )
-
         rows.sort(key=lambda row: (row["closed_at"], row["broker_position_id"]))
         return rows
-
     def get_position_close_deals(
         self,
         position_id: int,
@@ -984,14 +934,14 @@ class CTraderBrokerAdapter:
             # so a two-day floor covers newly observed partial closes while an
             # earlier opening hint still widens the range for recent positions.
             window_start = max(hint - timedelta(days=1), now_utc - timedelta(days=7))
-
         deals = ctd.get_deals_by_position_id(
             int(position_id),
             from_timestamp=int(window_start.timestamp() * 1000),
             to_timestamp=int(window_end.timestamp() * 1000),
         )
+        if not bool(getattr(deals, "complete", True)):
+            raise RuntimeError("cTrader position deal history is incomplete (hasMore=true).")
         return self._normalize_closing_deals(deals, symbol_hint=symbol)
-
     def get_closed_position_summary(
         self,
         position_id: int,
@@ -1014,16 +964,16 @@ class CTraderBrokerAdapter:
         else:
             window_end = now_utc
             window_start = window_end - timedelta(days=2)
-
         deals = ctd.get_deals_by_position_id(
             int(position_id),
             from_timestamp=int(window_start.timestamp() * 1000),
             to_timestamp=int(window_end.timestamp() * 1000),
         )
+        if not bool(getattr(deals, "complete", True)):
+            raise RuntimeError("cTrader position deal history is incomplete (hasMore=true).")
         closing = self._normalize_closing_deals(deals, symbol_hint=symbol)
         if not closing:
             return None
-
         total_weight = sum(float(row.get("closed_volume_api") or 0.0) for row in closing)
         weighted_exit = sum(
             float(row.get("execution_price") or 0.0) * float(row.get("closed_volume_api") or 0.0)
@@ -1040,7 +990,6 @@ class CTraderBrokerAdapter:
             (row.get("execution_at") for row in closing if row.get("execution_at") is not None),
             default=None,
         )
-
         return {
             "status": "found",
             "position_id": int(position_id),
@@ -1060,7 +1009,6 @@ class CTraderBrokerAdapter:
             "deal_ids": [int(row["deal_id"]) for row in closing],
             "deals": closing,
         }
-
     @fenced_mutation
     def close_position(
         self,
@@ -1072,12 +1020,10 @@ class CTraderBrokerAdapter:
         if not ctd.is_account_confirmed():
             reason = ctd.get_account_verification_error() or "The selected cTrader account is not the authenticated active account."
             raise RuntimeError(f"cTrader close blocked: {reason}")
-
         sym = (symbol or "").strip().upper()
         symbol_id = (ctd.symbol_name_to_id or {}).get(sym)
         if symbol_id is None:
             raise RuntimeError(f"cTrader close blocked: broker symbol {sym!r} is unavailable.")
-
         broker_position_id = int(position_id)
         deferred = ctd.close_position(
             client=ctd.client,
@@ -1087,7 +1033,6 @@ class CTraderBrokerAdapter:
             volume_lots=float(quantity_lots),
         )
         ack = ctd.wait_for_deferred(deferred, timeout=25)
-
         ack_payload: Dict[str, Any] = {}
         ambiguous_kind: str | None = None
         if isinstance(ack, dict):
@@ -1128,7 +1073,6 @@ class CTraderBrokerAdapter:
             except Exception as exc:
                 ack_payload = {"parse_error": str(exc), "raw_type": type(ack).__name__}
                 ambiguous_kind = "ack_unrecognized"
-
         last_open_rows: List[Dict[str, Any]] = []
         for attempt in range(8):
             if attempt:
@@ -1160,7 +1104,6 @@ class CTraderBrokerAdapter:
                     "reconciled_from_broker": ambiguous_kind is not None,
                     "close_summary": close_summary,
                 }
-
         raise CTraderCloseOutcomeAmbiguous(
             (
                 f"cTrader close outcome remains ambiguous for position {broker_position_id}; "
@@ -1170,20 +1113,15 @@ class CTraderBrokerAdapter:
             broker_position_id=broker_position_id,
             ack=ack_payload,
         )
-
     # Compatibility wrappers; production code uses account-neutral names.
     def demo_symbol_execution_readiness(self, symbol: str) -> tuple[bool, str]:
         return self.symbol_execution_readiness(symbol)
-
     def place_demo_market_order(self, **kwargs) -> Dict[str, Any]:
         return self.place_market_order(**kwargs)
-
     def sync_demo_position_targets(self, **kwargs) -> Dict[str, Any]:
         return self.sync_position_targets(**kwargs)
-
     def close_demo_position(self, **kwargs) -> Dict[str, Any]:
         return self.close_position(**kwargs)
-
     def list_positions(self) -> List[Dict[str, Any]]:
         rows = ctd.get_open_positions() or []
         out: List[Dict[str, Any]] = []
@@ -1202,37 +1140,29 @@ class CTraderBrokerAdapter:
                 }
             )
         return out
-
     def list_symbols(self) -> List[str]:
         if not ctd.is_symbol_metadata_ready():
             self._symbol_cache = []
             self._symbol_cache_count = 0
             return sorted(ctd.FALLBACK_SYMBOLS)
-
         # Quick check if symbols changed via length within the current verified session.
         current_id_map = ctd.symbol_name_to_id or {}
         count = len(current_id_map)
-
         if self._symbol_cache and self._symbol_cache_count == count and count > 0:
             return self._symbol_cache
-
         symbols = sorted(current_id_map.keys())
         if not symbols:
             return sorted(ctd.FALLBACK_SYMBOLS)
-
         self._symbol_cache = symbols
         self._symbol_cache_count = count
         return symbols
-
     def get_symbol_limits(self, symbol: str) -> SymbolLimits:
         sym = (symbol or "").strip().upper()
         if not sym or not ctd.is_symbol_metadata_ready():
             return self._default_symbol_limits(sym)
-
         symbol_id = (ctd.symbol_name_to_id or {}).get(sym)
         if symbol_id is None:
             return self._default_symbol_limits(sym)
-
         lot_size_units = ctd.symbol_lot_size_map.get(symbol_id)
         try:
             protocol_per_lot = float(lot_size_units) * 100.0
@@ -1240,13 +1170,11 @@ class CTraderBrokerAdapter:
             protocol_per_lot = 0.0
         if protocol_per_lot <= 0:
             return self._default_symbol_limits(sym)
-
         min_api = int(ctd.symbol_min_volume_map.get(symbol_id) or 1)
         step_api = int(ctd.symbol_step_volume_map.get(symbol_id) or min_api or 1)
         max_api = int(ctd.symbol_max_volume_map.get(symbol_id) or max(min_api, step_api))
         max_api = max(max_api, min_api)
         step_api = max(step_api, 1)
-
         return SymbolLimits(
             symbol=sym,
             source="broker",
@@ -1259,7 +1187,6 @@ class CTraderBrokerAdapter:
             hard_min=bool(ctd.symbol_min_verified.get(symbol_id)),
             hard_step=bool(ctd.symbol_step_verified.get(symbol_id)),
         )
-
     @classmethod
     def _quote_currency(cls, symbol: str) -> str | None:
         sym = symbol.upper().replace("/", "")
@@ -1269,47 +1196,29 @@ class CTraderBrokerAdapter:
             if sym.endswith(currency):
                 return currency
         return None
-
-    def _conversion_rate_to_account(self, quote_currency: str | None, account_currency: str) -> float | None:
-        quote = str(quote_currency or "").strip().upper()
-        account = str(account_currency or "").strip().upper()
-        if not quote or not account:
-            return None
-        if quote == account:
-            return 1.0
-
-        key = (quote, account)
-        cached = self._conversion_rate_cache.get(key)
-        now = time.monotonic()
-        if cached is not None and (now - cached[1]) < 60.0:
-            return cached[0]
-
-        candidates = (
-            (f"{quote}{account}", False),
-            (f"{account}{quote}", True),
-        )
-        available = ctd.symbol_name_to_id or {}
-        for pair, invert in candidates:
-            if pair not in available:
-                continue
+    @classmethod
+    def _broker_quote_currency(cls, symbol: str, symbol_id: int | None) -> str | None:
+        if symbol_id is not None:
             try:
-                rows = ctd.get_ohlc_data(pair, "M1", 1)
-                if not rows:
-                    continue
-                close = float(rows[-1]["close"])
-                if close <= 0:
-                    continue
-                rate = (1.0 / close) if invert else close
-                self._conversion_rate_cache[key] = (rate, now)
-                return rate
+                _base, quote = ctd.get_symbol_asset_currencies(int(symbol_id))
+                if quote:
+                    return str(quote).upper()
             except Exception:
-                continue
-        return None
-
+                pass
+        return cls._quote_currency(symbol)
+    def _conversion_rate_to_account(self, quote_currency: str | None, account_currency: str) -> float | None:
+        return conversion_rate_to_account(
+            quote_currency, account_currency,
+            available_symbols=ctd.symbol_name_to_id or {},
+            fetch_bars=ctd.get_ohlc_data,
+            cache=self._conversion_rate_cache,
+            now=time.perf_counter(),
+        )
     def get_instrument_spec(self, symbol: str, account_currency: str = "USD") -> InstrumentSpec:
         sym = (symbol or "").strip().upper()
         account_ccy = (account_currency or "USD").strip().upper()
-        quote_ccy = self._quote_currency(sym)
+        symbol_id = (ctd.symbol_name_to_id or {}).get(sym)
+        quote_ccy = self._broker_quote_currency(sym, symbol_id)
         if not ctd.is_symbol_metadata_ready():
             return InstrumentSpec(
                 symbol=sym,
@@ -1317,8 +1226,6 @@ class CTraderBrokerAdapter:
                 quote_currency=quote_ccy,
                 notes=["Broker symbol contract metadata is not loaded for the current cTrader session."],
             )
-
-        symbol_id = (ctd.symbol_name_to_id or {}).get(sym)
         if symbol_id is None:
             return InstrumentSpec(
                 symbol=sym,
@@ -1326,12 +1233,18 @@ class CTraderBrokerAdapter:
                 quote_currency=quote_ccy,
                 notes=["Symbol contract is not loaded from the broker."],
             )
-
         lot_size = ctd.symbol_lot_size_map.get(symbol_id)
         digits = ctd.symbol_digits_map.get(symbol_id)
         tick_size = (10.0 ** -int(digits)) if digits is not None else None
         conversion = self._conversion_rate_to_account(quote_ccy, account_ccy)
-        cash_per_unit = float(lot_size) * conversion if lot_size and conversion else None
+        lot_size_decimal = Decimal(str(lot_size)) if lot_size else None
+        conversion_decimal = Decimal(str(conversion)) if conversion else None
+        cash_per_unit_decimal = (
+            lot_size_decimal * conversion_decimal
+            if lot_size_decimal is not None and conversion_decimal is not None
+            else None
+        )
+        cash_per_unit = float(cash_per_unit_decimal) if cash_per_unit_decimal is not None else None
         notes: List[str] = []
         if not lot_size:
             notes.append("Broker lotSize metadata is unavailable.")
@@ -1347,34 +1260,32 @@ class CTraderBrokerAdapter:
             quote_currency=quote_ccy,
             lot_size_units=float(lot_size) if lot_size else None,
             tick_size=tick_size,
-            tick_value_per_lot=(tick_size * cash_per_unit) if tick_size and cash_per_unit else None,
+            tick_value_per_lot=(
+                float(Decimal(str(tick_size)) * cash_per_unit_decimal)
+                if tick_size and cash_per_unit_decimal is not None
+                else None
+            ),
             cash_per_price_unit_per_lot=cash_per_unit,
             conversion_rate_to_account=conversion,
             valuation_ready=ready,
             verified=bool(ready and lot_size),
             notes=notes,
         )
-
     def _generate_mock_bars(self, symbol: str, timeframe: str, num_bars: int):
         import numpy as np
-        from datetime import UTC, datetime, timedelta
-
+        from datetime import timedelta
         now = resolve_clock(None).now()
         intervals = {"M1": 1, "M5": 5, "M15": 15, "M30": 30, "H1": 60, "H4": 240, "D1": 1440}
         minutes = intervals.get(timeframe, 5)
-
         # Base price based on symbol
         base_price = 2500.0 if "XAU" in symbol else 1.1000 if "EUR" in symbol else 150.0
         volatility = base_price * 0.002
-
         times = [now - timedelta(minutes=minutes * i) for i in range(num_bars)]
         times.reverse()
-
         prices = [base_price]
         for _ in range(num_bars - 1):
             change = np.random.normal(0, volatility)
             prices.append(prices[-1] + change)
-
         data = []
         for i, t in enumerate(times):
             p = prices[i]
@@ -1385,10 +1296,8 @@ class CTraderBrokerAdapter:
             h = max(o, c) + np.random.uniform(0, noise)
             l = min(o, c) - np.random.uniform(0, noise)
             data.append({"time": t, "open": o, "high": h, "low": l, "close": c, "volume": np.random.randint(100, 1000)})
-        
         df = pd.DataFrame(data).set_index("time")
         return df, float(df["close"].iloc[-1])
-
     @staticmethod
     def _aggregate_weekly_rows(rows) -> list[dict]:
         """Aggregate daily broker bars into weekly OHLCV rows."""
@@ -1419,7 +1328,6 @@ class CTraderBrokerAdapter:
             return []
         weekly["time"] = weekly.index
         return weekly.reset_index(drop=True).to_dict("records")
-
     def _get_real_bars(self, symbol: str, timeframe: str, num_bars: int):
         sym = (symbol or "").strip().upper()
         tf = (timeframe or "M5").strip().upper()
@@ -1427,16 +1335,12 @@ class CTraderBrokerAdapter:
             raise ValueError("Symbol is required")
         if tf not in {"M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"}:
             raise ValueError(f"Invalid timeframe '{tf}'")
-
         if not ctd.is_connected():
             raise RuntimeError("cTrader transport is not connected.")
-
         if not ctd.is_authorized():
             raise RuntimeError("cTrader account is not authorized.")
-
         if sym not in (ctd.symbol_name_to_id or {}):
             raise RuntimeError(f"Symbol '{sym}' is not loaded from broker.")
-
         bar_source = "broker"
         if tf == "W1":
             try:
@@ -1453,19 +1357,20 @@ class CTraderBrokerAdapter:
                 bar_source = "aggregated_d1"
         else:
             rows = ctd.get_ohlc_data(symbol=sym, tf=tf, n=num_bars)
-
+        if not bool(getattr(rows, "complete", True)):
+            raise RuntimeError(f"Incomplete cTrader trendbar history for {sym}:{tf} (hasMore=true).")
         df = pd.DataFrame(rows)
         if df.empty:
             raise RuntimeError(f"No market data available for {sym}:{tf}")
         df.attrs["bar_source"] = bar_source
-
+        df.attrs["history_complete"] = bool(getattr(rows, "complete", True))
+        df.attrs["history_has_more"] = bool(getattr(rows, "has_more", False))
         required_columns = {"time", "open", "high", "low", "close"}
         missing = sorted(required_columns.difference(df.columns))
         if missing:
             raise RuntimeError(
                 f"Malformed market data for {sym}:{tf}: missing columns {', '.join(missing)}."
             )
-
         df["time"] = self._normalize_time_column(df["time"])
         df = df.dropna(subset=["time"])
         if df.empty:
@@ -1476,19 +1381,15 @@ class CTraderBrokerAdapter:
                 df[col] = pd.to_numeric(df[col], errors="coerce")
         if num_bars and len(df) > num_bars:
             df = df.iloc[-num_bars:]
-
         valid, _details, malformed_reason = assess_market_frame(tf, df)
         if not valid:
             raise RuntimeError(
                 f"{malformed_reason or 'Malformed market data.'} {sym}:{tf}"
             )
-
         live_price = float(df["close"].iloc[-1])
         return df, live_price
-
     def get_bars(self, symbol: str, timeframe: str, num_bars: int):
         return self._get_real_bars(symbol, timeframe, num_bars)
-
     def get_market_data_status(self, symbol: str, timeframe: str) -> Dict[str, Any]:
         sym = (symbol or "").strip().upper()
         tf = (timeframe or "M5").strip().upper()
@@ -1501,7 +1402,6 @@ class CTraderBrokerAdapter:
             "reason": "",
             "latest_bar_at": None,
         }
-
         try:
             df, _ = self._get_real_bars(sym, tf, 5)
             if df is not None and not df.empty:
@@ -1522,6 +1422,5 @@ class CTraderBrokerAdapter:
 
         status["reason"] = f"No market data available for {sym}:{tf}"
         return status
-
 
 adapter = CTraderBrokerAdapter()

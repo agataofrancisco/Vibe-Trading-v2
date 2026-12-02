@@ -263,6 +263,7 @@ def _account_backtest(
     spread_bps: float,
     position_size_pct: float,
     trades_out: list | None = None,
+    events_out: list[dict] | None = None,
 ) -> dict:
     fee = _safe_cost_bps(fee_bps, "fee_bps")
     slippage = _safe_cost_bps(slippage_bps, "slippage_bps")
@@ -297,7 +298,14 @@ def _account_backtest(
         entry_equity_after_cost = float(active_trade["entry_equity_after_cost"])
         return entry_equity_after_cost + direction * units * (float(price) - entry_price)
 
-    def close_active(exit_price: float, exit_time: pd.Timestamp, exit_bar: int, *, marked: bool) -> float:
+    def close_active(
+        exit_price: float,
+        exit_time: pd.Timestamp,
+        exit_bar: int,
+        *,
+        marked: bool,
+        reason: str,
+    ) -> float:
         nonlocal active_trade, closed_trades, marked_open_trades
         if not active_trade:
             return equity
@@ -321,6 +329,22 @@ def _account_backtest(
         trade_returns.append((final_equity / pre_entry_equity) - 1.0 if pre_entry_equity > 0 else 0.0)
         if trades_out is not None:
             trades_out.append((trade_returns[-1], exit_time))
+        if events_out is not None:
+            events_out.append(
+                {
+                    "event": "exit",
+                    "status": "marked_open" if marked else "accepted",
+                    "reason": reason,
+                    "time": exit_time.isoformat(),
+                    "direction": "long" if float(active_trade["direction"]) > 0 else "short",
+                    "entry_time": entry_time.isoformat(),
+                    "entry_price": float(active_trade["entry_price"]),
+                    "exit_price": float(exit_price),
+                    "return_pct": round(trade_returns[-1] * 100.0, 6),
+                    "bars_held": int(bars_held),
+                    "equity_after_exit": round(float(final_equity), 10),
+                }
+            )
         hold_bars.append(int(bars_held))
         hold_minutes.append(max(0.0, (exit_time - entry_time).total_seconds() / 60.0))
         active_trade = None
@@ -337,7 +361,13 @@ def _account_backtest(
 
         if target_direction != current_direction:
             if active_trade:
-                equity = close_active(open_price, bar_time, bar_index, marked=False)
+                equity = close_active(
+                    open_price,
+                    bar_time,
+                    bar_index,
+                    marked=False,
+                    reason="signal_flip",
+                )
 
             if target_direction != 0.0:
                 pre_entry_equity = equity
@@ -353,6 +383,20 @@ def _account_backtest(
                     "direction": target_direction,
                     "units": entry_notional / open_price,
                 }
+                if events_out is not None:
+                    events_out.append(
+                        {
+                            "event": "entry",
+                            "status": "accepted",
+                            "reason": "signal_flip",
+                            "time": bar_time.isoformat(),
+                            "direction": "long" if target_direction > 0 else "short",
+                            "price": open_price,
+                            "equity_before": round(float(pre_entry_equity), 10),
+                            "entry_cost": round(float(entry_cost), 10),
+                            "position_size_pct": round(position_fraction * 100.0, 6),
+                        }
+                    )
                 equity = entry_equity_after_cost
 
             current_direction = target_direction
@@ -370,6 +414,7 @@ def _account_backtest(
             final_time,
             len(df) - 1,
             marked=True,
+            reason="end_of_data_mark",
         )
         equity_points[-1] = float(equity)
 

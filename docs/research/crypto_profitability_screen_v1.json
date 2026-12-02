@@ -1,0 +1,808 @@
+{
+  "protocol": "docs/research/crypto-profitability-protocol-v1.md",
+  "family_id": "crypto_spot_long_cash_screen_v1",
+  "holdout_status": "LOCKED_NOT_EVALUATED",
+  "imported_trial_count": 8,
+  "trial_records": [
+    {
+      "trial_id": "TR-7f6bf4ab7109",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_sma200_long_cash_v1",
+      "candidate_hash": "a50a29214a2dad0658e16bb8",
+      "candidate_config": {
+        "exit": "close <= SMA(close, 200)",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > SMA(close, 200)",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "base_30bps_round_trip",
+      "data_hash": "e794e10fdc8b931368923135",
+      "window": {
+        "end": "2023-01-01T00:00:00+00:00",
+        "role": "design",
+        "start": "2021-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:45.854080",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 3,
+        "cost_scenario": "base_30bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "20.35668493489726300000000",
+        "mean_symbol_annualized_sharpe": 0.5636843527013321,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": 0.7596910675873165,
+            "buy_and_hold_max_drawdown_pct": "74.93642416866124195920151250",
+            "buy_and_hold_return_pct": "-40.82792285519939250000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "12.40350866347552491540520527",
+            "max_intrabar_drawdown_pct": "24.23105313985737581741155409",
+            "net_return_pct": "19.34376667164595650000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 0.9476796147790684,
+            "buy_and_hold_max_drawdown_pct": "78.66739624409644935173891636",
+            "buy_and_hold_return_pct": "58.84142024796769500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "14.50293666303649057745650203",
+            "max_intrabar_drawdown_pct": "27.56890300624218703310104933",
+            "net_return_pct": "46.24595064456012000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": -0.01631762426238844,
+            "buy_and_hold_max_drawdown_pct": "96.24031153887208165251977586",
+            "buy_and_hold_return_pct": "530.87036190885098400000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "18.34080664535894602849507078",
+            "max_intrabar_drawdown_pct": "21.37497660090719284729186721",
+            "net_return_pct": "-4.51966251151428750000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "18.34080664535894602849507078"
+      },
+      "trade_returns": [
+        0.19343766671645957,
+        0.4624595064456012,
+        -0.04519662511514287
+      ],
+      "daily_returns": {
+        "2021-01-12": 0.6558971731620608,
+        "2021-03-26": -0.04519662511514287
+      },
+      "error": null
+    },
+    {
+      "trial_id": "TR-989a6ff5c3c7",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_sma200_long_cash_v1",
+      "candidate_hash": "a50a29214a2dad0658e16bb8",
+      "candidate_config": {
+        "exit": "close <= SMA(close, 200)",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > SMA(close, 200)",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "stress_80bps_round_trip",
+      "data_hash": "e794e10fdc8b931368923135",
+      "window": {
+        "end": "2023-01-01T00:00:00+00:00",
+        "role": "design",
+        "start": "2021-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:45.898548",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 3,
+        "cost_scenario": "stress_80bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "19.781515477132353750000000",
+        "mean_symbol_annualized_sharpe": 0.5517939596503157,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": 0.7452593354602997,
+            "buy_and_hold_max_drawdown_pct": "74.93306405537323174807321977",
+            "buy_and_hold_return_pct": "-41.099057994002332500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "12.61238735865608184977183976",
+            "max_intrabar_drawdown_pct": "24.40944398373207515835480186",
+            "net_return_pct": "18.77384931297882375000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 0.9379825625165271,
+            "buy_and_hold_max_drawdown_pct": "78.66583673028807577918209206",
+            "buy_and_hold_return_pct": "58.07420204446930000000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "14.70836871320820934160439897",
+            "max_intrabar_drawdown_pct": "27.74073869424282035571938552",
+            "net_return_pct": "45.54164576074155000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": -0.027860019025879534,
+            "buy_and_hold_max_drawdown_pct": "96.24023943825624962068211252",
+            "buy_and_hold_return_pct": "527.75050289302115500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "18.53236185077910059853046871",
+            "max_intrabar_drawdown_pct": "21.55862793262233343206865346",
+            "net_return_pct": "-4.970948642323312500000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "18.53236185077910059853046871"
+      },
+      "trade_returns": [
+        0.18773849312978824,
+        0.4554164576074155,
+        -0.049709486423233126
+      ],
+      "daily_returns": {
+        "2021-01-12": 0.6431549507372037,
+        "2021-03-26": -0.049709486423233126
+      },
+      "error": null
+    },
+    {
+      "trial_id": "TR-5f471c5df9ec",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_tsmom365_long_cash_v1",
+      "candidate_hash": "b61d00ec6e4bdfac5c60b206",
+      "candidate_config": {
+        "exit": "close <= close_365_observations_ago",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > close_365_observations_ago",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "base_30bps_round_trip",
+      "data_hash": "e794e10fdc8b931368923135",
+      "window": {
+        "end": "2023-01-01T00:00:00+00:00",
+        "role": "design",
+        "start": "2021-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:45.936926",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 3,
+        "cost_scenario": "base_30bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "121.80450688772444050000000",
+        "mean_symbol_annualized_sharpe": 1.284512065953445,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": 0.7596910675873165,
+            "buy_and_hold_max_drawdown_pct": "74.93642416866124195920151250",
+            "buy_and_hold_return_pct": "-40.82792285519939250000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "12.40350866347552491540520527",
+            "max_intrabar_drawdown_pct": "24.23105313985737581741155409",
+            "net_return_pct": "19.34376667164595650000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 0.9476796147790684,
+            "buy_and_hold_max_drawdown_pct": "78.66739624409644935173891636",
+            "buy_and_hold_return_pct": "58.84142024796769500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "14.50293666303649057745650203",
+            "max_intrabar_drawdown_pct": "27.56890300624218703310104933",
+            "net_return_pct": "46.24595064456012000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": 2.14616551549395,
+            "buy_and_hold_max_drawdown_pct": "96.24031153887208165251977586",
+            "buy_and_hold_return_pct": "530.87036190885098400000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "10.03998339659278936052737083",
+            "max_intrabar_drawdown_pct": "21.87436007333451311463828160",
+            "net_return_pct": "299.82380334696724500000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "14.50293666303649057745650203"
+      },
+      "trade_returns": [
+        0.19343766671645957,
+        0.4624595064456012,
+        2.9982380334696725
+      ],
+      "daily_returns": {
+        "2021-01-12": 0.6558971731620608,
+        "2021-09-08": 2.9982380334696725
+      },
+      "error": null
+    },
+    {
+      "trial_id": "TR-e139c0ac915e",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_tsmom365_long_cash_v1",
+      "candidate_hash": "b61d00ec6e4bdfac5c60b206",
+      "candidate_config": {
+        "exit": "close <= close_365_observations_ago",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > close_365_observations_ago",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "stress_80bps_round_trip",
+      "data_hash": "e794e10fdc8b931368923135",
+      "window": {
+        "end": "2023-01-01T00:00:00+00:00",
+        "role": "design",
+        "start": "2021-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:45.983542",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 3,
+        "cost_scenario": "stress_80bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "120.72348224033330375000000",
+        "mean_symbol_annualized_sharpe": 1.2740309783107389,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": 0.7452593354602997,
+            "buy_and_hold_max_drawdown_pct": "74.93306405537323174807321977",
+            "buy_and_hold_return_pct": "-41.099057994002332500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "12.61238735865608184977183976",
+            "max_intrabar_drawdown_pct": "24.40944398373207515835480186",
+            "net_return_pct": "18.77384931297882375000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 0.9379825625165271,
+            "buy_and_hold_max_drawdown_pct": "78.66583673028807577918209206",
+            "buy_and_hold_return_pct": "58.07420204446930000000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "14.70836871320820934160439897",
+            "max_intrabar_drawdown_pct": "27.74073869424282035571938552",
+            "net_return_pct": "45.54164576074155000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": 2.1388510369553897,
+            "buy_and_hold_max_drawdown_pct": "96.24023943825624962068211252",
+            "buy_and_hold_return_pct": "527.75050289302115500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "10.03930872456646093548411973",
+            "max_intrabar_drawdown_pct": "22.06569653595941830922927017",
+            "net_return_pct": "297.85495164727953750000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "14.70836871320820934160439897"
+      },
+      "trade_returns": [
+        0.18773849312978824,
+        0.4554164576074155,
+        2.9785495164727953
+      ],
+      "daily_returns": {
+        "2021-01-12": 0.6431549507372037,
+        "2021-09-08": 2.9785495164727953
+      },
+      "error": null
+    },
+    {
+      "trial_id": "TR-4d7f44801fd2",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_sma200_long_cash_v1",
+      "candidate_hash": "a50a29214a2dad0658e16bb8",
+      "candidate_config": {
+        "exit": "close <= SMA(close, 200)",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > SMA(close, 200)",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "base_30bps_round_trip",
+      "data_hash": "a1401177afa2c762f1adb42e",
+      "window": {
+        "end": "2025-01-01T00:00:00+00:00",
+        "role": "validation",
+        "start": "2023-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:46.024268",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 4,
+        "cost_scenario": "base_30bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "-0.29252936832933000000000",
+        "mean_symbol_annualized_sharpe": -0.05149093206858476,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": 0.0945295798341218,
+            "buy_and_hold_max_drawdown_pct": "25.84297244598219587290898890",
+            "buy_and_hold_return_pct": "440.79812037411225600000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "18.23560436437571027659010621",
+            "max_intrabar_drawdown_pct": "20.55553765891620589914274058",
+            "net_return_pct": "0.76418084768823000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 0.42484105232920594,
+            "buy_and_hold_max_drawdown_pct": "44.56472140637000070736135384",
+            "buy_and_hold_return_pct": "169.30002587253997500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "21.43775246558858473732599329",
+            "max_intrabar_drawdown_pct": "22.37192336588637233200370401",
+            "net_return_pct": "15.43808580487488000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": -0.6738434283690821,
+            "buy_and_hold_max_drawdown_pct": "43.97897959091235671754604394",
+            "buy_and_hold_return_pct": "1703.4531910029777000000000",
+            "closed_trades": 2,
+            "max_drawdown_pct": "17.85537273678069573023773708",
+            "max_intrabar_drawdown_pct": "20.22452942584358094028864389",
+            "net_return_pct": "-17.07985475755110000000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "21.43775246558858473732599329"
+      },
+      "trade_returns": [
+        0.0076418084768823,
+        0.1543808580487488,
+        -0.078589232603625,
+        -0.10007405842721083
+      ],
+      "daily_returns": {
+        "2023-02-23": -0.078589232603625,
+        "2023-03-11": 0.0076418084768823,
+        "2023-05-09": -0.10007405842721083,
+        "2023-06-15": 0.1543808580487488
+      },
+      "error": null
+    },
+    {
+      "trial_id": "TR-b13b9bddcc40",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_sma200_long_cash_v1",
+      "candidate_hash": "a50a29214a2dad0658e16bb8",
+      "candidate_config": {
+        "exit": "close <= SMA(close, 200)",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > SMA(close, 200)",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "stress_80bps_round_trip",
+      "data_hash": "a1401177afa2c762f1adb42e",
+      "window": {
+        "end": "2025-01-01T00:00:00+00:00",
+        "role": "validation",
+        "start": "2023-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:46.067002",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 4,
+        "cost_scenario": "stress_80bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "-0.895315233592190000000000",
+        "mean_symbol_annualized_sharpe": -0.07287874940569812,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": 0.07675375985405361,
+            "buy_and_hold_max_drawdown_pct": "25.84220792308094766066941664",
+            "buy_and_hold_return_pct": "438.12561281141333625000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "18.42793534330746764464331227",
+            "max_intrabar_drawdown_pct": "20.74181975814766606284169990",
+            "net_return_pct": "0.28655577159638000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 0.4146137790582144,
+            "buy_and_hold_max_drawdown_pct": "44.56314459779098468953932632",
+            "buy_and_hold_return_pct": "167.98336227727837500000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "21.62385659431058522252051114",
+            "max_intrabar_drawdown_pct": "22.55561267250415674353416066",
+            "net_return_pct": "14.88728076843780000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": -0.7100037871293624,
+            "buy_and_hold_max_drawdown_pct": "43.97688081082999400959595385",
+            "buy_and_hold_return_pct": "1694.4890104648155000000000",
+            "closed_trades": 2,
+            "max_drawdown_pct": "18.04737924660226933372037489",
+            "max_intrabar_drawdown_pct": "20.41035216525130596694896859",
+            "net_return_pct": "-17.859782240810750000000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "21.62385659431058522252051114"
+      },
+      "trade_returns": [
+        0.0028655577159638,
+        0.148872807684378,
+        -0.0829355683559375,
+        -0.10431355829674038
+      ],
+      "daily_returns": {
+        "2023-02-23": -0.0829355683559375,
+        "2023-03-11": 0.0028655577159638,
+        "2023-05-09": -0.10431355829674038,
+        "2023-06-15": 0.148872807684378
+      },
+      "error": null
+    },
+    {
+      "trial_id": "TR-121928ecf8af",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_tsmom365_long_cash_v1",
+      "candidate_hash": "b61d00ec6e4bdfac5c60b206",
+      "candidate_config": {
+        "exit": "close <= close_365_observations_ago",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > close_365_observations_ago",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "base_30bps_round_trip",
+      "data_hash": "a1401177afa2c762f1adb42e",
+      "window": {
+        "end": "2025-01-01T00:00:00+00:00",
+        "role": "validation",
+        "start": "2023-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:46.109283",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 9,
+        "cost_scenario": "base_30bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "47.19473436617612900000000",
+        "mean_symbol_annualized_sharpe": 0.6929784662746336,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": -0.07244095511603046,
+            "buy_and_hold_max_drawdown_pct": "25.84297244598219587290898890",
+            "buy_and_hold_return_pct": "440.79812037411225600000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "19.28445966854964879029241449",
+            "max_intrabar_drawdown_pct": "20.08009230783238089756288865",
+            "net_return_pct": "-3.10294522623124800000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 1.2474323140771297,
+            "buy_and_hold_max_drawdown_pct": "44.56472140637000070736135384",
+            "buy_and_hold_return_pct": "169.30002587253997500000000",
+            "closed_trades": 6,
+            "max_drawdown_pct": "21.94397050423135459439755387",
+            "max_intrabar_drawdown_pct": "22.13087523779894237524410185",
+            "net_return_pct": "89.36311678016983500000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": 0.9039440398628014,
+            "buy_and_hold_max_drawdown_pct": "43.97897959091235671754604394",
+            "buy_and_hold_return_pct": "1703.4531910029777000000000",
+            "closed_trades": 2,
+            "max_drawdown_pct": "20.59920470195893178312664915",
+            "max_intrabar_drawdown_pct": "21.22260174225105355692095912",
+            "net_return_pct": "55.32403154458980000000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "21.94397050423135459439755387"
+      },
+      "trade_returns": [
+        -0.03102945226231248,
+        0.0348682794324183,
+        -0.007581985449586585,
+        -0.011859591525681898,
+        -0.0158677508255984,
+        0.008271756657913321,
+        0.8804680277563667,
+        0.0711052503935175,
+        0.4501285610123254
+      ],
+      "daily_returns": {
+        "2023-05-31": 0.0348682794324183,
+        "2023-08-11": -0.007581985449586585,
+        "2023-08-26": -0.011859591525681898,
+        "2023-09-10": -0.0158677508255984,
+        "2023-09-12": -0.03102945226231248,
+        "2023-09-15": 0.008271756657913321,
+        "2023-10-29": 0.0711052503935175,
+        "2023-11-22": 0.4501285610123254,
+        "2024-03-20": 0.8804680277563667
+      },
+      "error": null
+    },
+    {
+      "trial_id": "TR-2a635cc46ae2",
+      "family_id": "crypto_spot_long_cash_screen_v1",
+      "candidate_name": "daily_tsmom365_long_cash_v1",
+      "candidate_hash": "b61d00ec6e4bdfac5c60b206",
+      "candidate_config": {
+        "exit": "close <= close_365_observations_ago",
+        "exposure_pct": "95",
+        "max_drawdown_pct": "20",
+        "signal": "close > close_365_observations_ago",
+        "timeframe": "1d",
+        "universe": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ]
+      },
+      "scenario": "stress_80bps_round_trip",
+      "data_hash": "a1401177afa2c762f1adb42e",
+      "window": {
+        "end": "2025-01-01T00:00:00+00:00",
+        "role": "validation",
+        "start": "2023-01-01T00:00:00+00:00"
+      },
+      "origin": "script",
+      "commit": "unknown",
+      "worktree_dirty": true,
+      "created_at": "2026-11-30T12:11:46.252811",
+      "status": "ok",
+      "metrics": {
+        "aggregate_closed_trades": 9,
+        "cost_scenario": "stress_80bps_round_trip",
+        "data_hashes": {
+          "BTCUSDT": "faa2365815bc8acc29dfd11e70831f43f5df7456348165d5e334ca6db83fd8cb",
+          "ETHUSDT": "88fd2cdd83107367583a136989d095bebc1e3362a59fdc7488fa5ab4a3267e3d",
+          "SOLUSDT": "9a4cf44d842fe1d67a41a80384cadef2e14e259f80db7d8bcec4c8a8c3c4a176"
+        },
+        "equal_weight_mean_net_return_pct": "44.76702880838684791666666667",
+        "mean_symbol_annualized_sharpe": 0.6647046088316565,
+        "per_symbol": {
+          "BTCUSDT": {
+            "annualized_sharpe": -0.0917196263501325,
+            "buy_and_hold_max_drawdown_pct": "25.84220792308094766066941664",
+            "buy_and_hold_return_pct": "438.12561281141333625000000",
+            "closed_trades": 1,
+            "max_drawdown_pct": "19.47393178590648346156270117",
+            "max_intrabar_drawdown_pct": "20.26749584205694065648983247",
+            "net_return_pct": "-3.561300754819756250000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "ETHUSDT": {
+            "annualized_sharpe": 1.1978775903344703,
+            "buy_and_hold_max_drawdown_pct": "44.56314459779098468953932632",
+            "buy_and_hold_return_pct": "167.98336227727837500000000",
+            "closed_trades": 6,
+            "max_drawdown_pct": "22.13279780363488384510108993",
+            "max_intrabar_drawdown_pct": "22.31922540015329644639286090",
+            "net_return_pct": "84.02106771352855000000000",
+            "source_gaps": {
+              "gap_count": 1,
+              "largest_gap_days": 1,
+              "missing_days": 1
+            }
+          },
+          "SOLUSDT": {
+            "annualized_sharpe": 0.8879558625106315,
+            "buy_and_hold_max_drawdown_pct": "43.97688081082999400959595385",
+            "buy_and_hold_return_pct": "1694.4890104648155000000000",
+            "closed_trades": 2,
+            "max_drawdown_pct": "20.78952223974260732621976483",
+            "max_intrabar_drawdown_pct": "21.41131925410892045211057188",
+            "net_return_pct": "53.84131946645175000000000",
+            "source_gaps": {
+              "gap_count": 0,
+              "largest_gap_days": 0,
+              "missing_days": 0
+            }
+          }
+        },
+        "worst_symbol_max_drawdown_pct": "22.13279780363488384510108993"
+      },
+      "trade_returns": [
+        -0.035613007548197566,
+        0.02995588198668475,
+        -0.012282307083432595,
+        -0.016538621457489338,
+        -0.020526759167200048,
+        0.003492490432744641,
+        0.8713373203498868,
+        0.0660127352413375,
+        0.44314710678970637
+      ],
+      "daily_returns": {
+        "2023-05-31": 0.02995588198668475,
+        "2023-08-11": -0.012282307083432595,
+        "2023-08-26": -0.016538621457489338,
+        "2023-09-10": -0.020526759167200048,
+        "2023-09-12": -0.035613007548197566,
+        "2023-09-15": 0.003492490432744641,
+        "2023-10-29": 0.0660127352413375,
+        "2023-11-22": 0.44314710678970637,
+        "2024-03-20": 0.8713373203498868
+      },
+      "error": null
+    }
+  ]
+}

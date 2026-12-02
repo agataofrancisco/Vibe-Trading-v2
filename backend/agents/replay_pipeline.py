@@ -31,6 +31,8 @@ from typing import Any, Iterable
 import pandas as pd
 
 from backend.agents.base import AgentContext, BaseAgent
+from backend.agents.decision_trace import mark as _trace_mark
+from backend.agents.decision_trace import record_cycle, stage_counts
 from backend.agents.global_replay import GlobalReplayEngine
 from backend.agents.jev import evaluate_proposal, jev_context_for_proposal
 from backend.agents.orchestrator import AgentUsage, OrchestratorContext, select_proposal
@@ -45,6 +47,7 @@ from backend.agents.risk_gate import (
     evaluate_global_risk,
 )
 from backend.agents.snapshot import MarketSnapshot
+from backend.agents.veto_policy import apply_veto_policy
 from backend.core.market_data_gateway import closed_bars as _closed_bars_until
 from backend.core.timeframes import TIMEFRAME_MINUTES as _TIMEFRAME_MINUTES
 from backend.domain.agent_models import GlobalRiskDecision, JevVerdict, TradeProposal
@@ -108,6 +111,7 @@ class ReplayPipelineResult:
     cancelled_intents: list[dict[str, Any]] = field(default_factory=list)
     orchestrator_rejections: list[dict[str, Any]] = field(default_factory=list)
     realized_equity: float = 0.0
+    decision_traces: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -226,6 +230,7 @@ class ReplayPipelineDriver:
         self._orchestrator_reasons: dict[str, int] = {}
         self._orchestrator_rejected = 0
         self.orchestrator_rejections: list[dict[str, Any]] = []
+        self.decision_traces: list[dict[str, Any]] = []  # one per proposal
 
         engine.on_signal_available = self._on_bar_close
 
@@ -259,6 +264,7 @@ class ReplayPipelineDriver:
             "decisions": len(self.decisions),
             "orchestrator_rejected": self._orchestrator_rejected,
             "orchestrator_reasons": dict(self._orchestrator_reasons),
+            "decision_stages": stage_counts(self.decision_traces),
             "net_r_total": sum(t.net_r for t in closed),
             "gross_r_total": sum(t.gross_r for t in closed),
             "cost_r_total": sum(t.cost_r for t in closed),
@@ -303,6 +309,7 @@ class ReplayPipelineDriver:
             decisions=self.decisions,
             cancelled_intents=self.cancelled_intents,
             orchestrator_rejections=self.orchestrator_rejections,
+            decision_traces=self.decision_traces,
         )
 
     # ------------------------------------------------------------------
@@ -739,15 +746,15 @@ class ReplayPipelineDriver:
                 decision_now=now,
             )
             proposal.context["jev_context"] = dict(vars(jev_context))
-            verdicts.append(
+            verdicts.append(apply_veto_policy(
                 evaluate_proposal(
                     proposal,
                     jev_context,
                     mode=self.jev_mode,
                     llm_client=self.jev_client,
                     analyst_client=self.analyst_client,
-                )
-            )
+                ), self.config.jev_veto_policy,
+            ))
             proposals.append(proposal)
 
         if not proposals:
@@ -769,6 +776,7 @@ class ReplayPipelineDriver:
                 ),
             ),
         )
+        cycle = record_cycle(self.decision_traces, proposals, verdicts, decision, now)
         if decision.selected is None:
             self._orchestrator_rejected += 1
             for reason in decision.reasons:
@@ -798,6 +806,7 @@ class ReplayPipelineDriver:
                         "time": now.isoformat(),
                     }
                 )
+                _trace_mark(cycle, selected.proposal_id, "duplicate_active_setup")
                 return
             setup_id = claim.setup_id
 
@@ -837,6 +846,7 @@ class ReplayPipelineDriver:
                 "reasons": list(risk.reasons),
             }
         )
+        _trace_mark(cycle, selected.proposal_id, "risk_approved" if risk.approved else "risk_rejected", risk.reasons)
         if not risk.approved:
             if self.setup_store is not None and setup_id is not None:
                 self.setup_store.transition(setup_id, SetupState.INVALIDATED, now=now)

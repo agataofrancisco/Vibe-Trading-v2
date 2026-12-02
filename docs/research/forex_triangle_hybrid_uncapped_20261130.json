@@ -1,0 +1,3580 @@
+{
+  "dataset": "ctrader_demo_history",
+  "host_type": "demo",
+  "fetched_at": "2026-11-30T21:34:13.492533+00:00",
+  "symbols": [
+    "EURUSD",
+    "GBPUSD"
+  ],
+  "agents": [
+    "day_trader"
+  ],
+  "primary_timeframe": "M15",
+  "step": 2,
+  "folds": 3,
+  "bars_requested": {
+    "M1": 5000,
+    "M5": 5000,
+    "M15": 5000,
+    "H1": 5000,
+    "H4": 5000,
+    "D1": 600,
+    "W1": 200
+  },
+  "data_dir": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history",
+  "timeframes": [
+    "M15",
+    "H1",
+    "H4"
+  ],
+  "jev_mode": "hybrid",
+  "model_min_quality": null,
+  "jev_veto_policy": "confidence_gated",
+  "position_profile": {
+    "position_caps": "removed",
+    "loss_streak_pause": "off",
+    "trade_risk_pct": {
+      "day_trader": 1.0
+    },
+    "max_total_exposure_pct": 30.0,
+    "max_correlated_exposure_pct": 15.0
+  },
+  "broker_reality_applied": false,
+  "broker_contracts": {},
+  "model_usage": {
+    "jev": {
+      "attempts": 31,
+      "verdicts": 29,
+      "fallback_reasons": {
+        "timeout:_ssl.c:993: The handshake operation timed out": 1,
+        "timeout:The read operation timed out": 1
+      }
+    },
+    "deepseek": {
+      "attempts": 29,
+      "verdicts": 29,
+      "fallback_reasons": {}
+    }
+  },
+  "enforce_kill_switch": false,
+  "loss_streak_limit": null,
+  "cost_model": {
+    "formula": "total_bps = spread_bps + 2*commission_bps + 2*slippage_bps",
+    "cost_r": "(entry * total_bps / 10000) / risk_distance",
+    "profiles": {
+      "EURUSD": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.5,
+        "total_bps": 3.0,
+        "adverse_stop_gap": true
+      },
+      "GBPUSD": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.5,
+        "total_bps": 3.0,
+        "adverse_stop_gap": true
+      }
+    },
+    "adverse_stop_gap": true,
+    "target_fill": "capped at take-profit"
+  },
+  "same_bar_policy": "stop loss wins when a bar touches both stop and target",
+  "engine": "GlobalReplayEngine + ReplayPipelineDriver (entry at next bar open)",
+  "trial_family": "exploratory:pipeline:day_trader:m15:triangle:refine-v1-uncapped",
+  "results": {
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "agents": [
+        "day_trader"
+      ],
+      "primary_timeframe": "M15",
+      "engine": "GlobalReplayEngine+ReplayPipelineDriver (next-bar entry)",
+      "cost_model": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.5,
+        "total_bps": 3.0,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 100000.0,
+      "ending_equity": 105937.89095681127,
+      "realized_equity": 105937.89095681127,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 2110,
+          "test_bars": 703,
+          "test_start": "2026-10-27T20:45:00",
+          "test_end": "2026-11-06T05:15:00",
+          "trades": 2,
+          "net_r": -2.1694254024175
+        },
+        {
+          "fold": 2,
+          "train_bars": 2813,
+          "test_bars": 703,
+          "test_start": "2026-11-06T05:30:00",
+          "test_end": "2026-11-17T13:00:00",
+          "trades": 8,
+          "net_r": 15.104143188829486
+        },
+        {
+          "fold": 3,
+          "train_bars": 3516,
+          "test_bars": 704,
+          "test_start": "2026-11-17T13:15:00",
+          "test_end": "2026-11-26T21:00:00",
+          "trades": 1,
+          "net_r": -1.1008921737283828
+        }
+      ],
+      "metrics": {
+        "trades": 11,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 11,
+        "orchestrator_rejected": 1,
+        "orchestrator_reasons": {
+          "no_eligible_proposals": 1,
+          "below_jev_probability": 1
+        },
+        "decision_stages": {
+          "risk_approved": 11,
+          "orchestrator_rejected": 1
+        },
+        "net_r_total": 11.833825612683603,
+        "gross_r_total": 13.517619156274701,
+        "cost_r_total": 1.6837935435910962,
+        "expectancy_r": 1.075802328425782,
+        "win_rate": 0.6363636363636364,
+        "profit_factor": 3.6935772618540113,
+        "max_drawdown_r": 2.2239238362593525,
+        "max_drawdown_currency": 1151.3147243038547,
+        "max_drawdown_pct": 1.0996534002602136,
+        "unresolved": 0,
+        "mtm_pnl_currency": 0,
+        "event_count": 3339,
+        "execution_price_model": "ohlc_mid_approximation",
+        "ohlc_approximation": true,
+        "execution_latency_bars": 0,
+        "swap_cost_per_lot_per_day": 0.0,
+        "mean_mfe_r": 1.778030124949757,
+        "mean_mae_r": -0.6679527740914387,
+        "avg_cost_r": 0.1530721403264633
+      },
+      "gross_metrics": {
+        "expectancy_r": 1.2288744687522455
+      },
+      "stats": {
+        "decisions": 11,
+        "orchestrator_rejected": 1,
+        "orchestrator_reasons": {
+          "no_eligible_proposals": 1,
+          "below_jev_probability": 1
+        },
+        "risk_rejected": 0,
+        "unresolved": 0
+      },
+      "equity_metrics": {
+        "starting_equity": 100000.0,
+        "realized_equity": 105937.89095681127,
+        "unrealized_pnl": 0,
+        "ending_equity": 105937.89095681127,
+        "realized_return_pct": 5.937890956811276,
+        "return_pct": 5.937890956811276
+      },
+      "kill_switch_triggered": false,
+      "resolved_trades": 11,
+      "trades": [
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -1.0994454306262214,
+          "gross_r": -0.9901771619014283,
+          "cost_r": 0.10926826872479305,
+          "closed_at": "2026-10-29T14:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -1.0699799717912788,
+          "gross_r": -0.9746121297602466,
+          "cost_r": 0.09536784203103207,
+          "closed_at": "2026-11-04T15:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.2951970215935344,
+          "gross_r": 2.4940431868951043,
+          "cost_r": 0.19884616530156948,
+          "closed_at": "2026-11-11T14:30:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.308499959952055,
+          "gross_r": 2.4943932719264,
+          "cost_r": 0.18589331197434494,
+          "closed_at": "2026-11-16T09:45:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.3881026683015705,
+          "gross_r": 2.496730308869089,
+          "cost_r": 0.10862764056751832,
+          "closed_at": "2026-11-16T18:15:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.2255305851829785,
+          "gross_r": 2.4919285096569084,
+          "cost_r": 0.26639792447392974,
+          "closed_at": "2026-11-17T13:45:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.2567541802387145,
+          "gross_r": 2.5076004343104144,
+          "cost_r": 0.2508462540716992,
+          "closed_at": "2026-11-17T13:45:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -1.1008921737283828,
+          "gross_r": -1.0029733460762644,
+          "cost_r": 0.09791882765211841,
+          "closed_at": "2026-11-17T16:15:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": -1.1230316625309702,
+          "gross_r": -0.9920595533498235,
+          "cost_r": 0.13097210918114652,
+          "closed_at": "2026-11-17T18:15:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.325256681647209,
+          "gross_r": 2.4948637989543823,
+          "cost_r": 0.16960711730717323,
+          "closed_at": "2026-11-18T12:45:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "net_r": 2.427833754444394,
+          "gross_r": 2.4978818367501656,
+          "cost_r": 0.07004808230577128,
+          "closed_at": "2026-11-23T16:00:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        }
+      ],
+      "decision_traces": [
+        {
+          "proposal_id": "prop_fd45b04c22b9158790859107",
+          "time": "2026-10-29T13:30:00",
+          "bar_timestamp": "2026-10-29T13:15:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.11236,
+          "stop_loss": 1.115414107142857,
+          "take_profit": 1.1047247321428577,
+          "rr": 2.5,
+          "quality_score": 71.22291710155076,
+          "confidence": 0.6775604197108553,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 71.22291710155076,
+            "confidence": 0.6775604197108553,
+            "base_quality": 68.22291710155076,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0369,
+              "touches": 1.0,
+              "breakout": 0.592776,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.562939,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5971260409753277,
+            "confidence": 0.19425208195065546,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.60/0.96; Jev recommends reduce (reduce_p 0.68 vs approve_p 0.28) while the day_trader proposal is a short with confidence 0.68 and a passing setup gate; regime_alignment is 0.0 despite both labeling the regime expanding.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.28,
+              "reduce_probability": 0.68,
+              "reject_probability": 0.04,
+              "accept_probability": 0.9600000000000001,
+              "choice_confidence": 0.52,
+              "quality_probability": 0.63,
+              "direction_supported": 0.78,
+              "regime_fit": 0.56,
+              "execution_fit": 0.84,
+              "risk_reward_ok": 0.75,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.52,
+            "regime": "unclear",
+            "risk_flags": [],
+            "summary": "Jev leans reduce with low confidence; the short proposal has aligned multi-timeframe structure and acceptable quality but weak regime alignment and a low-conviction trigger, so trimming exposure is the advisory lean. Final decision rests with deterministic code and the Risk Gate."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.11239,
+            "exit": 1.115414107142857,
+            "opened_at": "2026-10-29T13:30:00",
+            "closed_at": "2026-10-29T14:15:00",
+            "gross_r": -0.9901771619014285,
+            "cost_r": 0.10926826872479305,
+            "net_r": -1.0994454306262216
+          }
+        },
+        {
+          "proposal_id": "prop_6bb94088d8fb5ea9f650077b",
+          "time": "2026-11-04T13:15:00",
+          "bar_timestamp": "2026-11-04T13:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "long",
+          "entry": 1.12702,
+          "stop_loss": 1.123475,
+          "take_profit": 1.1358824999999997,
+          "rr": 2.5,
+          "quality_score": 81.7900488725146,
+          "confidence": 0.7725303421076022,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 81.7900488725146,
+            "confidence": 0.7725303421076022,
+            "base_quality": 81.7900488725146,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.439513,
+              "touches": 1.0,
+              "breakout": 0.840741,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.618498,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.7412366095907688,
+            "confidence": 0.3624732191815377,
+            "size_multiplier": 0.5,
+            "conflict": "Jev recommends reduce while the proposal is long and the setup gates pass; Jev's approve probability (0.29) is far below its reduce probability (0.64), and market regime_alignment is 0.0 even though both labels read bullish_hh_hl.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.29,
+              "reduce_probability": 0.64,
+              "reject_probability": 0.07,
+              "accept_probability": 0.9299999999999999,
+              "choice_confidence": 0.46,
+              "quality_probability": 0.63,
+              "direction_supported": 0.82,
+              "regime_fit": 0.89,
+              "execution_fit": 0.84,
+              "risk_reward_ok": 0.76,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.46,
+            "regime": "trending",
+            "risk_flags": [
+              "JEV_REDUCE_BIAS:high",
+              "LOW_CHOICE_CONFIDENCE:medium",
+              "REGIME_ALIGNMENT_ZERO:medium",
+              "LOW_VOLATILITY:medium",
+              "PREMIUM_LOCATION:medium",
+              "LIQUIDITY_SWEEP_HIGH:low",
+              "NO_BOS_FVG_PO3:low",
+              "ZERO_RECENT_EXPECTANCY:low"
+            ],
+            "summary": "Jev's typed judgment recommends 'reduce' with low choice confidence (0.46) despite a high accept probability (0.93). The day_trader proposal is long EURUSD on an M15 ascending triangle with a passing quality gate (81.79) and setup gate, but Jev's reduce probability (0.64) exceeds approve probability (0.29), and regime_alignment is 0.0 despite matching regime labels. The recommendation is advisory only; deterministic code and the Risk Gate own the final decision."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.12693,
+            "exit": 1.123475,
+            "opened_at": "2026-11-04T13:15:00",
+            "closed_at": "2026-11-04T15:15:00",
+            "gross_r": -0.9746121297602466,
+            "cost_r": 0.09536784203103206,
+            "net_r": -1.0699799717912786
+          }
+        },
+        {
+          "proposal_id": "prop_3e55a9022c1d99e70ae0acd5",
+          "time": "2026-11-11T13:15:00",
+          "bar_timestamp": "2026-11-11T13:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.11272,
+          "stop_loss": 1.1143987499999999,
+          "take_profit": 1.108523125,
+          "rr": 2.5,
+          "quality_score": 75.94772125044307,
+          "confidence": 0.6896340487531014,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 75.94772125044307,
+            "confidence": 0.6896340487531014,
+            "base_quality": 69.94772125044307,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.895082,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.204608,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6161361206660618,
+            "confidence": 0.23227224133212365,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.62/0.95; Jev recommends reduce while the proposal passed all gates; Jev regime_alignment is 0.0 and recent_expectancy is 0.0, undercutting the bearish continuation case despite aligned H1/H4 shorts and bearish structure.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.27,
+              "reduce_probability": 0.68,
+              "reject_probability": 0.05,
+              "accept_probability": 0.9500000000000001,
+              "choice_confidence": 0.52,
+              "quality_probability": 0.67,
+              "direction_supported": 0.8,
+              "regime_fit": 0.83,
+              "execution_fit": 0.81,
+              "risk_reward_ok": 0.74,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.55,
+            "regime": "trending",
+            "risk_flags": [
+              "regime_alignment_zero:medium",
+              "flat_recent_expectancy:medium",
+              "low_volatility:low",
+              "po3_mismatch:low",
+              "weak_pattern_strength:low",
+              "low_choice_confidence:medium",
+              "missing_spread_data:low"
+            ],
+            "summary": "Jev's typed judgment favors reducing exposure (reduce probability 0.68, approve only 0.27) with modest choice confidence 0.52, while the day_trader short proposal passed its setup and quality gates (quality 75.9, confidence 0.69). Directional evidence is coherent: M15 bearish LH/LL structure, bearish BOS, bearish FVG and order block, with H1 and H4 both short. The main tension is that Jev's own regime alignment reads 0.0 and recent expectancy is flat, so the bearish regime is not corroborated by Jev's alignment metric even though the proposal's structure fit is high."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.11271,
+            "exit": 1.108523125,
+            "opened_at": "2026-11-11T13:15:00",
+            "closed_at": "2026-11-11T14:15:00",
+            "gross_r": 2.4940431868951043,
+            "cost_r": 0.19884616530156946,
+            "net_r": 2.295197021593535
+          }
+        },
+        {
+          "proposal_id": "prop_a3d68dc331f91f6eb17369cf",
+          "time": "2026-11-12T15:00:00",
+          "bar_timestamp": "2026-11-12T14:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.10743,
+          "stop_loss": 1.110488392857143,
+          "take_profit": 1.0997840178571423,
+          "rr": 2.5,
+          "quality_score": 58.05490830422585,
+          "confidence": 0.5643843581295809,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 58.05490830422585,
+            "confidence": 0.5643843581295809,
+            "base_quality": 52.05490830422585,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 0.5,
+              "breakout": 0.645003,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.565486,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6034823862821624,
+            "confidence": 0.206964772564325,
+            "size_multiplier": 0.5,
+            "conflict": "Directional conflict: the proposal is short with bearish M15 CHOCH/FVG/OB and short H1/H4 alignment, but the stated regime is bullish_hh_hl and structure is bullish_HH_HL; Jev's regime_fit is very low (0.11) and direction_supported is below half (0.47).; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.06,
+              "reduce_probability": 0.75,
+              "reject_probability": 0.19,
+              "accept_probability": 0.81,
+              "choice_confidence": 0.62,
+              "quality_probability": 0.4,
+              "direction_supported": 0.47,
+              "regime_fit": 0.11,
+              "execution_fit": 0.83,
+              "risk_reward_ok": 0.68,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.62,
+            "regime": "unclear",
+            "risk_flags": [
+              "regime_direction_conflict:high",
+              "low_direction_support:medium",
+              "low_volatility_environment:medium",
+              "quality_borderline:low",
+              "spread_data_inconsistency:low"
+            ],
+            "summary": "Jev's typed judgment is reduce, with accept_probability 0.81 and reduce_probability 0.75, but only moderate choice_confidence (0.62). The main tension is that the day_trader proposal is short and H1/H4 directions are short, while the stated regime and structure are bullish_hh_hl; regime_alignment is 0.0 and Jev regime_fit is 0.11. Execution fit (0.83) and state sufficiency (0.85) are strong, and the setup gate passed with quality 58.05 and confidence 0.564, but direction_supported is only 0.47. Net: advisory leans toward reducing exposure rather than approving the short, with the regime/direct"
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10742,
+            "exit": 1.0997840178571423,
+            "opened_at": "2026-11-12T15:00:00",
+            "closed_at": "2026-11-16T18:00:00",
+            "gross_r": 2.4967303088690884,
+            "cost_r": 0.10862764056751831,
+            "net_r": 2.38810266830157
+          }
+        },
+        {
+          "proposal_id": "prop_4dcafe37745aec291e3664be",
+          "time": "2026-11-13T11:45:00",
+          "bar_timestamp": "2026-11-13T11:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.10519,
+          "stop_loss": 1.1069735714285716,
+          "take_profit": 1.1007310714285707,
+          "rr": 2.5,
+          "quality_score": 62.59450327059659,
+          "confidence": 0.6381615228941762,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 62.59450327059659,
+            "confidence": 0.6381615228941762,
+            "base_quality": 62.59450327059659,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.951515,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.25642,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6329552457115522,
+            "confidence": 0.2569104914231044,
+            "size_multiplier": 0.5,
+            "conflict": "Structure and higher-timeframe direction are short, yet the trigger sits in a bullish FVG and bullish order block inside a discount zone, and the ascending-triangle pattern is nominally a bullish continuation shape being traded short.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.08,
+              "reduce_probability": 0.74,
+              "reject_probability": 0.18,
+              "accept_probability": 0.82,
+              "choice_confidence": 0.61,
+              "quality_probability": 0.3775,
+              "direction_supported": 0.68,
+              "regime_fit": 0.81,
+              "execution_fit": 0.84,
+              "risk_reward_ok": 0.68,
+              "state_sufficient": 0.83
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.55,
+            "regime": "unclear",
+            "risk_flags": [
+              "REGIME_ALIGNMENT_ZERO:high",
+              "LOW_VOLATILITY:medium",
+              "PATTERN_DIRECTION_MISMATCH:medium",
+              "CONTEXT_MISMATCH:medium",
+              "WEAK_TREND_STRENGTH:low",
+              "NO_RECENT_EXPECTANCY:low",
+              "MISSING_SPREAD_DATA:low"
+            ],
+            "summary": "Short EURUSD proposal on M15 with bearish LH/LL structure and aligned H1/H4 short bias, but the setup is an ascending triangle breakout whose direction conflicts with the bullish FVG and bullish order block in the trigger context. Jev favors reduce (0.74) over approve (0.08) with modest choice confidence (0.61) and a 0.5 size multiplier. Volatility is very low (ATR percentile ~0.05) and regime alignment is 0.0, so the bearish regime label is not corroborated by the market context."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10518,
+            "exit": 1.1007310714285707,
+            "opened_at": "2026-11-13T11:45:00",
+            "closed_at": "2026-11-16T09:30:00",
+            "gross_r": 2.4943932719264,
+            "cost_r": 0.18589331197434492,
+            "net_r": 2.308499959952055
+          }
+        },
+        {
+          "proposal_id": "prop_e2e588c34a7349f84eb2d43d",
+          "time": "2026-11-13T19:45:00",
+          "bar_timestamp": "2026-11-13T19:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.10235,
+          "stop_loss": 1.1070710714285714,
+          "take_profit": 1.0905473214285712,
+          "rr": 2.5,
+          "quality_score": 77.16356853119115,
+          "confidence": 0.719144979718338,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 77.16356853119115,
+            "confidence": 0.719144979718338,
+            "base_quality": 74.16356853119115,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.848276,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.719805,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6285330552244364,
+            "confidence": 0.25706611044887273,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.63/0.95; Jev's reduce recommendation conflicts with the proposal's passing quality gate and strong directional alignment (H1/H4 short, bearish BOS, trend alignment 1.0). Jev's low approve probability (0.30) and low choice confidence (0.48) sit against a setup quality of 77.16 and proposal; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.3,
+              "reduce_probability": 0.65,
+              "reject_probability": 0.05,
+              "accept_probability": 0.95,
+              "choice_confidence": 0.48,
+              "quality_probability": 0.6875,
+              "direction_supported": 0.81,
+              "regime_fit": 0.59,
+              "execution_fit": 0.81,
+              "risk_reward_ok": 0.75,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.48,
+            "regime": "volatile",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.65 vs approve 0.30, reject 0.05) with low choice confidence (0.48) and a size multiplier of 0.5. The day_trader proposal is a short EURUSD M15 setup (descending triangle, bearish BOS, H1/H4 both short) that passed the quality gate (quality 77.16, confidence 0.719, RR 2.5). The main tension is between a structurally sound short setup and Jev's preference to reduce rather than approve, driven by weak regime alignment (0.0), zero recent expectancy, and very low ATR percentile (0.037) despite an 'expanding' regime label."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "timeout",
+            "fill": 1.10234,
+            "exit": 1.09709,
+            "opened_at": "2026-11-13T19:45:00",
+            "closed_at": "2026-11-20T19:30:00",
+            "gross_r": 1.1120357061805284,
+            "cost_r": 0.07004808230577128,
+            "net_r": 1.0419876238747572
+          }
+        },
+        {
+          "proposal_id": "prop_cf7e48710e32bb8102fef4ca",
+          "time": "2026-11-16T09:45:00",
+          "bar_timestamp": "2026-11-16T09:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.10074,
+          "stop_loss": 1.1026869642857142,
+          "take_profit": 1.0958725892857146,
+          "rr": 2.5,
+          "quality_score": 78.78554614641975,
+          "confidence": 0.7094988230249382,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 78.78554614641975,
+            "confidence": 0.7094988230249382,
+            "base_quality": 72.78554614641975,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.978495,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.321565,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.7216403066861997,
+            "confidence": 0.32928061337239944,
+            "size_multiplier": 0.5,
+            "conflict": "Jev recommends reduce (approve p=0.28, reduce p=0.65) while the proposal is a full short; PO3 phase is accumulation/neutral and does not confirm the bearish BOS, and regime_alignment is 0.0 despite matching regime labels.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.28,
+              "reduce_probability": 0.65,
+              "reject_probability": 0.07,
+              "accept_probability": 0.93,
+              "choice_confidence": 0.48,
+              "quality_probability": 0.675,
+              "direction_supported": 0.77,
+              "regime_fit": 0.83,
+              "execution_fit": 0.82,
+              "risk_reward_ok": 0.74,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.55,
+            "regime": "trending",
+            "risk_flags": [
+              "low_volatility:medium",
+              "regime_alignment_zero:medium",
+              "po3_mismatch:medium",
+              "low_choice_confidence:medium",
+              "pattern_strength_moderate:low",
+              "recent_expectancy_flat:low",
+              "missing_spread_bps:low"
+            ],
+            "summary": "Short EURUSD M15 setup with bearish structure (LH/LL), bearish BOS, bearish FVG and order block, aligned with H1 and H4 short bias. Setup quality is solid (78.8, gate passed) and Jev leans reduce with a 0.5 size multiplier. Main caveats are very low ATR percentile, zero regime alignment, and a PO3 accumulation phase that does not confirm the bearish trigger."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10073,
+            "exit": 1.0958725892857146,
+            "opened_at": "2026-11-16T09:45:00",
+            "closed_at": "2026-11-18T12:30:00",
+            "gross_r": 2.4948637989543823,
+            "cost_r": 0.16960711730717323,
+            "net_r": 2.325256681647209
+          }
+        },
+        {
+          "proposal_id": "prop_b991002ef9dadb59dc6de5fa",
+          "time": "2026-11-16T18:15:00",
+          "bar_timestamp": "2026-11-16T18:00:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.0996,
+          "stop_loss": 1.1021187499999998,
+          "take_profit": 1.0933031250000003,
+          "rr": 2.499999999999956,
+          "quality_score": 75.45223388263642,
+          "confidence": 0.7071656371784549,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 75.45223388263642,
+            "confidence": 0.7071656371784549,
+            "base_quality": 72.45223388263642,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.884551,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.476121,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6201384274475088,
+            "confidence": 0.2402768548950176,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.62/0.95; Jev recommends reduce (reduce_p=0.68) while the day_trader proposal is a short with confidence 0.707 and a passing setup gate; Jev's approve probability is only 0.27, so the advisory leans toward trimming rather than endorsing the proposal as-is.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.27,
+              "reduce_probability": 0.68,
+              "reject_probability": 0.05,
+              "accept_probability": 0.9500000000000001,
+              "choice_confidence": 0.52,
+              "quality_probability": 0.6575,
+              "direction_supported": 0.78,
+              "regime_fit": 0.59,
+              "execution_fit": 0.83,
+              "risk_reward_ok": 0.75,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.52,
+            "regime": "volatile",
+            "risk_flags": [
+              "REGIME_ALIGNMENT_ZERO:medium",
+              "LOW_ATR_PERCENTILE:medium",
+              "NO_RECENT_EXPECTANCY:low",
+              "SPREAD_DATA_GAP:low",
+              "MODEST_CHOICE_CONFIDENCE:low"
+            ],
+            "summary": "Jev's typed judgment is reduce with accept probability 0.95, driven by a probability split of approve 0.27 / reduce 0.68 / reject 0.05 and modest choice confidence 0.52. The day_trader short proposal has confidence 0.707, quality 75.45, and a passing setup gate, with bearish BOS, H1/H4 short alignment, and risk_reward_ok 0.75 supporting direction. However, regime_alignment is 0.0, atr_percentile is very low at 0.065, and recent_expectancy is 0.0, so the advisory is to reduce rather than fully endorse. This is advisory only; the Risk Gate and deterministic code own the final decision."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09962,
+            "exit": 1.1021187499999998,
+            "opened_at": "2026-11-16T18:15:00",
+            "closed_at": "2026-11-17T18:00:00",
+            "gross_r": -0.9920595533498237,
+            "cost_r": 0.1309721091811465,
+            "net_r": -1.1230316625309702
+          }
+        },
+        {
+          "proposal_id": "prop_ee3726af91a8674ba66e0005",
+          "time": "2026-11-17T07:45:00",
+          "bar_timestamp": "2026-11-17T07:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.10017,
+          "stop_loss": 1.1014089285714286,
+          "take_profit": 1.0970726785714289,
+          "rr": 2.5,
+          "quality_score": 70.38076543744656,
+          "confidence": 0.6716653580621259,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 70.38076543744656,
+            "confidence": 0.6716653580621259,
+            "base_quality": 67.38076543744656,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.716846,
+              "touches": 1.0,
+              "breakout": 0.602192,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.0,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.65062380297732,
+            "confidence": 0.31024760595464007,
+            "size_multiplier": 0.5,
+            "conflict": "Proposal is short with bearish CHOCH and short H1/H4, yet the market regime is labeled bullish_HH_HL with zero regime alignment and very low regime fit (0.13); structure and trigger direction disagree.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.05,
+              "reduce_probability": 0.74,
+              "reject_probability": 0.21,
+              "accept_probability": 0.79,
+              "choice_confidence": 0.61,
+              "quality_probability": 0.415,
+              "direction_supported": 0.51,
+              "regime_fit": 0.13,
+              "execution_fit": 0.79,
+              "risk_reward_ok": 0.71,
+              "state_sufficient": 0.84
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.55,
+            "regime": "unclear",
+            "risk_flags": [
+              "regime_mismatch:high",
+              "weak_direction_support:medium",
+              "low_volatility:medium",
+              "no_recent_expectancy:medium",
+              "structure_conflict:medium",
+              "missing_spread_data:low"
+            ],
+            "summary": "Jev favors reducing exposure (reduce_p 0.74, approve_p 0.05) with a 0.5 size multiplier, while the day_trader proposal is a short on EURUSD M15. The proposal's bearish CHOCH, bearish order block, premium location, and short H1/H4 alignment support the short side, but the stated regime is bullish_HH_HL with regime_alignment 0.0 and regime_fit only 0.13, so the setup is fighting its own regime label. Quality gate passed (70.4) and RR is favorable, but direction_supported is near coin-flip (0.51) and recent_expectancy is 0.0."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10016,
+            "exit": 1.0970726785714289,
+            "opened_at": "2026-11-17T07:45:00",
+            "closed_at": "2026-11-17T13:30:00",
+            "gross_r": 2.4919285096569084,
+            "cost_r": 0.26639792447392974,
+            "net_r": 2.2255305851829785
+          }
+        },
+        {
+          "proposal_id": "prop_c80597cd3e3d9ef62ebbb72e",
+          "time": "2026-11-17T09:00:00",
+          "bar_timestamp": "2026-11-17T08:45:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.10013,
+          "stop_loss": 1.1014457142857141,
+          "take_profit": 1.0968407142857148,
+          "rr": 2.5,
+          "quality_score": 62.786669484964776,
+          "confidence": 0.6395066863947534,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 62.786669484964776,
+            "confidence": 0.6395066863947534,
+            "base_quality": 62.786669484964776,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.504386,
+              "touches": 1.0,
+              "breakout": 0.584948,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.0,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5948535201620669,
+            "confidence": 0.2227070403241339,
+            "size_multiplier": 0.5,
+            "conflict": "Directional conflict: the proposal is short with H1/H4 short context and a bearish order block, but the stated regime is bullish_hh_hl with regime_alignment 0.0 and regime_fit 0.12. Structure is bullish_HH_HL while trend_strength is -21, and the pattern is an ascending triangle.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.03,
+              "reduce_probability": 0.66,
+              "reject_probability": 0.31,
+              "accept_probability": 0.6900000000000001,
+              "choice_confidence": 0.49,
+              "quality_probability": 0.31,
+              "direction_supported": 0.38,
+              "regime_fit": 0.12,
+              "execution_fit": 0.79,
+              "risk_reward_ok": 0.65,
+              "state_sufficient": 0.82
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.49,
+            "regime": "unclear",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.66 vs approve 0.03, reject 0.31) with low choice confidence (0.49) and a 0.5 size multiplier. The day_trader short proposal passes the setup quality gate (quality 62.79, confidence 0.64) but conflicts with the stated bullish_hh_hl regime: regime_fit is only 0.12 and regime_alignment is 0.0, while direction_supported is weak at 0.38. Execution fit (0.79), risk/reward acceptability (0.65), and state sufficiency (0.82) are supportive, but the low ATR percentile (0.053) and zero recent expectancy add caution."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.10014,
+            "exit": 1.0968407142857148,
+            "opened_at": "2026-11-17T09:00:00",
+            "closed_at": "2026-11-17T13:30:00",
+            "gross_r": 2.5076004343104144,
+            "cost_r": 0.25084625407169914,
+            "net_r": 2.2567541802387154
+          }
+        },
+        {
+          "proposal_id": "prop_0cd2cb5f7c60ffcc1155b9bb",
+          "time": "2026-11-17T13:45:00",
+          "bar_timestamp": "2026-11-17T13:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.09775,
+          "stop_loss": 1.1011132142857143,
+          "take_profit": 1.0893419642857143,
+          "rr": 2.5,
+          "quality_score": 65.2584225208395,
+          "confidence": 0.6148089576458766,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 65.2584225208395,
+            "confidence": 0.6148089576458766,
+            "base_quality": 59.25842252083951,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.608761,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.608321,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5562890025493249,
+            "confidence": 0.11257800509864979,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.56/0.94; Jev recommends reduce (approve_p 0.22, reduce_p 0.72) while the day_trader proposal is a short with setup_gate_passed true and quality 65.26; Jev's size_multiplier 0.5 and regime_alignment 0.0 signal caution despite directional agreement (h1/h4 short, bearish BOS/FVG).; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.22,
+              "reduce_probability": 0.72,
+              "reject_probability": 0.06,
+              "accept_probability": 0.94,
+              "choice_confidence": 0.58,
+              "quality_probability": 0.5775,
+              "direction_supported": 0.77,
+              "regime_fit": 0.84,
+              "execution_fit": 0.84,
+              "risk_reward_ok": 0.72,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.58,
+            "regime": "trending",
+            "risk_flags": [],
+            "summary": "Jev advises reducing exposure rather than approving the short; directional context is coherent (bearish LH/LL, h1/h4 short, bearish BOS and FVG) and the setup gate passed, but Jev's low approve probability, 0.5 size multiplier, zero regime_alignment, and zero recent_expectancy argue for caution. Advisory only; deterministic code and the Risk Gate own the final decision."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09774,
+            "exit": 1.1011132142857143,
+            "opened_at": "2026-11-17T13:45:00",
+            "closed_at": "2026-11-17T16:00:00",
+            "gross_r": -1.0029733460762646,
+            "cost_r": 0.09791882765211841,
+            "net_r": -1.100892173728383
+          }
+        },
+        {
+          "proposal_id": "prop_634de46f8d8cea42c72befec",
+          "time": "2026-11-18T12:45:00",
+          "bar_timestamp": "2026-11-18T12:30:00",
+          "symbol": "EURUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.09595,
+          "stop_loss": 1.0978744642857141,
+          "take_profit": 1.0911388392857146,
+          "rr": 2.5,
+          "quality_score": 56.56082647509571,
+          "confidence": 0.57492578532567,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 56.56082647509571,
+            "confidence": 0.57492578532567,
+            "base_quality": 53.56082647509571,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 0.5,
+              "breakout": 0.394731,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.31662,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "reduce",
+            "probability": 0.5114192286930787,
+            "confidence": 0.022838457386157307,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.51/0.92; Jev's reduce recommendation conflicts with the day_trader's short proposal and the setup gate passing; the proposal is directionally supported but Jev's approve probability is low and reduce probability high.",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.18,
+              "reduce_probability": 0.74,
+              "reject_probability": 0.08,
+              "accept_probability": 0.9199999999999999,
+              "choice_confidence": 0.61,
+              "quality_probability": 0.475,
+              "direction_supported": 0.76,
+              "regime_fit": 0.82,
+              "execution_fit": 0.79,
+              "risk_reward_ok": 0.7,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.61,
+            "regime": "trending",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure rather than approving the day_trader short proposal. The proposal is directionally coherent with a bearish LH/LL regime and aligned H1/H4 shorts, but Jev's approve probability is low (0.18) while reduce probability is high (0.74), and the size multiplier is 0.5. The setup passed its quality gate narrowly (quality 56.56 vs min 55.0, confidence 0.575 vs min 0.5), with weak breakout and cost-fit components and no compression. Market context shows very low ATR percentile (0.049), zero recent expectancy, and zero regime alignment, which temper conviction despite a 2"
+          },
+          "stage": "orchestrator_rejected",
+          "reasons": [
+            "below_jev_probability"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.09594,
+            "exit": 1.0978744642857141,
+            "opened_at": "2026-11-18T12:45:00",
+            "closed_at": "2026-11-18T14:30:00",
+            "gross_r": -1.0051962512758996,
+            "cost_r": 0.17084338869816698,
+            "net_r": -1.1760396399740667
+          }
+        }
+      ],
+      "model_arms": {
+        "proposals": 12,
+        "A_deterministic": {
+          "trades": 12,
+          "net_r": 9.2719398421399,
+          "expectancy_r": 0.7726616535116584,
+          "win_rate": 0.5833333333333334,
+          "profit_factor": 2.6648038131583753,
+          "max_drawdown_r": 2.276931813702449,
+          "cost_r": 1.854636932289263
+        },
+        "A_deterministic_no_overlap": {
+          "trades": 6,
+          "net_r": 0.2148029849725679,
+          "expectancy_r": 0.035800497495427984,
+          "win_rate": 0.3333333333333333,
+          "profit_factor": 1.0480705255384744,
+          "max_drawdown_r": 2.2990713025050367,
+          "cost_r": 0.8139254145042263
+        },
+        "B_jev": {
+          "trades": 11,
+          "net_r": 10.447979482113967,
+          "expectancy_r": 0.9498163165558151,
+          "win_rate": 0.6363636363636364,
+          "profit_factor": 3.3781354302852074,
+          "max_drawdown_r": 2.1694254024175,
+          "cost_r": 1.683793543591096
+        },
+        "B_jev_no_overlap": {
+          "trades": 5,
+          "net_r": 1.3908426249466346,
+          "expectancy_r": 0.2781685249893269,
+          "win_rate": 0.4,
+          "profit_factor": 1.4224330332970954,
+          "max_drawdown_r": 2.1694254024175,
+          "cost_r": 0.6430820258060593
+        },
+        "C_jev_deepseek": {
+          "trades": 11,
+          "net_r": 10.447979482113967,
+          "expectancy_r": 0.9498163165558151,
+          "win_rate": 0.6363636363636364,
+          "profit_factor": 3.3781354302852074,
+          "max_drawdown_r": 2.1694254024175,
+          "cost_r": 1.683793543591096
+        },
+        "C_jev_deepseek_no_overlap": {
+          "trades": 5,
+          "net_r": 1.3908426249466346,
+          "expectancy_r": 0.2781685249893269,
+          "win_rate": 0.4,
+          "profit_factor": 1.4224330332970954,
+          "max_drawdown_r": 2.1694254024175,
+          "cost_r": 0.6430820258060593
+        },
+        "jev_filtered_out": {
+          "trades": 1,
+          "net_r": -1.1760396399740667,
+          "expectancy_r": -1.1760396399740667,
+          "win_rate": 0.0,
+          "profit_factor": 0.0,
+          "max_drawdown_r": 1.1760396399740667,
+          "cost_r": 0.17084338869816698
+        }
+      },
+      "diagnostics": {
+        "by_agent": {
+          "day_trader": {
+            "proposals": 12,
+            "selected": 11,
+            "risk_rejected": 0,
+            "closed_trades": 11,
+            "open_at_end": 0
+          }
+        },
+        "risk_rejection_reasons": {},
+        "cancelled_intent_reasons": {},
+        "unresolved_positions": []
+      },
+      "trial_id": "TR-30a070127e73"
+    },
+    "GBPUSD": {
+      "symbol": "GBPUSD",
+      "agents": [
+        "day_trader"
+      ],
+      "primary_timeframe": "M15",
+      "engine": "GlobalReplayEngine+ReplayPipelineDriver (next-bar entry)",
+      "cost_model": {
+        "spread_bps": 1.0,
+        "commission_bps": 0.5,
+        "slippage_bps": 0.5,
+        "total_bps": 3.0,
+        "adverse_stop_gap": true
+      },
+      "starting_equity": 100000.0,
+      "ending_equity": 101672.8317249573,
+      "realized_equity": 101672.8317249573,
+      "folds": [
+        {
+          "fold": 1,
+          "train_bars": 2110,
+          "test_bars": 703,
+          "test_start": "2026-10-27T20:45:00",
+          "test_end": "2026-11-06T05:15:00",
+          "trades": 5,
+          "net_r": -2.557786889893487
+        },
+        {
+          "fold": 2,
+          "train_bars": 2813,
+          "test_bars": 703,
+          "test_start": "2026-11-06T05:30:00",
+          "test_end": "2026-11-17T13:00:00",
+          "trades": 4,
+          "net_r": 5.944675357649517
+        },
+        {
+          "fold": 3,
+          "train_bars": 3516,
+          "test_bars": 704,
+          "test_start": "2026-11-17T13:15:00",
+          "test_end": "2026-11-26T21:00:00",
+          "trades": 7,
+          "net_r": -4.54335170509358
+        }
+      ],
+      "metrics": {
+        "trades": 16,
+        "duplicates_rejected": 0,
+        "cancelled_intents": 0,
+        "decisions": 17,
+        "orchestrator_rejected": 2,
+        "orchestrator_reasons": {
+          "no_eligible_proposals": 2,
+          "below_jev_probability": 2
+        },
+        "decision_stages": {
+          "risk_approved": 16,
+          "orchestrator_rejected": 2,
+          "risk_rejected": 1
+        },
+        "net_r_total": -1.15646323733755,
+        "gross_r_total": 1.5445217723063962,
+        "cost_r_total": 2.7009850096439463,
+        "expectancy_r": -0.07227895233359688,
+        "win_rate": 0.3125,
+        "profit_factor": 0.9108544424971317,
+        "max_drawdown_r": 4.90431453937369,
+        "max_drawdown_currency": 1824.2173795493727,
+        "max_drawdown_pct": 1.8354048524133324,
+        "unresolved": 0,
+        "mtm_pnl_currency": 0,
+        "event_count": 3339,
+        "execution_price_model": "ohlc_mid_approximation",
+        "ohlc_approximation": true,
+        "execution_latency_bars": 0,
+        "swap_cost_per_lot_per_day": 0.0,
+        "mean_mfe_r": 1.2486076909656734,
+        "mean_mae_r": -0.8660874351160817,
+        "avg_cost_r": 0.16881156310274664
+      },
+      "gross_metrics": {
+        "expectancy_r": 0.09653261076914976
+      },
+      "stats": {
+        "decisions": 17,
+        "orchestrator_rejected": 2,
+        "orchestrator_reasons": {
+          "no_eligible_proposals": 2,
+          "below_jev_probability": 2
+        },
+        "risk_rejected": 1,
+        "unresolved": 0
+      },
+      "equity_metrics": {
+        "starting_equity": 100000.0,
+        "realized_equity": 101672.8317249573,
+        "unrealized_pnl": 0,
+        "ending_equity": 101672.8317249573,
+        "realized_return_pct": 1.672831724957291,
+        "return_pct": 1.672831724957291
+      },
+      "kill_switch_triggered": false,
+      "resolved_trades": 16,
+      "trades": [
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.2190741295305694,
+          "gross_r": -0.9534165181223954,
+          "cost_r": 0.26565761140817384,
+          "closed_at": "2026-10-28T17:00:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.129102008733596,
+          "gross_r": -1.0061135371178762,
+          "cost_r": 0.12298847161571974,
+          "closed_at": "2026-10-30T14:15:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.2869214017217865,
+          "gross_r": -1.0135806960106093,
+          "cost_r": 0.27334070571117713,
+          "closed_at": "2026-11-03T11:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.2692169993877382,
+          "gross_r": -0.9931414574404013,
+          "cost_r": 0.27607554194733697,
+          "closed_at": "2026-11-03T11:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": 2.346527649480203,
+          "gross_r": 2.5039070676062054,
+          "cost_r": 0.15737941812600223,
+          "closed_at": "2026-11-04T09:00:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": 2.3805190327287993,
+          "gross_r": 2.497081509276644,
+          "cost_r": 0.11656247654784492,
+          "closed_at": "2026-11-12T15:30:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.1377287378641003,
+          "gross_r": -1.0033980582524495,
+          "cost_r": 0.1343306796116508,
+          "closed_at": "2026-11-17T15:45:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.1450501178318977,
+          "gross_r": -1.0000000000000002,
+          "cost_r": 0.1450501178318976,
+          "closed_at": "2026-11-17T16:30:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": 2.3267314414648084,
+          "gross_r": 2.519439382105266,
+          "cost_r": 0.19270794064045754,
+          "closed_at": "2026-11-18T08:15:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": 2.3824750012878075,
+          "gross_r": 2.49711533508475,
+          "cost_r": 0.1146403337969426,
+          "closed_at": "2026-11-18T08:30:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.1684827282728059,
+          "gross_r": -0.9955995599559665,
+          "cost_r": 0.17288316831683934,
+          "closed_at": "2026-11-20T13:15:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.161083202118081,
+          "gross_r": -1.0078032467080567,
+          "cost_r": 0.15327995541002432,
+          "closed_at": "2026-11-23T06:00:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": 2.380035951245342,
+          "gross_r": 2.4970323264440717,
+          "cost_r": 0.1169963751987299,
+          "closed_at": "2026-11-23T14:00:00",
+          "exit_reason": "take_profit",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.1751961394769832,
+          "gross_r": -1.004358655043615,
+          "cost_r": 0.17083748443336816,
+          "closed_at": "2026-11-25T16:45:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.1618613591645892,
+          "gross_r": -0.9957620705313212,
+          "cost_r": 0.1660992886332681,
+          "closed_at": "2026-11-25T16:45:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        },
+        {
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "net_r": -1.1190354894423629,
+          "gross_r": -0.9968800490278498,
+          "cost_r": 0.12215544041451296,
+          "closed_at": "2026-11-25T16:45:00",
+          "exit_reason": "stop_loss",
+          "unresolved": false
+        }
+      ],
+      "decision_traces": [
+        {
+          "proposal_id": "prop_b9eb8e04c2819f1ea35d1c18",
+          "time": "2026-10-27T21:00:00",
+          "bar_timestamp": "2026-10-27T20:45:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.33059,
+          "stop_loss": 1.3320926785714287,
+          "take_profit": 1.3268333035714281,
+          "rr": 2.5,
+          "quality_score": 72.35300244543188,
+          "confidence": 0.6854710171180232,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 72.35300244543188,
+            "confidence": 0.6854710171180232,
+            "base_quality": 69.35300244543188,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.552486,
+              "touches": 0.5,
+              "breakout": 0.790164,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.0,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6016848601043727,
+            "confidence": 0.20336972020874544,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.60/0.95; Regime conflict: the state is labeled contracting with regime_alignment 0.0 and very low ATR percentile (0.031), yet the proposal is a bearish breakout short (bearish_BOS, displacement 1.69 ATR) with trend_strength -39 and H1/H4 both short. Jev's own regime_fit (0.58) and reduce/; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.26,
+              "reduce_probability": 0.69,
+              "reject_probability": 0.05,
+              "accept_probability": 0.95,
+              "choice_confidence": 0.53,
+              "quality_probability": 0.6375,
+              "direction_supported": 0.81,
+              "regime_fit": 0.58,
+              "execution_fit": 0.78,
+              "risk_reward_ok": 0.74,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.53,
+            "regime": "trending",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.69 vs approve 0.26) with modest choice confidence (0.53) and a 0.5 size multiplier, despite the day_trader short proposal passing the setup quality gate (quality 72.35, confidence 0.685). The contracting regime is the central tension: market regime_alignment is 0.0 and Jev regime_fit is only 0.58, so the directional short is not well supported by the prevailing regime even though direction_supported is 0.81 and H1/H4 directions both align short."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.33066,
+            "exit": 1.3320926785714287,
+            "opened_at": "2026-10-27T21:00:00",
+            "closed_at": "2026-10-28T16:45:00",
+            "gross_r": -0.9534165181223954,
+            "cost_r": 0.26565761140817384,
+            "net_r": -1.2190741295305692
+          }
+        },
+        {
+          "proposal_id": "prop_9f6d2474b102ad971268228c",
+          "time": "2026-10-30T07:30:00",
+          "bar_timestamp": "2026-10-30T07:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "long",
+          "entry": 1.34114,
+          "stop_loss": 1.3378685714285714,
+          "take_profit": 1.3493185714285714,
+          "rr": 2.4999999999999662,
+          "quality_score": 76.92135606392858,
+          "confidence": 0.6964494924475001,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 76.92135606392858,
+            "confidence": 0.6964494924475001,
+            "base_quality": 70.92135606392858,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.792041,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.508053,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6215975044604072,
+            "confidence": 0.24319500892081436,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.62/0.96; Directional conflict: the proposal is long with bullish BOS, bullish FVG, bullish order block, and aligned H1/H4 long directions, but the market regime is contracting with zero regime alignment and Jev recommends reduce. The proposal also sits in premium territory, and trend_stre; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.3,
+              "reduce_probability": 0.66,
+              "reject_probability": 0.04,
+              "accept_probability": 0.96,
+              "choice_confidence": 0.49,
+              "quality_probability": 0.6975,
+              "direction_supported": 0.78,
+              "regime_fit": 0.53,
+              "execution_fit": 0.83,
+              "risk_reward_ok": 0.76,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.49,
+            "regime": "volatile",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.66 vs approve 0.30) despite the day_trader's long proposal passing the setup quality gate (quality 76.92, confidence 0.696). The market regime is contracting with a very low ATR percentile (0.045), and regime alignment is 0.0, meaning the proposal's directional bias is not supported by the prevailing regime. Jev's choice confidence is low (0.49) and its size multiplier is 0.5, indicating a cautious, de-risking stance rather than a fresh directional commitment."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.34116,
+            "exit": 1.3378685714285714,
+            "opened_at": "2026-10-30T07:30:00",
+            "closed_at": "2026-10-30T14:00:00",
+            "gross_r": -1.006113537117876,
+            "cost_r": 0.12298847161571973,
+            "net_r": -1.1291020087335957
+          }
+        },
+        {
+          "proposal_id": "prop_06769beeb0cf5855e148430c",
+          "time": "2026-10-30T08:00:00",
+          "bar_timestamp": "2026-10-30T07:45:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "long",
+          "entry": 1.34044,
+          "stop_loss": 1.3378460714285714,
+          "take_profit": 1.3469248214285718,
+          "rr": 2.5,
+          "quality_score": 56.82040501599205,
+          "confidence": 0.5977428351119443,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 56.82040501599205,
+            "confidence": 0.5977428351119443,
+            "base_quality": 56.82040501599205,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.151077,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.379887,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "reduce",
+            "probability": 0.5193360440005391,
+            "confidence": 0.03867208800107824,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.52/0.83; Directional and regime conflict: proposal is long while Jev recommends reduce; regime alignment is 0.0 and regime_fit is 0.41, indicating the setup does not fit the contracting regime. Jev's direction_supported is only 0.65.",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.05,
+              "reduce_probability": 0.78,
+              "reject_probability": 0.17,
+              "accept_probability": 0.8300000000000001,
+              "choice_confidence": 0.67,
+              "quality_probability": 0.3525,
+              "direction_supported": 0.65,
+              "regime_fit": 0.41,
+              "execution_fit": 0.79,
+              "risk_reward_ok": 0.62,
+              "state_sufficient": 0.81
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.67,
+            "regime": "quiet",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (accept 0.83, reduce 0.78, approve 0.05) with moderate confidence 0.67, against a day_trader long proposal on GBPUSD M15 that passed the setup quality gate (56.8 vs 55.0) with confidence 0.598. The core tension is directional: the proposal is long, but Jev's regime fit is weak (0.41) and regime alignment is 0.0 in a contracting regime with very low ATR percentile (0.052)."
+          },
+          "stage": "orchestrator_rejected",
+          "reasons": [
+            "below_jev_probability"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.34046,
+            "exit": 1.3378460714285714,
+            "opened_at": "2026-10-30T08:00:00",
+            "closed_at": "2026-10-30T14:00:00",
+            "gross_r": -1.0077103125429907,
+            "cost_r": 0.15503048327136745,
+            "net_r": -1.162740795814358
+          }
+        },
+        {
+          "proposal_id": "prop_29817cb463223c4737cfea33",
+          "time": "2026-11-03T07:30:00",
+          "bar_timestamp": "2026-11-03T07:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "long",
+          "entry": 1.34183,
+          "stop_loss": 1.3394617857142856,
+          "take_profit": 1.3477505357142863,
+          "rr": 2.500000000000047,
+          "quality_score": 57.92389408476677,
+          "confidence": 0.5844672585933675,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 57.92389408476677,
+            "confidence": 0.5844672585933675,
+            "base_quality": 54.92389408476677,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.536155,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.32008,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "reduce",
+            "probability": 0.5190905603354519,
+            "confidence": 0.038181120670903734,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.52/0.94; Jev's reduce recommendation versus the proposal's long entry intent; Jev's approve probability is low (0.13) even though accept probability is high (0.94), indicating tolerance of existing exposure rather than endorsement of new risk.",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.13,
+              "reduce_probability": 0.81,
+              "reject_probability": 0.06,
+              "accept_probability": 0.9400000000000001,
+              "choice_confidence": 0.72,
+              "quality_probability": 0.4775,
+              "direction_supported": 0.76,
+              "regime_fit": 0.59,
+              "execution_fit": 0.82,
+              "risk_reward_ok": 0.71,
+              "state_sufficient": 0.84
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.72,
+            "regime": "volatile",
+            "risk_flags": [],
+            "summary": "Jev recommends reduce (accept_p 0.94, reduce_p 0.81, approve_p 0.13) with choice confidence 0.72, while the day_trader proposal is a long GBPUSD M15 triangle breakout at confidence 0.58 and quality 57.9. The two are directionally compatible only in the sense that Jev does not reject the long outright; it favors trimming exposure rather than adding. Regime is expanding with regime_alignment 0.0 and recent_expectancy 0.0, so the regime provides no positive confirmation."
+          },
+          "stage": "orchestrator_rejected",
+          "reasons": [
+            "below_jev_probability"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.34184,
+            "exit": 1.3477505357142863,
+            "opened_at": "2026-11-03T07:30:00",
+            "closed_at": "2026-11-04T04:30:00",
+            "gross_r": 2.495777409139006,
+            "cost_r": 0.16998123963202091,
+            "net_r": 2.3257961695069853
+          }
+        },
+        {
+          "proposal_id": "prop_023df55dfb22d792a53cfd92",
+          "time": "2026-11-03T09:00:00",
+          "bar_timestamp": "2026-11-03T08:45:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "long",
+          "entry": 1.34179,
+          "stop_loss": 1.3403173214285715,
+          "take_profit": 1.3454716964285713,
+          "rr": 2.5,
+          "quality_score": 64.25577722000865,
+          "confidence": 0.6497904405400605,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 64.25577722000865,
+            "confidence": 0.6497904405400605,
+            "base_quality": 64.25577722000865,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.345912,
+              "touches": 1.0,
+              "breakout": 0.366877,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.0,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5626081513521822,
+            "confidence": 0.12521630270436446,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.56/0.88; Jev's reduce recommendation conflicts with the day_trader's long proposal; regime_alignment is 0.0 and recent_expectancy is 0.0, so the bullish regime label is not corroborated by realized performance.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.12,
+              "reduce_probability": 0.76,
+              "reject_probability": 0.12,
+              "accept_probability": 0.88,
+              "choice_confidence": 0.64,
+              "quality_probability": 0.4075,
+              "direction_supported": 0.76,
+              "regime_fit": 0.86,
+              "execution_fit": 0.75,
+              "risk_reward_ok": 0.69,
+              "state_sufficient": 0.81
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.64,
+            "regime": "trending",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.76, accept 0.88) despite the day_trader proposal being long, with choice confidence 0.64 and a size multiplier of 0.5. The market regime is bullish_hh_hl and the proposal aligns with H1/H4 long direction, but regime_alignment is 0.0 and recent_expectancy is 0.0, indicating no realized edge in the current regime. Volatility is very low (ATR percentile ~0.054) with volatility_fit 0.777, spread quality 0.875, and London session alignment 1.0. The setup is an ascending triangle (quality 64.26, confidence 0.65, gates passed) with RR 2.5, but PO"
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.34181,
+            "exit": 1.3403173214285715,
+            "opened_at": "2026-11-03T09:00:00",
+            "closed_at": "2026-11-03T11:15:00",
+            "gross_r": -1.0135806960106093,
+            "cost_r": 0.27334070571117713,
+            "net_r": -1.2869214017217865
+          }
+        },
+        {
+          "proposal_id": "prop_436870fc752ae12f47636215",
+          "time": "2026-11-03T09:30:00",
+          "bar_timestamp": "2026-11-03T09:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "long",
+          "entry": 1.34177,
+          "stop_loss": 1.3403119642857142,
+          "take_profit": 1.3454150892857142,
+          "rr": 2.5,
+          "quality_score": 61.26262431229864,
+          "confidence": 0.6288383701860905,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 61.26262431229864,
+            "confidence": 0.6288383701860905,
+            "base_quality": 61.26262431229864,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.345912,
+              "touches": 1.0,
+              "breakout": 0.217219,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.0,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6337543572547117,
+            "confidence": 0.24950871450942352,
+            "size_multiplier": 0.5,
+            "conflict": "Jev recommends reduce while the proposal is long; regime alignment is 0.0 despite matching bullish_hh_hl labels, and the proposal sits in premium with a bearish order block overhead.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.09,
+              "reduce_probability": 0.75,
+              "reject_probability": 0.16,
+              "accept_probability": 0.84,
+              "choice_confidence": 0.62,
+              "quality_probability": 0.38,
+              "direction_supported": 0.75,
+              "regime_fit": 0.86,
+              "execution_fit": 0.77,
+              "risk_reward_ok": 0.67,
+              "state_sufficient": 0.82
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.62,
+            "regime": "trending",
+            "risk_flags": [],
+            "summary": "Jev's typed judgment favors reducing exposure (reduce probability 0.75, accept 0.84) with moderate choice confidence (0.62) and a size multiplier of 0.5, while the day_trader proposal is a long in a bullish_hh_hl regime. The two are directionally compatible but not aligned in conviction: Jev's approve probability is low (0.09) and its quality probability is weak (0.38), so the reduce stance should be treated as a caution overlay rather than a confirmation of the long."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.34176,
+            "exit": 1.3403119642857142,
+            "opened_at": "2026-11-03T09:30:00",
+            "closed_at": "2026-11-03T11:15:00",
+            "gross_r": -0.9931414574404013,
+            "cost_r": 0.27607554194733697,
+            "net_r": -1.2692169993877382
+          }
+        },
+        {
+          "proposal_id": "prop_16abdf9d9937ddb27a308acd",
+          "time": "2026-11-03T13:30:00",
+          "bar_timestamp": "2026-11-03T13:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "long",
+          "entry": 1.3427,
+          "stop_loss": 1.3401405357142857,
+          "take_profit": 1.3490986607142856,
+          "rr": 2.4999999999999565,
+          "quality_score": 68.43805887171064,
+          "confidence": 0.6370664121019745,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 68.43805887171064,
+            "confidence": 0.6370664121019745,
+            "base_quality": 62.43805887171063,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.436664,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.370478,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5741059298337116,
+            "confidence": 0.14821185966742312,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.57/0.96; Jev recommends reduce (reduce_p 0.73) while the day_trader proposal is long with a passing setup gate; Jev's approve probability is low (0.23) and regime_alignment is 0.0, so the advisory leans against full-size long exposure despite directional agreement (h1/h4 long, BOS/FVG/OB); analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.23,
+              "reduce_probability": 0.73,
+              "reject_probability": 0.04,
+              "accept_probability": 0.96,
+              "choice_confidence": 0.6,
+              "quality_probability": 0.6375,
+              "direction_supported": 0.77,
+              "regime_fit": 0.59,
+              "execution_fit": 0.81,
+              "risk_reward_ok": 0.74,
+              "state_sufficient": 0.84
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.6,
+            "regime": "trending",
+            "risk_flags": [
+              "REGIME_ALIGNMENT_ZERO:medium",
+              "LOW_ATR_PERCENTILE:medium",
+              "PREMIUM_LOCATION:low",
+              "SPREAD_DATA_INCONSISTENT:low",
+              "NO_RECENT_EXPECTANCY:low"
+            ],
+            "summary": "Jev's typed judgment is reduce with moderate confidence (0.60) and a high accept probability (0.96) for that reduce action, while approve probability is low (0.23). The day_trader long proposal has supportive multi-timeframe structure (bullish BOS, FVG, OB; h1/h4 long) and passes the setup quality gate (68.44), but Jev's regime_fit (0.59), risk_reward_ok (0.74), and zero regime_alignment temper conviction. Net advisory: favor reducing exposure relative to the proposed long rather than endorsing it at full size; final decision rests with deterministic code and the Risk Gate."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.34269,
+            "exit": 1.3490986607142856,
+            "opened_at": "2026-11-03T13:30:00",
+            "closed_at": "2026-11-04T08:45:00",
+            "gross_r": 2.5039070676062054,
+            "cost_r": 0.15737941812600223,
+            "net_r": 2.346527649480203
+          }
+        },
+        {
+          "proposal_id": "prop_b75b42d2b0053954f7187069",
+          "time": "2026-11-03T15:00:00",
+          "bar_timestamp": "2026-11-03T14:45:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "long",
+          "entry": 1.34311,
+          "stop_loss": 1.3400905357142856,
+          "take_profit": 1.350658660714286,
+          "rr": 2.5,
+          "quality_score": 65.46307716108812,
+          "confidence": 0.6582415401276168,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 65.46307716108812,
+            "confidence": 0.6582415401276168,
+            "base_quality": 65.46307716108812,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 0.5,
+              "breakout": 0.915044,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.466219,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5699482484338114,
+            "confidence": 0.13989649686762284,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.57/0.91; Directional conflict: the proposal is long and direction_supported is 0.76, but Jev's recommendation is reduce with approve probability 0.15 and reduce probability 0.76. Regime alignment is 0.0 while the market regime is expanding, and the proposal's premium location plus a bear-; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.15,
+              "reduce_probability": 0.76,
+              "reject_probability": 0.09,
+              "accept_probability": 0.91,
+              "choice_confidence": 0.64,
+              "quality_probability": 0.465,
+              "direction_supported": 0.76,
+              "regime_fit": 0.54,
+              "execution_fit": 0.83,
+              "risk_reward_ok": 0.69,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.64,
+            "regime": "unclear",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.76, approve probability 0.15) despite the day_trader's long proposal passing the setup quality gate. The proposal is directionally supported (0.76) with strong execution fit (0.83) and full session alignment, but regime alignment is 0.0 and regime fit is only 0.54 in an expanding regime. The setup is an ascending triangle with a bullish order block, H1/H4 long alignment, and a bearish sweep of a high, yet price is flagged as premium and the pattern is only moderately strong (0.53). Jev's quality probability (0.465) is below its quality-agn"
+          },
+          "stage": "risk_rejected",
+          "reasons": [
+            "reject:agent_daily_risk_budget_exhausted"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.34303,
+            "exit": 1.3400905357142856,
+            "opened_at": "2026-11-03T15:00:00",
+            "closed_at": "2026-11-06T07:30:00",
+            "gross_r": -0.9735052338990817,
+            "cost_r": 0.13343724643680271,
+            "net_r": -1.1069424803358845
+          }
+        },
+        {
+          "proposal_id": "prop_54b11d7d5a9d93193f6f74da",
+          "time": "2026-11-11T11:30:00",
+          "bar_timestamp": "2026-11-11T11:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.33132,
+          "stop_loss": 1.3347464285714286,
+          "take_profit": 1.3227539285714287,
+          "rr": 2.5000000000000324,
+          "quality_score": 72.18826262142451,
+          "confidence": 0.6843178383499715,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 72.18826262142451,
+            "confidence": 0.6843178383499715,
+            "base_quality": 69.18826262142451,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.69254,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.533747,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6015569508889403,
+            "confidence": 0.2031139017778807,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.60/0.93; Jev recommends reduce (approve_p 0.25, reduce_p 0.68) while the proposal is a fresh short with a passing setup gate; direction is supported (0.77) but approval is not.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.25,
+              "reduce_probability": 0.68,
+              "reject_probability": 0.07,
+              "accept_probability": 0.93,
+              "choice_confidence": 0.52,
+              "quality_probability": 0.61,
+              "direction_supported": 0.77,
+              "regime_fit": 0.83,
+              "execution_fit": 0.81,
+              "risk_reward_ok": 0.76,
+              "state_sufficient": 0.84
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.52,
+            "regime": "trending",
+            "risk_flags": [
+              "LOW_APPROVE_PROBABILITY:high",
+              "REGIME_ALIGNMENT_ZERO:medium",
+              "RECENT_EXPECTANCY_ZERO:medium",
+              "LOW_ATR_PERCENTILE:low",
+              "MISSING_SPREAD_BPS:low",
+              "PO3_MISMATCH:low",
+              "FVG_MISSING:low"
+            ],
+            "summary": "Jev's typed judgment recommends reducing exposure with moderate confidence (0.52) and a high accept probability (0.93), while the day_trader proposal is a short in a bearish LH/LL regime. The setup is a descending triangle with a bearish BOS, H1/H4 short alignment, and a passing quality gate (quality 72.19, confidence 0.684), but Jev's approve probability is low (0.25) and reduce probability high (0.68), indicating the advisory stance is to trim rather than add. Regime alignment is 0.0 and recent expectancy is 0.0, which are notable gaps."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.33131,
+            "exit": 1.3227539285714287,
+            "opened_at": "2026-11-11T11:30:00",
+            "closed_at": "2026-11-12T15:15:00",
+            "gross_r": 2.4970815092766445,
+            "cost_r": 0.11656247654784493,
+            "net_r": 2.3805190327287997
+          }
+        },
+        {
+          "proposal_id": "prop_258588c74934fc538b2cf2e3",
+          "time": "2026-11-12T15:00:00",
+          "bar_timestamp": "2026-11-12T14:45:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.32472,
+          "stop_loss": 1.328186607142857,
+          "take_profit": 1.3160534821428573,
+          "rr": 2.499999999999968,
+          "quality_score": 73.64755361317134,
+          "confidence": 0.6735328752921994,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 73.64755361317134,
+            "confidence": 0.6735328752921994,
+            "base_quality": 67.64755361317134,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.151515,
+              "touches": 1.0,
+              "breakout": 0.910145,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.541435,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6044692414856577,
+            "confidence": 0.20893848297131545,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.60/0.95; Jev's reduce recommendation conflicts with the proposal's passed quality gate and aligned multi-timeframe short bias; regime_alignment is 0.0 while the proposal structure is 'expanding', and recent_expectancy is 0.0, leaving the regime edge unconfirmed.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.3,
+              "reduce_probability": 0.65,
+              "reject_probability": 0.05,
+              "accept_probability": 0.95,
+              "choice_confidence": 0.48,
+              "quality_probability": 0.6625,
+              "direction_supported": 0.78,
+              "regime_fit": 0.57,
+              "execution_fit": 0.83,
+              "risk_reward_ok": 0.76,
+              "state_sufficient": 0.87
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.48,
+            "regime": "trending",
+            "risk_flags": [
+              "REGIME_ALIGNMENT_ZERO:high",
+              "LOW_CHOICE_CONFIDENCE:medium",
+              "NO_RECENT_EXPECTANCY:medium",
+              "LOW_ATR_PERCENTILE:low",
+              "MISSING_SPREAD_BPS:low",
+              "MISSING_TIMESTAMPS:low",
+              "PO3_MISMATCH:low"
+            ],
+            "summary": "Jev recommends reducing exposure (reduce_p 0.65, approve_p 0.30) with low choice confidence (0.48) despite a high accept probability (0.95). The day_trader proposal is a short GBPUSD M15 setup with aligned H1/H4 short direction, bearish BOS, bearish FVG, and a passed quality gate (73.6), but regime alignment is 0.0 and recent expectancy is 0.0, indicating weak contextual support for the expanding regime."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.32471,
+            "exit": 1.3160534821428573,
+            "opened_at": "2026-11-12T15:00:00",
+            "closed_at": "2026-11-18T08:15:00",
+            "gross_r": 2.49711533508475,
+            "cost_r": 0.1146403337969426,
+            "net_r": 2.3824750012878075
+          }
+        },
+        {
+          "proposal_id": "prop_699c96cdb7f987008d908e78",
+          "time": "2026-11-13T16:15:00",
+          "bar_timestamp": "2026-11-13T16:00:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.32173,
+          "stop_loss": 1.3237876785714286,
+          "take_profit": 1.3165858035714286,
+          "rr": 2.5,
+          "quality_score": 63.66744484924037,
+          "confidence": 0.6246721139446826,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 63.66744484924037,
+            "confidence": 0.6246721139446826,
+            "base_quality": 60.66744484924037,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.382883,
+              "touches": 0.5,
+              "breakout": 0.410894,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.229192,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "fallback",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5538689939187822,
+            "confidence": 0.10773798783756439,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [
+              "llm_fallback:llm_unavailable",
+              "llm_fallback_detail:timeout:_ssl.c:993: The handshake operation timed out"
+            ],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.32177,
+            "exit": 1.3165858035714286,
+            "opened_at": "2026-11-13T16:15:00",
+            "closed_at": "2026-11-18T08:00:00",
+            "gross_r": 2.519439382105266,
+            "cost_r": 0.19270794064045757,
+            "net_r": 2.3267314414648084
+          }
+        },
+        {
+          "proposal_id": "prop_e446d1fa6d7089246d0190a8",
+          "time": "2026-11-16T09:45:00",
+          "bar_timestamp": "2026-11-16T09:30:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.31892,
+          "stop_loss": 1.3216478571428572,
+          "take_profit": 1.3121003571428576,
+          "rr": 2.499999999999959,
+          "quality_score": 79.27491836364578,
+          "confidence": 0.7129244285455205,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 79.27491836364578,
+            "confidence": 0.7129244285455205,
+            "base_quality": 73.27491836364578,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.953846,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.4198,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.7237061858778152,
+            "confidence": 0.3574123717556305,
+            "size_multiplier": 0.5,
+            "conflict": "Directional short bias from structure and higher-timeframe alignment conflicts with the range regime and zero regime alignment, and Jev's reduce recommendation conflicts with the proposal's passed setup gate.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.22,
+              "reduce_probability": 0.71,
+              "reject_probability": 0.07,
+              "accept_probability": 0.9299999999999999,
+              "choice_confidence": 0.56,
+              "quality_probability": 0.6475,
+              "direction_supported": 0.7,
+              "regime_fit": 0.34,
+              "execution_fit": 0.8,
+              "risk_reward_ok": 0.74,
+              "state_sufficient": 0.84
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.56,
+            "regime": "ranging",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.71, approve 0.22) with modest choice confidence 0.56, despite the day_trader short proposal passing the setup and quality gates (quality 79.27, confidence 0.71). The main tension is regime: both the market and Jev label the state as range with regime_alignment 0.0 and low regime_fit 0.34, while the proposal leans on bearish M15 structure (bearish BOS, bearish FVG, bearish OB) aligned with short H1/H4 directions. Volatility is very low (ATR percentile 0.069) with volatility_fit 0.78, and spread quality is decent (0.875). Jev's quality score"
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.31892,
+            "exit": 1.3216478571428572,
+            "opened_at": "2026-11-16T09:45:00",
+            "closed_at": "2026-11-17T16:15:00",
+            "gross_r": -1.0,
+            "cost_r": 0.14505011783189758,
+            "net_r": -1.1450501178318975
+          }
+        },
+        {
+          "proposal_id": "prop_2dd238280deec9fc7e1b1e6f",
+          "time": "2026-11-17T13:45:00",
+          "bar_timestamp": "2026-11-17T13:30:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.31773,
+          "stop_loss": 1.3206728571428572,
+          "take_profit": 1.3103728571428572,
+          "rr": 2.5,
+          "quality_score": 75.59090094774078,
+          "confidence": 0.7081363066341855,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 75.59090094774078,
+            "confidence": 0.7081363066341855,
+            "base_quality": 72.59090094774078,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.555556,
+              "touches": 1.0,
+              "breakout": 0.792653,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.462673,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.6804715406764494,
+            "confidence": 0.342943081352899,
+            "size_multiplier": 0.5,
+            "conflict": "Proposal direction (short) and its own structure label (bullish_HH_HL) conflict with the market regime bullish_hh_hl; regime_fit 0.13 and regime_alignment 0.0 indicate the setup is poorly matched to the prevailing regime.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.1,
+              "reduce_probability": 0.72,
+              "reject_probability": 0.18,
+              "accept_probability": 0.82,
+              "choice_confidence": 0.58,
+              "quality_probability": 0.49,
+              "direction_supported": 0.52,
+              "regime_fit": 0.13,
+              "execution_fit": 0.82,
+              "risk_reward_ok": 0.73,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.58,
+            "regime": "quiet",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.72, accept 0.82) with modest confidence (0.58). The day_trader proposal is a short on GBPUSD M15, but it conflicts with the stated bullish_hh_hl regime: regime_fit is very weak (0.13) and regime_alignment is 0.0, while the proposal's own structure field also reads bullish_HH_HL. Direction support is near neutral (0.52). Execution fit (0.82) and risk/reward acceptability (0.73) are favorable, and state sufficiency is high (0.85). The setup gate passed (quality 75.59, confidence 0.708) on an ascending triangle with bearish CHOCH and short H1"
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.31772,
+            "exit": 1.3206728571428572,
+            "opened_at": "2026-11-17T13:45:00",
+            "closed_at": "2026-11-17T15:30:00",
+            "gross_r": -1.0033980582524495,
+            "cost_r": 0.1343306796116508,
+            "net_r": -1.1377287378641003
+          }
+        },
+        {
+          "proposal_id": "prop_2e12bb7e42bc9815d6622cc3",
+          "time": "2026-11-19T15:00:00",
+          "bar_timestamp": "2026-11-19T14:45:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.31413,
+          "stop_loss": 1.3174996428571428,
+          "take_profit": 1.305705892857143,
+          "rr": 2.5,
+          "quality_score": 71.7556811980183,
+          "confidence": 0.6602897683861281,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 71.7556811980183,
+            "confidence": 0.6602897683861281,
+            "base_quality": 65.7556811980183,
+            "bonus": 6.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.5033,
+              "touches": 0.5,
+              "breakout": 0.843478,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.532011,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "fallback",
+            "model": null,
+            "recommendation": "approve",
+            "jev_recommendation": "approve",
+            "probability": 0.5934520952600806,
+            "confidence": 0.18690419052016116,
+            "size_multiplier": 1.0,
+            "conflict": null,
+            "fallback": [
+              "llm_fallback:llm_unavailable",
+              "llm_fallback_detail:timeout:The read operation timed out"
+            ],
+            "signals": {},
+            "policy_reasons": []
+          },
+          "analyst": null,
+          "stage": "risk_approved",
+          "reasons": [
+            "approve"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "target",
+            "fill": 1.31412,
+            "exit": 1.305705892857143,
+            "opened_at": "2026-11-19T15:00:00",
+            "closed_at": "2026-11-23T13:45:00",
+            "gross_r": 2.4970323264440717,
+            "cost_r": 0.11699637519872988,
+            "net_r": 2.380035951245342
+          }
+        },
+        {
+          "proposal_id": "prop_a950e0f5f69f7256f30d03e2",
+          "time": "2026-11-20T12:00:00",
+          "bar_timestamp": "2026-11-20T11:45:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "ascending",
+          "direction": "short",
+          "entry": 1.30958,
+          "stop_loss": 1.3118524999999999,
+          "take_profit": 1.30389875,
+          "rr": 2.500000000000049,
+          "quality_score": 65.24688823476927,
+          "confidence": 0.6357282176433849,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 65.24688823476927,
+            "confidence": 0.6357282176433849,
+            "base_quality": 62.246888234769266,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.908108,
+              "structure_fit": 0.4,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.308473,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5624996806412778,
+            "confidence": 0.12499936128255551,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.56/0.94; Directional structure (bearish LH/LL, bearish BOS, short H1/H4) supports the short proposal, but Jev's reduce recommendation and zero regime alignment argue against full commitment; the ascending-triangle pattern origin conflicts with the bearish structure read.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.22,
+              "reduce_probability": 0.72,
+              "reject_probability": 0.06,
+              "accept_probability": 0.94,
+              "choice_confidence": 0.58,
+              "quality_probability": 0.555,
+              "direction_supported": 0.8,
+              "regime_fit": 0.82,
+              "execution_fit": 0.84,
+              "risk_reward_ok": 0.74,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.58,
+            "regime": "trending",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.72 vs approve 0.22) despite a passing setup gate and a short proposal aligned with bearish M15/H1/H4 structure. The advisory leans cautious because regime alignment is 0.0 and recent expectancy is 0.0, while volatility is very low (ATR percentile ~0.065) and the pattern is a weak ascending triangle (strength 0.5) in a discount zone."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.30959,
+            "exit": 1.3118524999999999,
+            "opened_at": "2026-11-20T12:00:00",
+            "closed_at": "2026-11-20T13:00:00",
+            "gross_r": -0.9955995599559666,
+            "cost_r": 0.17288316831683934,
+            "net_r": -1.1684827282728059
+          }
+        },
+        {
+          "proposal_id": "prop_6c611dbca4f332dad555c864",
+          "time": "2026-11-20T18:30:00",
+          "bar_timestamp": "2026-11-20T18:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.30956,
+          "stop_loss": 1.3121230357142857,
+          "take_profit": 1.303152410714286,
+          "rr": 2.5,
+          "quality_score": 64.52886371939479,
+          "confidence": 0.6517020460357635,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 64.52886371939479,
+            "confidence": 0.6517020460357635,
+            "base_quality": 64.52886371939479,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 1.0,
+              "breakout": 0.533008,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.386871,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.653121139513845,
+            "confidence": 0.2912422790276901,
+            "size_multiplier": 0.5,
+            "conflict": "Directional short proposal conflicts with the range regime: regime alignment is 0.0 and regime fit is 0.35, while the setup is a descending triangle with structure reported as range.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.08,
+              "reduce_probability": 0.78,
+              "reject_probability": 0.14,
+              "accept_probability": 0.86,
+              "choice_confidence": 0.67,
+              "quality_probability": 0.3975,
+              "direction_supported": 0.61,
+              "regime_fit": 0.35,
+              "execution_fit": 0.78,
+              "risk_reward_ok": 0.68,
+              "state_sufficient": 0.84
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.67,
+            "regime": "ranging",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.78, accept 0.86) with moderate choice confidence 0.67. The day_trader proposal is a short in a range regime, but regime alignment is 0.0 and regime fit is low (0.35), while execution fit (0.78) and state sufficiency (0.84) are stronger. Direction support is modest (0.61) and quality probability is low (0.40) despite a passing setup gate (quality 64.5, confidence 0.65)."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.30954,
+            "exit": 1.3121230357142857,
+            "opened_at": "2026-11-20T18:30:00",
+            "closed_at": "2026-11-23T05:45:00",
+            "gross_r": -1.0078032467080567,
+            "cost_r": 0.15327995541002432,
+            "net_r": -1.161083202118081
+          }
+        },
+        {
+          "proposal_id": "prop_e0fb275553c596cbeb8d7d83",
+          "time": "2026-11-25T09:30:00",
+          "bar_timestamp": "2026-11-25T09:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.30651,
+          "stop_loss": 1.3088042857142859,
+          "take_profit": 1.3007742857142857,
+          "rr": 2.4999999999999516,
+          "quality_score": 67.49571661148609,
+          "confidence": 0.6514700162804026,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 67.49571661148609,
+            "confidence": 0.6514700162804026,
+            "base_quality": 64.49571661148609,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 0.5,
+              "breakout": 0.941463,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.316645,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.575542169269924,
+            "confidence": 0.15108433853984793,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.58/0.94; Jev's reduce recommendation and 0.5 size multiplier conflict with the proposal's passing quality gate (67.5) and 2.5 RR; regime_alignment=0.0 also conflicts with the stated bearish_lh_ll regime.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.24,
+              "reduce_probability": 0.7,
+              "reject_probability": 0.06,
+              "accept_probability": 0.94,
+              "choice_confidence": 0.55,
+              "quality_probability": 0.5975,
+              "direction_supported": 0.79,
+              "regime_fit": 0.82,
+              "execution_fit": 0.83,
+              "risk_reward_ok": 0.73,
+              "state_sufficient": 0.85
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.55,
+            "regime": "trending",
+            "risk_flags": [],
+            "summary": "Jev recommends reducing exposure (reduce probability 0.70 vs approve 0.24) despite the day_trader short proposal passing the setup and quality gates. The bearish LH/LL regime, aligned H1/H4 short directions, and bearish BOS support the short direction, but Jev's low choice confidence (0.55) and a size multiplier of 0.5 indicate only partial conviction. Regime alignment is reported as 0.0, which conflicts with the stated bearish regime and should be treated as a data inconsistency rather than evidence against the setup."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.3065,
+            "exit": 1.3088042857142859,
+            "opened_at": "2026-11-25T09:30:00",
+            "closed_at": "2026-11-25T16:30:00",
+            "gross_r": -1.004358655043615,
+            "cost_r": 0.17083748443336816,
+            "net_r": -1.1751961394769832
+          }
+        },
+        {
+          "proposal_id": "prop_2ee44349c2c9a8c3cb0c4868",
+          "time": "2026-11-25T11:30:00",
+          "bar_timestamp": "2026-11-25T11:15:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.30644,
+          "stop_loss": 1.308799642857143,
+          "take_profit": 1.300540892857143,
+          "rr": 2.5,
+          "quality_score": 62.458819035848066,
+          "confidence": 0.6372117332509364,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 62.458819035848066,
+            "confidence": 0.6372117332509364,
+            "base_quality": 62.458819035848066,
+            "bonus": 0.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.0,
+              "touches": 0.5,
+              "breakout": 0.830137,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.335608,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.5527093717718154,
+            "confidence": 0.1054187435436309,
+            "size_multiplier": 0.5,
+            "conflict": "strong_disagreement:0.55/0.90; Jev recommends reduce (reduce_p 0.78, approve_p 0.12) while the day_trader proposal is a short with quality_gate passed (quality 62.46, confidence 0.637) and rr 2.5; Jev's quality_probability 0.4475 is below the 0.55 quality gate threshold, and regime_alignment is 0.0 despite the; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.12,
+              "reduce_probability": 0.78,
+              "reject_probability": 0.1,
+              "accept_probability": 0.9,
+              "choice_confidence": 0.67,
+              "quality_probability": 0.4475,
+              "direction_supported": 0.74,
+              "regime_fit": 0.8,
+              "execution_fit": 0.81,
+              "risk_reward_ok": 0.69,
+              "state_sufficient": 0.84
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.67,
+            "regime": "trending",
+            "risk_flags": [
+              "quality_gate_disagreement:medium",
+              "regime_alignment_zero:medium",
+              "low_volatility:low",
+              "no_recent_expectancy:low",
+              "missing_structural_confirmation:medium"
+            ],
+            "summary": "Jev's typed judgment is reduce (accept 0.9, reduce 0.78, approve 0.12) with choice confidence 0.67. The day_trader short proposal passed the setup quality gate (62.46 vs 55.0) with rr 2.5 and confidence 0.637, and structure/regime are both bearish_lh_ll with h1/h4 short. However, Jev's quality_probability 0.4475 sits below the 0.55 threshold and market regime_alignment is 0.0, so the model favors reducing rather than approving new exposure. Advisory only; deterministic code and the Risk Gate own the final decision."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.30645,
+            "exit": 1.308799642857143,
+            "opened_at": "2026-11-25T11:30:00",
+            "closed_at": "2026-11-25T16:30:00",
+            "gross_r": -0.995762070531321,
+            "cost_r": 0.1660992886332681,
+            "net_r": -1.1618613591645892
+          }
+        },
+        {
+          "proposal_id": "prop_ae2f44a2334ea9cf28829e67",
+          "time": "2026-11-25T14:45:00",
+          "bar_timestamp": "2026-11-25T14:30:00",
+          "symbol": "GBPUSD",
+          "agent": "day_trader",
+          "setup": "triangle",
+          "pattern_type": "descending",
+          "direction": "short",
+          "entry": 1.30509,
+          "stop_loss": 1.3082951785714285,
+          "take_profit": 1.2970770535714289,
+          "rr": 2.5000000000000346,
+          "quality_score": 91.65976740882786,
+          "confidence": 0.820618371861795,
+          "quality_gate": {
+            "source": "setup",
+            "setup": "triangle",
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "passed": true
+          },
+          "setup_score": {
+            "setup": "triangle",
+            "quality": 91.65976740882786,
+            "confidence": 0.820618371861795,
+            "base_quality": 88.65976740882786,
+            "bonus": 3.0,
+            "min_quality": 55.0,
+            "min_confidence": 0.5,
+            "components": {
+              "compression": 0.812057,
+              "touches": 1.0,
+              "breakout": 0.865241,
+              "structure_fit": 1.0,
+              "trend_alignment": 1.0,
+              "cost_fit": 0.511382,
+              "room": 1.0
+            },
+            "passed": true
+          },
+          "jev": {
+            "source": "hybrid",
+            "model": "typesafe/jev-1.14-20261014",
+            "recommendation": "reduce",
+            "jev_recommendation": "approve",
+            "probability": 0.7726553209874345,
+            "confidence": 0.4373106419748689,
+            "size_multiplier": 0.5,
+            "conflict": "Directional conflict: proposal is short with strong setup quality and h1/h4 alignment, but Jev's regime_fit (0.32) and market regime_alignment (0.0) indicate poor fit for the range regime; Jev favors reduce over approve.; analyst_downgrade:approve->reduce",
+            "fallback": [],
+            "signals": {
+              "approve_probability": 0.26,
+              "reduce_probability": 0.67,
+              "reject_probability": 0.07,
+              "accept_probability": 0.93,
+              "choice_confidence": 0.5,
+              "quality_probability": 0.745,
+              "direction_supported": 0.72,
+              "regime_fit": 0.32,
+              "execution_fit": 0.81,
+              "risk_reward_ok": 0.77,
+              "state_sufficient": 0.86
+            },
+            "policy_reasons": []
+          },
+          "analyst": {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "recommendation": "reduce",
+            "confidence": 0.5,
+            "regime": "ranging",
+            "risk_flags": [],
+            "summary": "Jev recommends reduce (accept_p 0.93, reduce_p 0.67, approve_p 0.26) with low choice confidence (0.50) and a 0.5 size multiplier. The day_trader short proposal is technically strong (quality 91.66, confidence 0.82, rr 2.5, setup_gate passed) and aligned with h1/h4 short direction and bearish BOS, but Jev's regime_fit is weak (0.32) and market regime_alignment is 0.0 in a range regime with very low ATR percentile (0.084). Net: advisory lean is to reduce exposure rather than approve the short at full conviction."
+          },
+          "stage": "risk_approved",
+          "reasons": [
+            "agent_daily_risk_budget_reduced",
+            "reduce"
+          ],
+          "counterfactual": {
+            "status": "resolved",
+            "exit_reason": "stop",
+            "fill": 1.3051,
+            "exit": 1.3082951785714285,
+            "opened_at": "2026-11-25T14:45:00",
+            "closed_at": "2026-11-25T16:30:00",
+            "gross_r": -0.9968800490278497,
+            "cost_r": 0.12215544041451294,
+            "net_r": -1.1190354894423626
+          }
+        }
+      ],
+      "model_arms": {
+        "proposals": 19,
+        "A_deterministic": {
+          "trades": 19,
+          "net_r": -1.100350343980806,
+          "expectancy_r": -0.05791317599898979,
+          "win_rate": 0.3157894736842105,
+          "profit_factor": 0.9278100709361212,
+          "max_drawdown_r": 5.785658918474821,
+          "cost_r": 3.1594339789841372
+        },
+        "A_deterministic_no_overlap": {
+          "trades": 7,
+          "net_r": 5.889710317204788,
+          "expectancy_r": 0.8413871881721126,
+          "win_rate": 0.5714285714285714,
+          "profit_factor": 2.6716116983757137,
+          "max_drawdown_r": 2.348176138264165,
+          "cost_r": 1.155731599476315
+        },
+        "B_jev": {
+          "trades": 17,
+          "net_r": -2.2634057176734332,
+          "expectancy_r": -0.1331415128043196,
+          "win_rate": 0.29411764705882354,
+          "profit_factor": 0.8392432683514417,
+          "max_drawdown_r": 5.785658918474821,
+          "cost_r": 2.8344222560807486
+        },
+        "B_jev_no_overlap": {
+          "trades": 8,
+          "net_r": 4.623520395456218,
+          "expectancy_r": 0.5779400494320273,
+          "win_rate": 0.5,
+          "profit_factor": 1.961172166097857,
+          "max_drawdown_r": 3.6350975399859515,
+          "cost_r": 1.4164704836814734
+        },
+        "C_jev_deepseek": {
+          "trades": 17,
+          "net_r": -2.2634057176734332,
+          "expectancy_r": -0.1331415128043196,
+          "win_rate": 0.29411764705882354,
+          "profit_factor": 0.8392432683514417,
+          "max_drawdown_r": 5.785658918474821,
+          "cost_r": 2.8344222560807486
+        },
+        "C_jev_deepseek_no_overlap": {
+          "trades": 8,
+          "net_r": 4.623520395456218,
+          "expectancy_r": 0.5779400494320273,
+          "win_rate": 0.5,
+          "profit_factor": 1.961172166097857,
+          "max_drawdown_r": 3.6350975399859515,
+          "cost_r": 1.4164704836814734
+        },
+        "jev_filtered_out": {
+          "trades": 2,
+          "net_r": 1.1630553736926272,
+          "expectancy_r": 0.5815276868463136,
+          "win_rate": 0.5,
+          "profit_factor": 2.0002705485860663,
+          "max_drawdown_r": 1.162740795814358,
+          "cost_r": 0.32501172290338837
+        }
+      },
+      "diagnostics": {
+        "by_agent": {
+          "day_trader": {
+            "proposals": 19,
+            "selected": 17,
+            "risk_rejected": 1,
+            "closed_trades": 16,
+            "open_at_end": 0
+          }
+        },
+        "risk_rejection_reasons": {
+          "reject:agent_daily_risk_budget_exhausted": 1
+        },
+        "cancelled_intent_reasons": {},
+        "unresolved_positions": []
+      },
+      "trial_id": "TR-3924a1dec0e0"
+    }
+  },
+  "errors": {}
+}

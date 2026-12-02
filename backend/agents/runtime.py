@@ -21,7 +21,6 @@ from backend.agents.orchestrator import (
 )
 from backend.agents.risk_gate import (
     EquitySnapshot,
-    KillSwitchEvent,
     PositionRisk,
     RiskGateContext,
     evaluate_global_risk,
@@ -34,14 +33,14 @@ from backend.agents.snapshot import (
     build_market_snapshot_async,
 )
 from backend.agents.swing import SwingAgent
+from backend.agents.veto_policy import apply_veto_policy
 from backend.domain.agent_models import (
     AgentCycleResult,
     JevVerdict,
-    OrchestratorDecision,
     TradeProposal,
 )
 from backend.domain.models import EngineConfig, utcnow_naive
-from backend.services.risk_reservation import default_store, ReservationError
+from backend.services.risk_reservation import ReservationError, default_store
 from backend.services.setup_lifecycle import (
     SetupLifecycleStore,
     SetupState,
@@ -80,13 +79,14 @@ def _evaluate_verdict(
     context: JevContext | None = None,
 ) -> JevVerdict:
     try:
-        return evaluate_proposal(
+        verdict = evaluate_proposal(
             proposal,
             context,
             mode=config.jev_mode,
             llm_client=jev_client,
             analyst_client=analyst_client,
         )
+        return apply_veto_policy(verdict, config.jev_veto_policy)
     except Exception:
         verdict = deterministic_verdict(proposal, context)
         return verdict.model_copy(

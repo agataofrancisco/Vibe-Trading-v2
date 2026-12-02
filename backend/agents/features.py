@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Mapping
 
 import numpy as np
@@ -587,9 +588,8 @@ def feature_summary(features: AgentFeatures) -> Mapping[str, Any]:
     }
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# Classic chart-pattern detectors (price-action, no future leak)
-# ══════════════════════════════════════════════════════════════════════════════
+# ── Classic chart-pattern detectors (price-action, no future leak) ──
+# Confirmed triangle / hammer setups live in backend.agents.pattern_setups.
 
 
 def _swing_points(df: pd.DataFrame, lookback: int = 5):

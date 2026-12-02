@@ -1,0 +1,696 @@
+{
+  "research_only": true,
+  "pnl_consulted": false,
+  "source_manifest": {
+    "host": "demo",
+    "account_id": 49475774,
+    "downloaded_at": "2026-11-30T08:36:46.412995+00:00",
+    "files": {
+      "XAUUSD_M15": {
+        "path": "data\\ctrader_history\\XAUUSD_M15.csv",
+        "symbol": "XAUUSD",
+        "symbol_id": 41,
+        "digits": 2,
+        "timeframe": "M15",
+        "bars": 4038,
+        "from": "2026-09-27T22:00:00+00:00",
+        "to": "2026-11-26T19:15:00+00:00"
+      },
+      "XAUUSD_H1": {
+        "path": "data\\ctrader_history\\XAUUSD_H1.csv",
+        "symbol": "XAUUSD",
+        "symbol_id": 41,
+        "digits": 2,
+        "timeframe": "H1",
+        "bars": 1010,
+        "from": "2026-09-27T22:00:00+00:00",
+        "to": "2026-11-26T19:00:00+00:00"
+      },
+      "EURUSD_M15": {
+        "path": "data\\ctrader_history\\EURUSD_M15.csv",
+        "symbol": "EURUSD",
+        "symbol_id": 1,
+        "digits": 5,
+        "timeframe": "M15",
+        "bars": 4220,
+        "from": "2026-09-27T21:15:00+00:00",
+        "to": "2026-11-26T21:00:00+00:00"
+      },
+      "EURUSD_H1": {
+        "path": "data\\ctrader_history\\EURUSD_H1.csv",
+        "symbol": "EURUSD",
+        "symbol_id": 1,
+        "digits": 5,
+        "timeframe": "H1",
+        "bars": 1055,
+        "from": "2026-09-27T21:00:00+00:00",
+        "to": "2026-11-26T20:00:00+00:00"
+      },
+      "GBPUSD_M15": {
+        "path": "data\\ctrader_history\\GBPUSD_M15.csv",
+        "symbol": "GBPUSD",
+        "symbol_id": 2,
+        "digits": 5,
+        "timeframe": "M15",
+        "bars": 4220,
+        "from": "2026-09-27T21:15:00+00:00",
+        "to": "2026-11-26T21:00:00+00:00"
+      },
+      "GBPUSD_H1": {
+        "path": "data\\ctrader_history\\GBPUSD_H1.csv",
+        "symbol": "GBPUSD",
+        "symbol_id": 2,
+        "digits": 5,
+        "timeframe": "H1",
+        "bars": 1055,
+        "from": "2026-09-27T21:00:00+00:00",
+        "to": "2026-11-26T20:00:00+00:00"
+      },
+      "XAUUSD_H4": {
+        "path": "data\\ctrader_history\\XAUUSD_H4.csv",
+        "symbol": "XAUUSD",
+        "symbol_id": 41,
+        "digits": 2,
+        "timeframe": "H4",
+        "bars": 771,
+        "from": "2026-05-31T21:00:00+00:00",
+        "to": "2026-11-26T14:00:00+00:00"
+      },
+      "EURUSD_H4": {
+        "path": "data\\ctrader_history\\EURUSD_H4.csv",
+        "symbol": "EURUSD",
+        "symbol_id": 1,
+        "digits": 5,
+        "timeframe": "H4",
+        "bars": 773,
+        "from": "2026-05-31T21:00:00+00:00",
+        "to": "2026-11-26T14:00:00+00:00"
+      },
+      "GBPUSD_H4": {
+        "path": "data\\ctrader_history\\GBPUSD_H4.csv",
+        "symbol": "GBPUSD",
+        "symbol_id": 2,
+        "digits": 5,
+        "timeframe": "H4",
+        "bars": 773,
+        "from": "2026-05-31T21:00:00+00:00",
+        "to": "2026-11-26T14:00:00+00:00"
+      },
+      "XAUUSD_D1": {
+        "path": "data\\ctrader_history\\XAUUSD_D1.csv",
+        "symbol": "XAUUSD",
+        "symbol_id": 41,
+        "digits": 2,
+        "timeframe": "D1",
+        "bars": 1060,
+        "from": "2022-10-18T21:00:00+00:00",
+        "to": "2026-11-24T22:00:00+00:00"
+      },
+      "XAUUSD_W1": {
+        "path": "data\\ctrader_history\\XAUUSD_W1.csv",
+        "symbol": "XAUUSD",
+        "symbol_id": 41,
+        "digits": 2,
+        "timeframe": "W1",
+        "bars": 214,
+        "from": "2022-10-16T21:00:00+00:00",
+        "to": "2026-11-15T22:00:00+00:00"
+      },
+      "EURUSD_D1": {
+        "path": "data\\ctrader_history\\EURUSD_D1.csv",
+        "symbol": "EURUSD",
+        "symbol_id": 1,
+        "digits": 5,
+        "timeframe": "D1",
+        "bars": 1067,
+        "from": "2022-10-18T21:00:00+00:00",
+        "to": "2026-11-24T22:00:00+00:00"
+      },
+      "EURUSD_W1": {
+        "path": "data\\ctrader_history\\EURUSD_W1.csv",
+        "symbol": "EURUSD",
+        "symbol_id": 1,
+        "digits": 5,
+        "timeframe": "W1",
+        "bars": 214,
+        "from": "2022-10-16T21:00:00+00:00",
+        "to": "2026-11-15T22:00:00+00:00"
+      },
+      "GBPUSD_D1": {
+        "path": "data\\ctrader_history\\GBPUSD_D1.csv",
+        "symbol": "GBPUSD",
+        "symbol_id": 2,
+        "digits": 5,
+        "timeframe": "D1",
+        "bars": 1067,
+        "from": "2022-10-18T21:00:00+00:00",
+        "to": "2026-11-24T22:00:00+00:00"
+      },
+      "GBPUSD_W1": {
+        "path": "data\\ctrader_history\\GBPUSD_W1.csv",
+        "symbol": "GBPUSD",
+        "symbol_id": 2,
+        "digits": 5,
+        "timeframe": "W1",
+        "bars": 214,
+        "from": "2022-10-16T21:00:00+00:00",
+        "to": "2026-11-15T22:00:00+00:00"
+      },
+      "USDJPY_M15": {
+        "path": "data\\ctrader_history\\USDJPY_M15.csv",
+        "symbol": "USDJPY",
+        "symbol_id": 4,
+        "digits": 3,
+        "timeframe": "M15",
+        "bars": 12284,
+        "from": "2026-06-03T08:15:00+00:00",
+        "to": "2026-11-30T08:00:00+00:00"
+      },
+      "USDJPY_H1": {
+        "path": "data\\ctrader_history\\USDJPY_H1.csv",
+        "symbol": "USDJPY",
+        "symbol_id": 4,
+        "digits": 3,
+        "timeframe": "H1",
+        "bars": 3071,
+        "from": "2026-06-03T08:00:00+00:00",
+        "to": "2026-11-30T07:00:00+00:00"
+      },
+      "USDCAD_M15": {
+        "path": "data\\ctrader_history\\USDCAD_M15.csv",
+        "symbol": "USDCAD",
+        "symbol_id": 8,
+        "digits": 5,
+        "timeframe": "M15",
+        "bars": 12284,
+        "from": "2026-06-03T08:15:00+00:00",
+        "to": "2026-11-30T08:00:00+00:00"
+      },
+      "USDCAD_H1": {
+        "path": "data\\ctrader_history\\USDCAD_H1.csv",
+        "symbol": "USDCAD",
+        "symbol_id": 8,
+        "digits": 5,
+        "timeframe": "H1",
+        "bars": 6202,
+        "from": "2025-11-30T22:00:00+00:00",
+        "to": "2026-11-30T07:00:00+00:00"
+      },
+      "AUDUSD_M15": {
+        "path": "data\\ctrader_history\\AUDUSD_M15.csv",
+        "symbol": "AUDUSD",
+        "symbol_id": 5,
+        "digits": 5,
+        "timeframe": "M15",
+        "bars": 4028,
+        "from": "2026-10-01T08:00:00+00:00",
+        "to": "2026-11-30T07:45:00+00:00"
+      },
+      "AUDUSD_H1": {
+        "path": "data\\ctrader_history\\AUDUSD_H1.csv",
+        "symbol": "AUDUSD",
+        "symbol_id": 5,
+        "digits": 5,
+        "timeframe": "H1",
+        "bars": 1007,
+        "from": "2026-10-01T08:00:00+00:00",
+        "to": "2026-11-30T07:00:00+00:00"
+      },
+      "USDCHF_M15": {
+        "path": "data\\ctrader_history\\USDCHF_M15.csv",
+        "symbol": "USDCHF",
+        "symbol_id": 6,
+        "digits": 5,
+        "timeframe": "M15",
+        "bars": 4028,
+        "from": "2026-10-01T08:00:00+00:00",
+        "to": "2026-11-30T07:45:00+00:00"
+      },
+      "USDCHF_H1": {
+        "path": "data\\ctrader_history\\USDCHF_H1.csv",
+        "symbol": "USDCHF",
+        "symbol_id": 6,
+        "digits": 5,
+        "timeframe": "H1",
+        "bars": 1007,
+        "from": "2026-10-01T08:00:00+00:00",
+        "to": "2026-11-30T07:00:00+00:00"
+      }
+    }
+  },
+  "data_directory": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history",
+  "pairs": [
+    {
+      "symbol": "EURUSD",
+      "broker_available": true,
+      "history_bars": {
+        "D1": 1067,
+        "H1": 1055,
+        "H4": 773,
+        "M15": 4220,
+        "W1": 214
+      },
+      "verified_costs": false,
+      "minimum_lots": null,
+      "lot_step": null,
+      "quote_currency": "USD",
+      "conversion_ready": false,
+      "rationale": "historical coverage present; liquidity is not treated as profitability",
+      "not_testable_reason": "missing broker costs and volume/margin metadata"
+    },
+    {
+      "symbol": "USDJPY",
+      "broker_available": true,
+      "history_bars": {
+        "H1": 3071,
+        "M15": 12284
+      },
+      "verified_costs": false,
+      "minimum_lots": null,
+      "lot_step": null,
+      "quote_currency": null,
+      "conversion_ready": false,
+      "rationale": "historical coverage present; liquidity is not treated as profitability",
+      "not_testable_reason": "missing broker costs and volume/margin metadata"
+    },
+    {
+      "symbol": "GBPUSD",
+      "broker_available": true,
+      "history_bars": {
+        "D1": 1067,
+        "H1": 1055,
+        "H4": 773,
+        "M15": 4220,
+        "W1": 214
+      },
+      "verified_costs": false,
+      "minimum_lots": null,
+      "lot_step": null,
+      "quote_currency": "USD",
+      "conversion_ready": false,
+      "rationale": "historical coverage present; liquidity is not treated as profitability",
+      "not_testable_reason": "missing broker costs and volume/margin metadata"
+    },
+    {
+      "symbol": "USDCAD",
+      "broker_available": true,
+      "history_bars": {
+        "H1": 6202,
+        "M15": 12284
+      },
+      "verified_costs": false,
+      "minimum_lots": null,
+      "lot_step": null,
+      "quote_currency": null,
+      "conversion_ready": false,
+      "rationale": "historical coverage present; liquidity is not treated as profitability",
+      "not_testable_reason": "missing broker costs and volume/margin metadata"
+    },
+    {
+      "symbol": "AUDUSD",
+      "broker_available": true,
+      "history_bars": {
+        "H1": 1007,
+        "M15": 4028
+      },
+      "verified_costs": false,
+      "minimum_lots": null,
+      "lot_step": null,
+      "quote_currency": "USD",
+      "conversion_ready": false,
+      "rationale": "historical coverage present; liquidity is not treated as profitability",
+      "not_testable_reason": "missing broker costs and volume/margin metadata"
+    },
+    {
+      "symbol": "USDCHF",
+      "broker_available": true,
+      "history_bars": {
+        "H1": 1007,
+        "M15": 4028
+      },
+      "verified_costs": false,
+      "minimum_lots": null,
+      "lot_step": null,
+      "quote_currency": null,
+      "conversion_ready": false,
+      "rationale": "historical coverage present; liquidity is not treated as profitability",
+      "not_testable_reason": "missing broker costs and volume/margin metadata"
+    }
+  ],
+  "shortlist": {
+    "selected": [],
+    "excluded": [
+      {
+        "symbol": "EURUSD",
+        "reason": "missing broker costs and volume/margin metadata"
+      },
+      {
+        "symbol": "USDJPY",
+        "reason": "missing broker costs and volume/margin metadata"
+      },
+      {
+        "symbol": "GBPUSD",
+        "reason": "missing broker costs and volume/margin metadata"
+      },
+      {
+        "symbol": "USDCAD",
+        "reason": "missing broker costs and volume/margin metadata"
+      },
+      {
+        "symbol": "AUDUSD",
+        "reason": "missing broker costs and volume/margin metadata"
+      },
+      {
+        "symbol": "USDCHF",
+        "reason": "missing broker costs and volume/margin metadata"
+      }
+    ],
+    "criteria": [
+      "verifiable broker history and costs",
+      "common-period coverage",
+      "minimum volume and conversion metadata",
+      "session/currency diversity"
+    ],
+    "status": "NOT_TESTABLE"
+  },
+  "candidate_rules": [
+    {
+      "rule_id": "session-v1",
+      "family": "session",
+      "indicators": [],
+      "signal_formula": "long/short from the signed prior-session return",
+      "entry": "next executable bar after session signal",
+      "stop": "fixed ATR distance",
+      "exit": "session close or stop",
+      "invalidation": "cancel after one session",
+      "horizons": [
+        "H1"
+      ],
+      "hypothesis": "historical session effects may persist after retail costs",
+      "version": "1"
+    },
+    {
+      "rule_id": "trend-ma-v1",
+      "family": "trend_momentum",
+      "indicators": [
+        "MA"
+      ],
+      "signal_formula": "long when MA20 crosses above MA50; short on inverse cross",
+      "entry": "next executable bar after closed cross",
+      "stop": "fixed ATR distance",
+      "exit": "inverse cross or stop",
+      "invalidation": "no signal while warmup is incomplete",
+      "horizons": [
+        "H1",
+        "H4"
+      ],
+      "hypothesis": "simple trend filters may survive outside-sample better than tuned variants",
+      "version": "1"
+    },
+    {
+      "rule_id": "mean-reversion-rsi-v1",
+      "family": "mean_reversion",
+      "indicators": [
+        "RSI",
+        "Bollinger"
+      ],
+      "signal_formula": "fade a closed-bar RSI extreme at the outer Bollinger band",
+      "entry": "next executable bar after re-entry signal",
+      "stop": "fixed ATR distance",
+      "exit": "middle band, timeout, or stop",
+      "invalidation": "cancel if volatility regime is undefined",
+      "horizons": [
+        "H1"
+      ],
+      "hypothesis": "extreme moves may revert, but only net performance is admissible",
+      "version": "1"
+    }
+  ],
+  "coverage": {
+    "EURUSD": {
+      "D1": {
+        "symbol": "EURUSD",
+        "timeframe": "D1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\EURUSD_D1.csv",
+        "start": "2022-10-18 21:00:00+00:00",
+        "end": "2026-11-24 22:00:00+00:00",
+        "bars": 1067,
+        "gaps": 10,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "4a29692736a9062ed18c9e529422e21d1d785c3cbb5d9dda1bd2d446f4f62c98",
+        "read_only": true
+      },
+      "H1": {
+        "symbol": "EURUSD",
+        "timeframe": "H1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\EURUSD_H1.csv",
+        "start": "2026-09-27 21:00:00+00:00",
+        "end": "2026-11-26 20:00:00+00:00",
+        "bars": 1055,
+        "gaps": 8,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "11069f1165dcb11cfc97d15c7516d440184c03ac2c8faffd51fb428d306d748f",
+        "read_only": true
+      },
+      "H4": {
+        "symbol": "EURUSD",
+        "timeframe": "H4",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\EURUSD_H4.csv",
+        "start": "2026-05-31 21:00:00+00:00",
+        "end": "2026-11-26 14:00:00+00:00",
+        "bars": 773,
+        "gaps": 25,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "f32140e97bd3c0d64b5f388692935dcdf2f0e1f64b66dc5fceb08153cd8b2990",
+        "read_only": true
+      },
+      "M15": {
+        "symbol": "EURUSD",
+        "timeframe": "M15",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\EURUSD_M15.csv",
+        "start": "2026-09-27 21:15:00+00:00",
+        "end": "2026-11-26 21:00:00+00:00",
+        "bars": 4220,
+        "gaps": 8,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "d904b6bc4b95268c016cfe63138b62bd075a1c84960ee27ea5d68cc093881974",
+        "read_only": true
+      },
+      "W1": {
+        "symbol": "EURUSD",
+        "timeframe": "W1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\EURUSD_W1.csv",
+        "start": "2022-10-16 21:00:00+00:00",
+        "end": "2026-11-15 22:00:00+00:00",
+        "bars": 214,
+        "gaps": 0,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "855cde35c8076a6867d1921a6d6617df3e793be57d51532831ce6f370b81592e",
+        "read_only": true
+      }
+    },
+    "USDJPY": {
+      "H1": {
+        "symbol": "USDJPY",
+        "timeframe": "H1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\USDJPY_H1.csv",
+        "start": "2026-06-03 08:00:00+00:00",
+        "end": "2026-11-30 07:00:00+00:00",
+        "bars": 3071,
+        "gaps": 26,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "8c40a4f031435f62318872f778061cf1eeb8bd43642fa85db076e4dfc5760cba",
+        "read_only": true
+      },
+      "M15": {
+        "symbol": "USDJPY",
+        "timeframe": "M15",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\USDJPY_M15.csv",
+        "start": "2026-06-03 08:15:00+00:00",
+        "end": "2026-11-30 08:00:00+00:00",
+        "bars": 12284,
+        "gaps": 26,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "e62cd4342a3c50c46277d2125c48469d2fdac7eca4887b01a3a83185b9df5b00",
+        "read_only": true
+      }
+    },
+    "GBPUSD": {
+      "D1": {
+        "symbol": "GBPUSD",
+        "timeframe": "D1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\GBPUSD_D1.csv",
+        "start": "2022-10-18 21:00:00+00:00",
+        "end": "2026-11-24 22:00:00+00:00",
+        "bars": 1067,
+        "gaps": 10,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "9fd35f6e9f2ccd28c0bb9e4188321072627c8cf4e1d8ec75d2cd648f68e76d83",
+        "read_only": true
+      },
+      "H1": {
+        "symbol": "GBPUSD",
+        "timeframe": "H1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\GBPUSD_H1.csv",
+        "start": "2026-09-27 21:00:00+00:00",
+        "end": "2026-11-26 20:00:00+00:00",
+        "bars": 1055,
+        "gaps": 8,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "3313c934bc2efddd48dc000c28bcb06ab9c5ddf8a37efb0e9c2fa8a1ab6c9211",
+        "read_only": true
+      },
+      "H4": {
+        "symbol": "GBPUSD",
+        "timeframe": "H4",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\GBPUSD_H4.csv",
+        "start": "2026-05-31 21:00:00+00:00",
+        "end": "2026-11-26 14:00:00+00:00",
+        "bars": 773,
+        "gaps": 25,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "790f99cb2e49bbb8f5a4118307830ba799131f96a4a01fcdab268fc1d3a644be",
+        "read_only": true
+      },
+      "M15": {
+        "symbol": "GBPUSD",
+        "timeframe": "M15",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\GBPUSD_M15.csv",
+        "start": "2026-09-27 21:15:00+00:00",
+        "end": "2026-11-26 21:00:00+00:00",
+        "bars": 4220,
+        "gaps": 8,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "cf380f2837d953943759084f2f27c82a03a405aa1f7b43b5791025afb11053c1",
+        "read_only": true
+      },
+      "W1": {
+        "symbol": "GBPUSD",
+        "timeframe": "W1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\GBPUSD_W1.csv",
+        "start": "2022-10-16 21:00:00+00:00",
+        "end": "2026-11-15 22:00:00+00:00",
+        "bars": 214,
+        "gaps": 0,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "02e18ef6292a3175d208b89fb25ba60ecf11b79b13a2560dbed548ae1d25884a",
+        "read_only": true
+      }
+    },
+    "USDCAD": {
+      "H1": {
+        "symbol": "USDCAD",
+        "timeframe": "H1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\USDCAD_H1.csv",
+        "start": "2025-11-30 22:00:00+00:00",
+        "end": "2026-11-30 07:00:00+00:00",
+        "bars": 6202,
+        "gaps": 54,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "ed6e4a11f6285f23f6e047707546918c64caf1ba185706ef322812c9a800c7e6",
+        "read_only": true
+      },
+      "M15": {
+        "symbol": "USDCAD",
+        "timeframe": "M15",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\USDCAD_M15.csv",
+        "start": "2026-06-03 08:15:00+00:00",
+        "end": "2026-11-30 08:00:00+00:00",
+        "bars": 12284,
+        "gaps": 26,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "211a120d68ca5fcc8a88305a21e65797af4ea1ff9e917ab148ca8a9d9870eec5",
+        "read_only": true
+      }
+    },
+    "AUDUSD": {
+      "H1": {
+        "symbol": "AUDUSD",
+        "timeframe": "H1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\AUDUSD_H1.csv",
+        "start": "2026-10-01 08:00:00+00:00",
+        "end": "2026-11-30 07:00:00+00:00",
+        "bars": 1007,
+        "gaps": 9,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "9e7334ae2af37aeea60712299fa3f64a1c4656598e483619de3b38996e5847fa",
+        "read_only": true
+      },
+      "M15": {
+        "symbol": "AUDUSD",
+        "timeframe": "M15",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\AUDUSD_M15.csv",
+        "start": "2026-10-01 08:00:00+00:00",
+        "end": "2026-11-30 07:45:00+00:00",
+        "bars": 4028,
+        "gaps": 9,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "57fb7edb4e2a0be60e33a6c28e892ba62f90940697e6c86b4a40afffd0304322",
+        "read_only": true
+      }
+    },
+    "USDCHF": {
+      "H1": {
+        "symbol": "USDCHF",
+        "timeframe": "H1",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\USDCHF_H1.csv",
+        "start": "2026-10-01 08:00:00+00:00",
+        "end": "2026-11-30 07:00:00+00:00",
+        "bars": 1007,
+        "gaps": 9,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "d1c91e9b34beede3008397e5dab44a1cccaada0a72295e6571171fa53e530b54",
+        "read_only": true
+      },
+      "M15": {
+        "symbol": "USDCHF",
+        "timeframe": "M15",
+        "source": "C:\\Users\\estud\\OneDrive\\Documents\\Guitchi Habi\\Vibe-Trading v2\\data\\ctrader_history\\USDCHF_M15.csv",
+        "start": "2026-10-01 08:00:00+00:00",
+        "end": "2026-11-30 07:45:00+00:00",
+        "bars": 4028,
+        "gaps": 9,
+        "timezone": "UTC",
+        "bid_ask_available": false,
+        "approximation": "OHLC-only cTrader snapshot; bid/ask unavailable",
+        "content_hash": "ec8f0deb8e384d9f98035b34ade0bdeb04e6d0d87a686ff60350e36353effd43",
+        "read_only": true
+      }
+    }
+  },
+  "next_blocker": "Obtain verified cTrader symbol contract metadata and observed costs before freezing PnL cells."
+}

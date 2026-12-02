@@ -13,6 +13,7 @@ from typing import Any, Callable
 import httpx
 
 from backend.agents.jev import JevContext
+from backend.agents.setup_scoring import below_model_prefilter
 from backend.domain.agent_models import (
     AnalystRiskFlag,
     AnalystVerdict,
@@ -49,9 +50,8 @@ _UNSAFE_CONTEXT_MARKERS = (
     "password",
 )
 
-# Order prices are deliberately excluded from the analyst state. Features such
-# as ATR and EMAs remain available because they describe the setup rather than
-# an executable order level.
+# Order prices are excluded from the analyst state; ATR/EMA features remain
+# because they describe the setup, not an executable order level.
 _PRICE_KEYS = {
     "entry",
     "entry_price",
@@ -640,7 +640,7 @@ class AnalystClient:
         if not self.settings.api_key:
             self.last_error = "missing_api_key"
             return None
-        if proposal.quality_score < self.settings.min_quality:
+        if below_model_prefilter(proposal, min_quality=self.settings.min_quality):
             self.last_error = "below_min_quality"
             return None
 

@@ -1,0 +1,12 @@
+{
+  "research_only": true,
+  "host_type": "demo",
+  "account_id": 49475774,
+  "heartbeat_interval_seconds": 8.0,
+  "forced_disconnect_observed": true,
+  "reconnected_and_authorized": true,
+  "disconnect_to_authorized_seconds": 3.609,
+  "restart_error": null,
+  "orders_submitted": false,
+  "measurement_seconds": 4.016
+}

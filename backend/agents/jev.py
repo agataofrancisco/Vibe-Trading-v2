@@ -8,8 +8,7 @@ from typing import Any, Iterable
 from backend.domain.agent_models import AnalystVerdict, JevVerdict, TradeProposal
 from backend.domain.models import EngineConfig, utcnow_naive
 
-# Jev learning store (PostgreSQL with in-memory fallback).  Imported lazily so
-# the module imports cleanly even when psycopg2 / the database are unavailable.
+# Jev learning store (PostgreSQL / in-memory fallback), imported defensively.
 try:  # pragma: no cover - depends on environment
     from backend.agents.jev_db import JevStore  # noqa: F401
 except Exception:  # pragma: no cover - depends on environment
@@ -116,11 +115,12 @@ def deterministic_verdict(
     )
 
 
-def fallback_verdict(deterministic: JevVerdict, reason: str) -> JevVerdict:
+def fallback_verdict(deterministic: JevVerdict, reason: str, detail: str | None = None) -> JevVerdict:
+    extra = [f"llm_fallback_detail:{detail}"] if detail else []
     return deterministic.model_copy(
         update={
             "source": "fallback",
-            "reasons": [*deterministic.reasons, f"llm_fallback:{reason}"],
+            "reasons": [*deterministic.reasons, f"llm_fallback:{reason}", *extra],
         }
     )
 
@@ -253,6 +253,7 @@ def compose_with_analyst(
             "analyst": analyst,
             "signals": {
                 **hybrid.signals,
+                "jev_recommendation": hybrid.recommendation,  # pre-analyst (arm B)
                 "analyst_recommendation": analyst.recommendation,
                 "analyst_confidence": analyst.confidence,
                 "analyst_risk_flags": len(analyst.risk_flags),
@@ -295,11 +296,8 @@ def jev_context_for_proposal(
     if atr_pct is None or float(atr_pct) <= 0:
         volatility_fit = 0.5
     else:
-        # The best range is deliberately broad. Strategy-specific calibration
-        # can refine it only after real out-of-sample evidence exists.
-        # ``atr_pct`` is expressed as a percentage (0.5 means 0.5%), not a
-        # decimal ratio.  Keep a deliberately broad target range until it is
-        # calibrated from real out-of-sample data.
+        # Deliberately broad range until calibrated on real out-of-sample data.
+        # ``atr_pct`` is a percentage (0.5 means 0.5%), not a decimal ratio.
         volatility_fit = max(0.0, min(1.0, 1.0 - abs(float(atr_pct) - 0.5) / 2.0))
     if spread_bps is None or config.max_spread_bps <= 0:
         spread_quality = 0.0
@@ -382,8 +380,8 @@ def evaluate_proposal(
         return fallback_verdict(deterministic, "llm_client_unavailable")
 
     llm_verdict = llm_client.evaluate(proposal, context)
-    if llm_verdict is None:
-        return fallback_verdict(deterministic, "llm_unavailable")
+    if llm_verdict is None:  # keep the client's reason (e.g. below_min_quality) observable
+        return fallback_verdict(deterministic, "llm_unavailable", getattr(llm_client, "last_error", None))
     if normalized_mode == "llm":
         # "llm" remains the Jev-only mode for backward compatibility. The
         # qualitative analyst participates only in hybrid mode.

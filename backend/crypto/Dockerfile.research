@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    CRYPTO_DATA_CACHE=/tmp/crypto-cache \
+    CRYPTO_SCREEN_LEDGER_DIR=/app/docs/research/ledger/crypto-profitability-v1 \
+    CRYPTO_SCREEN_OUTPUT=/tmp/crypto_profitability_screen.json
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir httpx==0.28.1 pandas==2.3.3
+
+COPY backend/crypto ./backend/crypto
+COPY backend/research/trial_ledger.py ./backend/research/trial_ledger.py
+COPY backend/core/clock.py backend/core/timeframes.py backend/core/market_data_gateway.py ./backend/core/
+COPY scripts/run_crypto_profitability_screen.py ./scripts/run_crypto_profitability_screen.py
+COPY docs/research/ledger/crypto-profitability-v1 ./docs/research/ledger/crypto-profitability-v1
+
+CMD ["python", "-u", "scripts/run_crypto_profitability_screen.py", "--phase", "screen"]

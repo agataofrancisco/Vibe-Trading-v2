@@ -1,0 +1,3520 @@
+{
+  "generated_at_utc": "2026-11-30T08:35:56.885277+00:00",
+  "requested_range_utc": {
+    "start_inclusive": "2024-11-29T00:00:00+00:00",
+    "end_exclusive": "2026-11-29T00:00:00+00:00"
+  },
+  "venue": "Binance Spot",
+  "symbol": "ETHUSDT",
+  "timeframe": "5m",
+  "bar_count": 210240,
+  "data_hash": "a0e75b8a736f7a60847979138f0f400b7d66e8de2dd13d2d9a15e1f7cac68336",
+  "source_code": "https://github.com/CacheCarti/Crypto-Strategies/blob/main/strategies/weekend_season_eth_v6.py",
+  "method": {
+    "parameters_frozen": true,
+    "chronological_split": "60/20/20, flat portfolio at each window start",
+    "rolling_windows": "consecutive non-overlapping 90-day OOS blocks, flat portfolio per block",
+    "market_context": "Source defaults NORMAL/0.0 because historical source regime series is unavailable.",
+    "drawdown_guard": "If marked intrabar drawdown reaches 20%, liquidate at next candle open and lock entries for the window; a gap can exceed the threshold.",
+    "fidelity_gaps": [
+      "Source domain ETH/USDC is mapped to ETH/USDT because that is the historical public dataset available.",
+      "Source report uses approximately six months; this check spans two years at the source 5-minute resolution.",
+      "Current exchange lot rules proxy for historical rules.",
+      "Fixed fee/slippage scenarios do not reconstruct account-specific fees, historical spread, impact or outages.",
+      "Intrabar stop/target collisions use stop-first OHLC handling; unresolved open positions are marked at final close."
+    ]
+  },
+  "lot_rules": {
+    "min_qty": "0.00010000",
+    "step_size": "0.00010000",
+    "min_notional": "5.00000000",
+    "basis": "current_exchange_rules"
+  },
+  "scenarios": {
+    "base_30bps_round_trip": {
+      "symbol": "ETHUSDT",
+      "playbook": "reddit_weekend_eth_v1",
+      "source": "Reddit/GitHub CacheCarti/Crypto-Strategies",
+      "timeframe": "5m",
+      "data_hash": "a0e75b8a736f7a60847979138f0f400b7d66e8de2dd13d2d9a15e1f7cac68336",
+      "bar_count": 210240,
+      "split": {
+        "design": "60%",
+        "validation": "20%",
+        "holdout": "20%"
+      },
+      "research_only": true,
+      "source_assumptions": {
+        "market_regime": "NORMAL",
+        "crisis_score": 0.0,
+        "reason": "Source code defaults to these values when no market context is supplied."
+      },
+      "adaptations": [
+        "Source domain ETH/USDC mapped to available ETH/USDT market data.",
+        "Source report is approximately six months at 5-minute resolution; replay uses 5m candles.",
+        "Fee and slippage assumptions are 10/5 bps per side (30 bps round trip).",
+        "The source market-regime/crisis series is unavailable; source-code defaults NORMAL/0.0 are used.",
+        "Current Binance lot rules proxy for historical rules; stop/target use candle OHLC, with stop first if both touch in one candle.",
+        "Open positions are marked at the final close without forced liquidation or exit cost.",
+        "A 20.00% portfolio drawdown triggers next-bar-open liquidation and blocks further entries for that chronological window; gaps can still exceed the threshold."
+      ],
+      "lot_rules": {
+        "min_qty": "0.00010000",
+        "step_size": "0.00010000",
+        "min_notional": "5.00000000",
+        "basis": "current_exchange_rules"
+      },
+      "windows": {
+        "design": {
+          "start_utc": "2024-11-29T00:00:00+00:00",
+          "end_utc": "2026-02-10T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "8520.161242161222390246250000",
+            "net_return_pct": "-14.798387578387776097537500",
+            "max_drawdown_pct": "19.66861408449424761353536400",
+            "max_intrabar_drawdown_pct": "20.00440848668715300689379748",
+            "closed_trades": 26,
+            "drawdown_guard_tripped": true,
+            "win_rate_pct": "50.0",
+            "estimated_fees_usd": "463.9111250598911135037500000",
+            "estimated_slippage_usd": "231.9553665368789962500000000",
+            "fees_and_slippage_bps_per_side": "15",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1732901400000,
+                "closed_at_ms": 1732934100000
+              },
+              {
+                "opened_at_ms": 1733504700000,
+                "closed_at_ms": 1733571000000
+              },
+              {
+                "opened_at_ms": 1734109500000,
+                "closed_at_ms": 1734135900000
+              },
+              {
+                "opened_at_ms": 1734714300000,
+                "closed_at_ms": 1734756900000
+              },
+              {
+                "opened_at_ms": 1735319100000,
+                "closed_at_ms": 1735346700000
+              },
+              {
+                "opened_at_ms": 1735923900000,
+                "closed_at_ms": 1735971300000
+              },
+              {
+                "opened_at_ms": 1736528700000,
+                "closed_at_ms": 1736577000000
+              },
+              {
+                "opened_at_ms": 1737133500000,
+                "closed_at_ms": 1737186900000
+              },
+              {
+                "opened_at_ms": 1737738300000,
+                "closed_at_ms": 1737777600000
+              },
+              {
+                "opened_at_ms": 1738343100000,
+                "closed_at_ms": 1738372500000
+              },
+              {
+                "opened_at_ms": 1738951500000,
+                "closed_at_ms": 1738965900000
+              },
+              {
+                "opened_at_ms": 1739552700000,
+                "closed_at_ms": 1739645400000
+              },
+              {
+                "opened_at_ms": 1740169800000,
+                "closed_at_ms": 1740183600000
+              },
+              {
+                "opened_at_ms": 1740762300000,
+                "closed_at_ms": 1740787500000
+              },
+              {
+                "opened_at_ms": 1741368900000,
+                "closed_at_ms": 1741401900000
+              },
+              {
+                "opened_at_ms": 1741971900000,
+                "closed_at_ms": 1742009700000
+              },
+              {
+                "opened_at_ms": 1742576700000,
+                "closed_at_ms": 1742604000000
+              },
+              {
+                "opened_at_ms": 1743181500000,
+                "closed_at_ms": 1743208500000
+              },
+              {
+                "opened_at_ms": 1743786300000,
+                "closed_at_ms": 1743845100000
+              },
+              {
+                "opened_at_ms": 1744391100000,
+                "closed_at_ms": 1744434600000
+              },
+              {
+                "opened_at_ms": 1744995900000,
+                "closed_at_ms": 1745037000000
+              },
+              {
+                "opened_at_ms": 1745600700000,
+                "closed_at_ms": 1745631600000
+              },
+              {
+                "opened_at_ms": 1746205500000,
+                "closed_at_ms": 1746231000000
+              },
+              {
+                "opened_at_ms": 1746810300000,
+                "closed_at_ms": 1746835500000
+              },
+              {
+                "opened_at_ms": 1747415100000,
+                "closed_at_ms": 1747446600000
+              },
+              {
+                "opened_at_ms": 1748019900000,
+                "closed_at_ms": 1748043900000
+              }
+            ],
+            "trade_net_returns": [
+              0.01171908972356175,
+              -0.003304403114797768,
+              6.357305188555829e-05,
+              0.025130221673827384,
+              0.0032187583684846147,
+              0.002114283942774413,
+              -0.0021952268987235446,
+              -0.045014142915781805,
+              -0.019758213314835335,
+              -0.022976628839818596,
+              -0.0450149949731599,
+              -0.015164415053775736,
+              0.0013937690778566614,
+              0.0014854008590312778,
+              -0.01363971646198925,
+              -0.009249622870878762,
+              0.0045847493525862995,
+              0.01711667502360569,
+              0.005679993533755742,
+              -0.003407912163203422,
+              0.011760281692840267,
+              0.000985089361083469,
+              -0.006738763941988815,
+              0.015841600025523036,
+              -0.04501438585622909,
+              -0.024809762894899678
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 22,
+              "stop_loss": 3,
+              "max_drawdown_guard": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "6071.14670950805500000000000",
+            "net_return_pct": "-39.28853290491945000000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {
+            "1": {
+              "starting_equity": "1",
+              "ending_equity": "1",
+              "net_return_pct": "0",
+              "max_drawdown_pct": "0",
+              "max_intrabar_drawdown_pct": "0",
+              "closed_trades": 0,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "0",
+              "estimated_slippage_usd": "0",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [],
+              "trade_net_returns": [],
+              "rejections": [
+                {
+                  "event_ms": 1732901400000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1733504700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1734109500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1734714300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1735319100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1735923900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1736528700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1737133500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1737738300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1738343100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1738951500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1739552700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1740169800000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1740762300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1741368900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1741971900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1742576700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1743181500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1743786300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1744391100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1744995900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1745600700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1746205500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1746810300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1747415100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1748019900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1748627100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1749232500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1749834300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1750449000000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1751045100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1751648700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1752253500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1752858300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1753463100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1754071800000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1754673600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1755279000000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1755884700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1756487100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1757091900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1757696700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1758301500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1758907200000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1759511400000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1760127900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1760720700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1761325500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1761931800000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1762535100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1763139900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1763744700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1764351600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1764957300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1765564200000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1766163900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1766768700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1767374700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1767978300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1768583100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1769187900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1769792700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1770400200000,
+                  "reason": "crypto_below_min_notional"
+                }
+              ],
+              "exit_reasons": {}
+            },
+            "5": {
+              "starting_equity": "5",
+              "ending_equity": "5",
+              "net_return_pct": "0",
+              "max_drawdown_pct": "0",
+              "max_intrabar_drawdown_pct": "0",
+              "closed_trades": 0,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "0",
+              "estimated_slippage_usd": "0",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [],
+              "trade_net_returns": [],
+              "rejections": [
+                {
+                  "event_ms": 1732901400000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1733504700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1734109500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1734714300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1735319100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1735923900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1736528700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1737133500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1737738300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1738343100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1738951500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1739552700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1740169800000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1740762300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1741368900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1741971900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1742576700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1743181500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1743786300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1744391100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1744995900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1745600700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1746205500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1746810300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1747415100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1748019900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1748627100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1749232500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1749834300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1750449000000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1751045100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1751648700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1752253500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1752858300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1753463100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1754071800000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1754673600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1755279000000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1755884700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1756487100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1757091900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1757696700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1758301500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1758907200000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1759511400000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1760127900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1760720700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1761325500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1761931800000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1762535100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1763139900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1763744700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1764351600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1764957300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1765564200000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1766163900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1766768700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1767374700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1767978300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1768583100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1769187900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1769792700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1770400200000,
+                  "reason": "crypto_below_min_notional"
+                }
+              ],
+              "exit_reasons": {}
+            },
+            "10": {
+              "starting_equity": "10",
+              "ending_equity": "8.406508586146377557500000000",
+              "net_return_pct": "-15.93491413853622442500000000",
+              "max_drawdown_pct": "20.67151102020579996152077919",
+              "max_intrabar_drawdown_pct": "20.78035865290159320431422410",
+              "closed_trades": 27,
+              "drawdown_guard_tripped": true,
+              "win_rate_pct": "48.14814814814814814814814815",
+              "estimated_fees_usd": "0.4739031564185649425000000000",
+              "estimated_slippage_usd": "0.236951357550057500000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1732901400000,
+                  "closed_at_ms": 1732934100000
+                },
+                {
+                  "opened_at_ms": 1733504700000,
+                  "closed_at_ms": 1733571000000
+                },
+                {
+                  "opened_at_ms": 1734109500000,
+                  "closed_at_ms": 1734135900000
+                },
+                {
+                  "opened_at_ms": 1734714300000,
+                  "closed_at_ms": 1734756900000
+                },
+                {
+                  "opened_at_ms": 1735319100000,
+                  "closed_at_ms": 1735346700000
+                },
+                {
+                  "opened_at_ms": 1735923900000,
+                  "closed_at_ms": 1735971300000
+                },
+                {
+                  "opened_at_ms": 1736528700000,
+                  "closed_at_ms": 1736577000000
+                },
+                {
+                  "opened_at_ms": 1737133500000,
+                  "closed_at_ms": 1737186900000
+                },
+                {
+                  "opened_at_ms": 1737738300000,
+                  "closed_at_ms": 1737777600000
+                },
+                {
+                  "opened_at_ms": 1738343100000,
+                  "closed_at_ms": 1738372500000
+                },
+                {
+                  "opened_at_ms": 1738951500000,
+                  "closed_at_ms": 1738965900000
+                },
+                {
+                  "opened_at_ms": 1739552700000,
+                  "closed_at_ms": 1739645400000
+                },
+                {
+                  "opened_at_ms": 1740169800000,
+                  "closed_at_ms": 1740183600000
+                },
+                {
+                  "opened_at_ms": 1740762300000,
+                  "closed_at_ms": 1740787500000
+                },
+                {
+                  "opened_at_ms": 1741368900000,
+                  "closed_at_ms": 1741401900000
+                },
+                {
+                  "opened_at_ms": 1741971900000,
+                  "closed_at_ms": 1742009700000
+                },
+                {
+                  "opened_at_ms": 1742576700000,
+                  "closed_at_ms": 1742604000000
+                },
+                {
+                  "opened_at_ms": 1743181500000,
+                  "closed_at_ms": 1743208500000
+                },
+                {
+                  "opened_at_ms": 1743786300000,
+                  "closed_at_ms": 1743845100000
+                },
+                {
+                  "opened_at_ms": 1744391100000,
+                  "closed_at_ms": 1744434600000
+                },
+                {
+                  "opened_at_ms": 1744995900000,
+                  "closed_at_ms": 1745037000000
+                },
+                {
+                  "opened_at_ms": 1745600700000,
+                  "closed_at_ms": 1745631600000
+                },
+                {
+                  "opened_at_ms": 1746205500000,
+                  "closed_at_ms": 1746231000000
+                },
+                {
+                  "opened_at_ms": 1746810300000,
+                  "closed_at_ms": 1746835500000
+                },
+                {
+                  "opened_at_ms": 1747415100000,
+                  "closed_at_ms": 1747446600000
+                },
+                {
+                  "opened_at_ms": 1748019900000,
+                  "closed_at_ms": 1748055900000
+                },
+                {
+                  "opened_at_ms": 1748627100000,
+                  "closed_at_ms": 1748655300000
+                }
+              ],
+              "trade_net_returns": [
+                0.0115201456695,
+                -0.0031730274842679067,
+                6.237387905831393e-05,
+                0.024885691131965496,
+                0.003158635752237506,
+                0.002080609207538231,
+                -0.002169917444671486,
+                -0.04401696469044655,
+                -0.01918021235733115,
+                -0.022843623710216386,
+                -0.04432756215327729,
+                -0.014952925606067497,
+                0.001352098568708593,
+                0.0014766806446937324,
+                -0.013527827436630802,
+                -0.00917056428084277,
+                0.004549806641829287,
+                0.016863042828221358,
+                0.005661187067094489,
+                -0.0033760770935679528,
+                0.011620394253487256,
+                0.0009705439759937426,
+                -0.00665036448061056,
+                0.01579921241695785,
+                -0.04419949582068838,
+                -0.012971867105299153,
+                -0.028044366469446313
+              ],
+              "rejections": [],
+              "exit_reasons": {
+                "weekend_rsi_overbought_tp": 23,
+                "stop_loss": 3,
+                "max_drawdown_guard": 1
+              }
+            }
+          }
+        },
+        "validation": {
+          "start_utc": "2026-02-10T00:00:00+00:00",
+          "end_utc": "2026-07-06T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "8332.951994207375995112500000",
+            "net_return_pct": "-16.670480057926240048875000",
+            "max_drawdown_pct": "18.25587830975073160408788971",
+            "max_intrabar_drawdown_pct": "18.48332745494348853418017612",
+            "closed_trades": 21,
+            "drawdown_guard_tripped": false,
+            "win_rate_pct": "23.80952380952380952380952381",
+            "estimated_fees_usd": "361.6703897290163923875000000",
+            "estimated_slippage_usd": "180.8349137288326125000000000",
+            "fees_and_slippage_bps_per_side": "15",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1771002300000,
+                "closed_at_ms": 1771032900000
+              },
+              {
+                "opened_at_ms": 1771607100000,
+                "closed_at_ms": 1771664100000
+              },
+              {
+                "opened_at_ms": 1772214900000,
+                "closed_at_ms": 1772262000000
+              },
+              {
+                "opened_at_ms": 1772817600000,
+                "closed_at_ms": 1772871300000
+              },
+              {
+                "opened_at_ms": 1773421500000,
+                "closed_at_ms": 1773459300000
+              },
+              {
+                "opened_at_ms": 1774026300000,
+                "closed_at_ms": 1774077600000
+              },
+              {
+                "opened_at_ms": 1774631100000,
+                "closed_at_ms": 1774669500000
+              },
+              {
+                "opened_at_ms": 1775235900000,
+                "closed_at_ms": 1775280900000
+              },
+              {
+                "opened_at_ms": 1775842200000,
+                "closed_at_ms": 1775874600000
+              },
+              {
+                "opened_at_ms": 1776445500000,
+                "closed_at_ms": 1776523800000
+              },
+              {
+                "opened_at_ms": 1777050300000,
+                "closed_at_ms": 1777080000000
+              },
+              {
+                "opened_at_ms": 1777655100000,
+                "closed_at_ms": 1777713300000
+              },
+              {
+                "opened_at_ms": 1778259900000,
+                "closed_at_ms": 1778343000000
+              },
+              {
+                "opened_at_ms": 1778864700000,
+                "closed_at_ms": 1778910300000
+              },
+              {
+                "opened_at_ms": 1779469500000,
+                "closed_at_ms": 1779507600000
+              },
+              {
+                "opened_at_ms": 1780074300000,
+                "closed_at_ms": 1780119900000
+              },
+              {
+                "opened_at_ms": 1780679100000,
+                "closed_at_ms": 1780719300000
+              },
+              {
+                "opened_at_ms": 1781283900000,
+                "closed_at_ms": 1781309700000
+              },
+              {
+                "opened_at_ms": 1781889600000,
+                "closed_at_ms": 1781915700000
+              },
+              {
+                "opened_at_ms": 1782493500000,
+                "closed_at_ms": 1782526500000
+              },
+              {
+                "opened_at_ms": 1783098300000,
+                "closed_at_ms": 1783136700000
+              }
+            ],
+            "trade_net_returns": [
+              -0.0035869721552016,
+              -0.001843429710547405,
+              -0.04501461135243194,
+              0.0007931047418395746,
+              -0.01767005493579347,
+              0.005377107813316635,
+              -0.0016786141089926083,
+              -0.0023982398448878853,
+              -0.0008073833918095563,
+              -0.037109647112802784,
+              -0.001151973018665187,
+              -0.0005389878532733087,
+              0.007783497696055159,
+              -0.0031817090076701545,
+              -0.027089504137028243,
+              -0.011699574803312194,
+              -0.04501470512452961,
+              -0.006989876056104929,
+              0.006035048668997337,
+              -0.0015742405605859034,
+              0.008533059078363521
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 19,
+              "stop_loss": 2
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "8534.55598069645300000000000",
+            "net_return_pct": "-14.65444019303547000000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {
+            "1": {
+              "starting_equity": "1",
+              "ending_equity": "1",
+              "net_return_pct": "0",
+              "max_drawdown_pct": "0",
+              "max_intrabar_drawdown_pct": "0",
+              "closed_trades": 0,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "0",
+              "estimated_slippage_usd": "0",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [],
+              "trade_net_returns": [],
+              "rejections": [
+                {
+                  "event_ms": 1771002300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1771607100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1772214900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1772817600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1773421500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1774026300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1774631100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1775235900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1775842200000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1776445500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1777050300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1777655100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1778259900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1778864700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1779469500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1780074300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1780679100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1781283900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1781889600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1782493500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1783098300000,
+                  "reason": "crypto_below_min_notional"
+                }
+              ],
+              "exit_reasons": {}
+            },
+            "5": {
+              "starting_equity": "5",
+              "ending_equity": "5",
+              "net_return_pct": "0",
+              "max_drawdown_pct": "0",
+              "max_intrabar_drawdown_pct": "0",
+              "closed_trades": 0,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "0",
+              "estimated_slippage_usd": "0",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [],
+              "trade_net_returns": [],
+              "rejections": [
+                {
+                  "event_ms": 1771002300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1771607100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1772214900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1772817600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1773421500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1774026300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1774631100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1775235900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1775842200000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1776445500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1777050300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1777655100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1778259900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1778864700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1779469500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1780074300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1780679100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1781283900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1781889600000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1782493500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1783098300000,
+                  "reason": "crypto_below_min_notional"
+                }
+              ],
+              "exit_reasons": {}
+            },
+            "10": {
+              "starting_equity": "10",
+              "ending_equity": "8.349613885920369880000000000",
+              "net_return_pct": "-16.50386114079630120000000000",
+              "max_drawdown_pct": "18.07246816942769082027648073",
+              "max_intrabar_drawdown_pct": "18.29560952689019126133849430",
+              "closed_trades": 21,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "23.80952380952380952380952381",
+              "estimated_fees_usd": "0.3578442748297501200000000000",
+              "estimated_slippage_usd": "0.178921859009880000000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1771002300000,
+                  "closed_at_ms": 1771032900000
+                },
+                {
+                  "opened_at_ms": 1771607100000,
+                  "closed_at_ms": 1771664100000
+                },
+                {
+                  "opened_at_ms": 1772214900000,
+                  "closed_at_ms": 1772262000000
+                },
+                {
+                  "opened_at_ms": 1772817600000,
+                  "closed_at_ms": 1772871300000
+                },
+                {
+                  "opened_at_ms": 1773421500000,
+                  "closed_at_ms": 1773459300000
+                },
+                {
+                  "opened_at_ms": 1774026300000,
+                  "closed_at_ms": 1774077600000
+                },
+                {
+                  "opened_at_ms": 1774631100000,
+                  "closed_at_ms": 1774669500000
+                },
+                {
+                  "opened_at_ms": 1775235900000,
+                  "closed_at_ms": 1775280900000
+                },
+                {
+                  "opened_at_ms": 1775842200000,
+                  "closed_at_ms": 1775874600000
+                },
+                {
+                  "opened_at_ms": 1776445500000,
+                  "closed_at_ms": 1776523800000
+                },
+                {
+                  "opened_at_ms": 1777050300000,
+                  "closed_at_ms": 1777080000000
+                },
+                {
+                  "opened_at_ms": 1777655100000,
+                  "closed_at_ms": 1777713300000
+                },
+                {
+                  "opened_at_ms": 1778259900000,
+                  "closed_at_ms": 1778343000000
+                },
+                {
+                  "opened_at_ms": 1778864700000,
+                  "closed_at_ms": 1778910300000
+                },
+                {
+                  "opened_at_ms": 1779469500000,
+                  "closed_at_ms": 1779507600000
+                },
+                {
+                  "opened_at_ms": 1780074300000,
+                  "closed_at_ms": 1780119900000
+                },
+                {
+                  "opened_at_ms": 1780679100000,
+                  "closed_at_ms": 1780719300000
+                },
+                {
+                  "opened_at_ms": 1781283900000,
+                  "closed_at_ms": 1781309700000
+                },
+                {
+                  "opened_at_ms": 1781889600000,
+                  "closed_at_ms": 1781915700000
+                },
+                {
+                  "opened_at_ms": 1782493500000,
+                  "closed_at_ms": 1782526500000
+                },
+                {
+                  "opened_at_ms": 1783098300000,
+                  "closed_at_ms": 1783136700000
+                }
+              ],
+              "trade_net_returns": [
+                -0.0035782598703,
+                -0.0018401167166036912,
+                -0.04410441480190524,
+                0.0007818458864375577,
+                -0.01755790097633017,
+                0.0053211437436891905,
+                -0.0016474861881570105,
+                -0.0023793606018765196,
+                -0.0007959947335081861,
+                -0.03690376584190681,
+                -0.0011237703314223497,
+                -0.0005373208236247951,
+                0.007750211202376801,
+                -0.003131883928185033,
+                -0.02688067954203033,
+                -0.011419394314232504,
+                -0.0448505192956949,
+                -0.006841432707856345,
+                0.005907976178779491,
+                -0.0015487379444545511,
+                0.008477318317937832
+              ],
+              "rejections": [],
+              "exit_reasons": {
+                "weekend_rsi_overbought_tp": 19,
+                "stop_loss": 2
+              }
+            }
+          }
+        },
+        "holdout": {
+          "start_utc": "2026-07-06T00:00:00+00:00",
+          "end_utc": "2026-11-29T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "9062.285243668012983400000000",
+            "net_return_pct": "-9.377147563319870166000000",
+            "max_drawdown_pct": "13.02233265004740936287821409",
+            "max_intrabar_drawdown_pct": "13.25123257588837653889561729",
+            "closed_trades": 21,
+            "drawdown_guard_tripped": false,
+            "win_rate_pct": "28.57142857142857142857142857",
+            "estimated_fees_usd": "386.5202481216036166000000000",
+            "estimated_slippage_usd": "193.2600345771834000000000000",
+            "fees_and_slippage_bps_per_side": "15",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1783703100000,
+                "closed_at_ms": 1783739400000
+              },
+              {
+                "opened_at_ms": 1784307900000,
+                "closed_at_ms": 1784353800000
+              },
+              {
+                "opened_at_ms": 1784912700000,
+                "closed_at_ms": 1784973600000
+              },
+              {
+                "opened_at_ms": 1785517500000,
+                "closed_at_ms": 1785551400000
+              },
+              {
+                "opened_at_ms": 1786124400000,
+                "closed_at_ms": 1786159800000
+              },
+              {
+                "opened_at_ms": 1786727100000,
+                "closed_at_ms": 1786792500000
+              },
+              {
+                "opened_at_ms": 1787331900000,
+                "closed_at_ms": 1787398500000
+              },
+              {
+                "opened_at_ms": 1787937300000,
+                "closed_at_ms": 1787979900000
+              },
+              {
+                "opened_at_ms": 1788541500000,
+                "closed_at_ms": 1788612900000
+              },
+              {
+                "opened_at_ms": 1789146300000,
+                "closed_at_ms": 1789195200000
+              },
+              {
+                "opened_at_ms": 1789751100000,
+                "closed_at_ms": 1789787100000
+              },
+              {
+                "opened_at_ms": 1790355900000,
+                "closed_at_ms": 1790387100000
+              },
+              {
+                "opened_at_ms": 1790960700000,
+                "closed_at_ms": 1790990100000
+              },
+              {
+                "opened_at_ms": 1791565500000,
+                "closed_at_ms": 1791642600000
+              },
+              {
+                "opened_at_ms": 1792170300000,
+                "closed_at_ms": 1792208400000
+              },
+              {
+                "opened_at_ms": 1792775100000,
+                "closed_at_ms": 1792806900000
+              },
+              {
+                "opened_at_ms": 1793379900000,
+                "closed_at_ms": 1793405400000
+              },
+              {
+                "opened_at_ms": 1793984700000,
+                "closed_at_ms": 1794017400000
+              },
+              {
+                "opened_at_ms": 1794589500000,
+                "closed_at_ms": 1794615900000
+              },
+              {
+                "opened_at_ms": 1795206000000,
+                "closed_at_ms": 1795234200000
+              },
+              {
+                "opened_at_ms": 1795799100000,
+                "closed_at_ms": 1795824600000
+              }
+            ],
+            "trade_net_returns": [
+              -0.0041782093082622,
+              0.0006433548199469176,
+              -0.0028558723647206493,
+              -0.0013229125307563866,
+              -0.00028871472149704313,
+              -0.005041435724794543,
+              0.001358630823480637,
+              -0.004878863888684162,
+              -0.0018356796232274514,
+              -0.02643357644154232,
+              0.010975812784609358,
+              -0.0019096247175347696,
+              -0.006261444676672744,
+              0.00429847534393014,
+              -0.0012169356093462917,
+              -0.013379496027887352,
+              -0.0010245826188022451,
+              0.004754117779551302,
+              0.0022368941165120675,
+              -0.04501473296385912,
+              -0.005436735717380683
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 20,
+              "stop_loss": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "9238.23241047917500000000000",
+            "net_return_pct": "-7.61767589520825000000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {
+            "1": {
+              "starting_equity": "1",
+              "ending_equity": "1",
+              "net_return_pct": "0",
+              "max_drawdown_pct": "0",
+              "max_intrabar_drawdown_pct": "0",
+              "closed_trades": 0,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "0",
+              "estimated_slippage_usd": "0",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [],
+              "trade_net_returns": [],
+              "rejections": [
+                {
+                  "event_ms": 1783703100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1784307900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1784912700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1785517500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1786124400000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1786727100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1787331900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1787937300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1788541500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1789146300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1789751100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1790355900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1790960700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1791565500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1792170300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1792775100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1793379900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1793984700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1794589500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1795206000000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1795799100000,
+                  "reason": "crypto_below_min_notional"
+                }
+              ],
+              "exit_reasons": {}
+            },
+            "5": {
+              "starting_equity": "5",
+              "ending_equity": "5",
+              "net_return_pct": "0",
+              "max_drawdown_pct": "0",
+              "max_intrabar_drawdown_pct": "0",
+              "closed_trades": 0,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "0",
+              "estimated_fees_usd": "0",
+              "estimated_slippage_usd": "0",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [],
+              "trade_net_returns": [],
+              "rejections": [
+                {
+                  "event_ms": 1783703100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1784307900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1784912700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1785517500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1786124400000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1786727100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1787331900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1787937300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1788541500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1789146300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1789751100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1790355900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1790960700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1791565500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1792170300000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1792775100000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1793379900000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1793984700000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1794589500000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1795206000000,
+                  "reason": "crypto_below_min_notional"
+                },
+                {
+                  "event_ms": 1795799100000,
+                  "reason": "crypto_below_min_notional"
+                }
+              ],
+              "exit_reasons": {}
+            },
+            "10": {
+              "starting_equity": "10",
+              "ending_equity": "9.066850650377098720000000000",
+              "net_return_pct": "-9.331493496229012800000000000",
+              "max_drawdown_pct": "12.89507671625514961995876644",
+              "max_intrabar_drawdown_pct": "13.12090942538069500874123360",
+              "closed_trades": 21,
+              "drawdown_guard_tripped": false,
+              "win_rate_pct": "28.57142857142857142857142857",
+              "estimated_fees_usd": "0.3817173048041812800000000000",
+              "estimated_slippage_usd": "0.190858562258720000000000000",
+              "fees_and_slippage_bps_per_side": "15",
+              "open_position": false,
+              "trade_times": [
+                {
+                  "opened_at_ms": 1783703100000,
+                  "closed_at_ms": 1783739400000
+                },
+                {
+                  "opened_at_ms": 1784307900000,
+                  "closed_at_ms": 1784353800000
+                },
+                {
+                  "opened_at_ms": 1784912700000,
+                  "closed_at_ms": 1784973600000
+                },
+                {
+                  "opened_at_ms": 1785517500000,
+                  "closed_at_ms": 1785551400000
+                },
+                {
+                  "opened_at_ms": 1786124400000,
+                  "closed_at_ms": 1786159800000
+                },
+                {
+                  "opened_at_ms": 1786727100000,
+                  "closed_at_ms": 1786792500000
+                },
+                {
+                  "opened_at_ms": 1787331900000,
+                  "closed_at_ms": 1787398500000
+                },
+                {
+                  "opened_at_ms": 1787937300000,
+                  "closed_at_ms": 1787979900000
+                },
+                {
+                  "opened_at_ms": 1788541500000,
+                  "closed_at_ms": 1788612900000
+                },
+                {
+                  "opened_at_ms": 1789146300000,
+                  "closed_at_ms": 1789195200000
+                },
+                {
+                  "opened_at_ms": 1789751100000,
+                  "closed_at_ms": 1789787100000
+                },
+                {
+                  "opened_at_ms": 1790355900000,
+                  "closed_at_ms": 1790387100000
+                },
+                {
+                  "opened_at_ms": 1790960700000,
+                  "closed_at_ms": 1790990100000
+                },
+                {
+                  "opened_at_ms": 1791565500000,
+                  "closed_at_ms": 1791642600000
+                },
+                {
+                  "opened_at_ms": 1792170300000,
+                  "closed_at_ms": 1792208400000
+                },
+                {
+                  "opened_at_ms": 1792775100000,
+                  "closed_at_ms": 1792806900000
+                },
+                {
+                  "opened_at_ms": 1793379900000,
+                  "closed_at_ms": 1793405400000
+                },
+                {
+                  "opened_at_ms": 1793984700000,
+                  "closed_at_ms": 1794017400000
+                },
+                {
+                  "opened_at_ms": 1794589500000,
+                  "closed_at_ms": 1794615900000
+                },
+                {
+                  "opened_at_ms": 1795206000000,
+                  "closed_at_ms": 1795234200000
+                },
+                {
+                  "opened_at_ms": 1795799100000,
+                  "closed_at_ms": 1795824600000
+                }
+              ],
+              "trade_net_returns": [
+                -0.0041189596578,
+                0.0006392678473738616,
+                -0.002807315991460362,
+                -0.001309366897263736,
+                -0.00028723869498465006,
+                -0.004948034205655971,
+                0.0013276995355565528,
+                -0.004835474124696231,
+                -0.0017882394406850321,
+                -0.026356071471089308,
+                0.0106724832096746,
+                -0.0019065519532132545,
+                -0.006258885915569495,
+                0.004237835029435712,
+                -0.001195896664921987,
+                -0.013081546708425406,
+                -0.0010207830578057263,
+                0.004721177764229537,
+                0.002192813621376911,
+                -0.04484740137810171,
+                -0.005356813564585155
+              ],
+              "rejections": [],
+              "exit_reasons": {
+                "weekend_rsi_overbought_tp": 20,
+                "stop_loss": 1
+              }
+            }
+          }
+        }
+      },
+      "risk_parameters": {
+        "max_drawdown_pct": "20.00",
+        "fee_bps_per_side": "10",
+        "slippage_bps_per_side": "5"
+      }
+    },
+    "moderate_50bps_round_trip": {
+      "symbol": "ETHUSDT",
+      "playbook": "reddit_weekend_eth_v1",
+      "source": "Reddit/GitHub CacheCarti/Crypto-Strategies",
+      "timeframe": "5m",
+      "data_hash": "a0e75b8a736f7a60847979138f0f400b7d66e8de2dd13d2d9a15e1f7cac68336",
+      "bar_count": 210240,
+      "split": {
+        "design": "60%",
+        "validation": "20%",
+        "holdout": "20%"
+      },
+      "research_only": true,
+      "source_assumptions": {
+        "market_regime": "NORMAL",
+        "crisis_score": 0.0,
+        "reason": "Source code defaults to these values when no market context is supplied."
+      },
+      "adaptations": [
+        "Source domain ETH/USDC mapped to available ETH/USDT market data.",
+        "Source report is approximately six months at 5-minute resolution; replay uses 5m candles.",
+        "Fee and slippage assumptions are 15/10 bps per side (50 bps round trip).",
+        "The source market-regime/crisis series is unavailable; source-code defaults NORMAL/0.0 are used.",
+        "Current Binance lot rules proxy for historical rules; stop/target use candle OHLC, with stop first if both touch in one candle.",
+        "Open positions are marked at the final close without forced liquidation or exit cost.",
+        "A 20.00% portfolio drawdown triggers next-bar-open liquidation and blocks further entries for that chronological window; gaps can still exceed the threshold."
+      ],
+      "lot_rules": {
+        "min_qty": "0.00010000",
+        "step_size": "0.00010000",
+        "min_notional": "5.00000000",
+        "basis": "current_exchange_rules"
+      },
+      "windows": {
+        "design": {
+          "start_utc": "2024-11-29T00:00:00+00:00",
+          "end_utc": "2026-02-10T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "8376.317767719185258672500000",
+            "net_return_pct": "-16.236822322808147413275000",
+            "max_drawdown_pct": "19.89120519800298558537129235",
+            "max_intrabar_drawdown_pct": "20.03854065184883564807234893",
+            "closed_trades": 25,
+            "drawdown_guard_tripped": true,
+            "win_rate_pct": "36.00",
+            "estimated_fees_usd": "656.4720493245656263275000000",
+            "estimated_slippage_usd": "437.6475033203641150000000000",
+            "fees_and_slippage_bps_per_side": "25",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1732901400000,
+                "closed_at_ms": 1732934100000
+              },
+              {
+                "opened_at_ms": 1733504700000,
+                "closed_at_ms": 1733571000000
+              },
+              {
+                "opened_at_ms": 1734109500000,
+                "closed_at_ms": 1734135900000
+              },
+              {
+                "opened_at_ms": 1734714300000,
+                "closed_at_ms": 1734756900000
+              },
+              {
+                "opened_at_ms": 1735319100000,
+                "closed_at_ms": 1735346700000
+              },
+              {
+                "opened_at_ms": 1735923900000,
+                "closed_at_ms": 1735971300000
+              },
+              {
+                "opened_at_ms": 1736528700000,
+                "closed_at_ms": 1736577000000
+              },
+              {
+                "opened_at_ms": 1737133500000,
+                "closed_at_ms": 1737186900000
+              },
+              {
+                "opened_at_ms": 1737738300000,
+                "closed_at_ms": 1737777600000
+              },
+              {
+                "opened_at_ms": 1738343100000,
+                "closed_at_ms": 1738372500000
+              },
+              {
+                "opened_at_ms": 1738951500000,
+                "closed_at_ms": 1738965900000
+              },
+              {
+                "opened_at_ms": 1739552700000,
+                "closed_at_ms": 1739645400000
+              },
+              {
+                "opened_at_ms": 1740169800000,
+                "closed_at_ms": 1740183600000
+              },
+              {
+                "opened_at_ms": 1740762300000,
+                "closed_at_ms": 1740787500000
+              },
+              {
+                "opened_at_ms": 1741368900000,
+                "closed_at_ms": 1741401900000
+              },
+              {
+                "opened_at_ms": 1741971900000,
+                "closed_at_ms": 1742009700000
+              },
+              {
+                "opened_at_ms": 1742576700000,
+                "closed_at_ms": 1742604000000
+              },
+              {
+                "opened_at_ms": 1743181500000,
+                "closed_at_ms": 1743208500000
+              },
+              {
+                "opened_at_ms": 1743786300000,
+                "closed_at_ms": 1743845100000
+              },
+              {
+                "opened_at_ms": 1744391100000,
+                "closed_at_ms": 1744434600000
+              },
+              {
+                "opened_at_ms": 1744995900000,
+                "closed_at_ms": 1745037000000
+              },
+              {
+                "opened_at_ms": 1745600700000,
+                "closed_at_ms": 1745631600000
+              },
+              {
+                "opened_at_ms": 1746205500000,
+                "closed_at_ms": 1746231000000
+              },
+              {
+                "opened_at_ms": 1746810300000,
+                "closed_at_ms": 1746835500000
+              },
+              {
+                "opened_at_ms": 1747415100000,
+                "closed_at_ms": 1747445100000
+              }
+            ],
+            "trade_net_returns": [
+              0.00979776934467675,
+              -0.005195754010742763,
+              -0.0018346199998291936,
+              0.023181781935010408,
+              0.0013142449793251585,
+              0.00021195595598538534,
+              -0.004088830431002009,
+              -0.04637214037280398,
+              -0.02161655192868296,
+              -0.024828569318284047,
+              -0.04637161964097884,
+              -0.01703227762993026,
+              -0.0005071115636823744,
+              -0.0004156649613952329,
+              -0.015510671134964998,
+              -0.011129055887390908,
+              0.002677467982922156,
+              0.015184262809413424,
+              0.003770636538708289,
+              -0.005299236104719902,
+              0.009838612174139436,
+              -0.0009149606785076079,
+              -0.008623395891350923,
+              0.013911990377936593,
+              -0.04263148111077522
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 22,
+              "stop_loss": 2,
+              "max_drawdown_guard": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "6059.94661692190700000000000",
+            "net_return_pct": "-39.40053383078093000000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {}
+        },
+        "validation": {
+          "start_utc": "2026-02-10T00:00:00+00:00",
+          "end_utc": "2026-07-06T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "7990.895884706563434210000000",
+            "net_return_pct": "-20.091041152934365657900000",
+            "max_drawdown_pct": "20.20624794636844270135766219",
+            "max_intrabar_drawdown_pct": "20.24288605590160523073485759",
+            "closed_trades": 18,
+            "drawdown_guard_tripped": true,
+            "win_rate_pct": "11.11111111111111111111111111",
+            "estimated_fees_usd": "464.2432359097204257900000000",
+            "estimated_slippage_usd": "309.4942552398561400000000000",
+            "fees_and_slippage_bps_per_side": "25",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1771002300000,
+                "closed_at_ms": 1771032900000
+              },
+              {
+                "opened_at_ms": 1771607100000,
+                "closed_at_ms": 1771664100000
+              },
+              {
+                "opened_at_ms": 1772214900000,
+                "closed_at_ms": 1772262000000
+              },
+              {
+                "opened_at_ms": 1772817600000,
+                "closed_at_ms": 1772871300000
+              },
+              {
+                "opened_at_ms": 1773421500000,
+                "closed_at_ms": 1773459300000
+              },
+              {
+                "opened_at_ms": 1774026300000,
+                "closed_at_ms": 1774077600000
+              },
+              {
+                "opened_at_ms": 1774631100000,
+                "closed_at_ms": 1774669500000
+              },
+              {
+                "opened_at_ms": 1775235900000,
+                "closed_at_ms": 1775280900000
+              },
+              {
+                "opened_at_ms": 1775842200000,
+                "closed_at_ms": 1775874600000
+              },
+              {
+                "opened_at_ms": 1776445500000,
+                "closed_at_ms": 1776523800000
+              },
+              {
+                "opened_at_ms": 1777050300000,
+                "closed_at_ms": 1777080000000
+              },
+              {
+                "opened_at_ms": 1777655100000,
+                "closed_at_ms": 1777713300000
+              },
+              {
+                "opened_at_ms": 1778259900000,
+                "closed_at_ms": 1778343000000
+              },
+              {
+                "opened_at_ms": 1778864700000,
+                "closed_at_ms": 1778910300000
+              },
+              {
+                "opened_at_ms": 1779469500000,
+                "closed_at_ms": 1779507600000
+              },
+              {
+                "opened_at_ms": 1780074300000,
+                "closed_at_ms": 1780119900000
+              },
+              {
+                "opened_at_ms": 1780679100000,
+                "closed_at_ms": 1780719300000
+              },
+              {
+                "opened_at_ms": 1781283900000,
+                "closed_at_ms": 1781284200000
+              }
+            ],
+            "trade_net_returns": [
+              -0.0054778819199939,
+              -0.003737852877752236,
+              -0.04637186567380618,
+              -0.0011065552364233797,
+              -0.019533068898602627,
+              0.003468228487468613,
+              -0.003573374892805401,
+              -0.0042915353898088275,
+              -0.002703815209118633,
+              -0.03893308856420554,
+              -0.003047759589192987,
+              -0.0024360136257345717,
+              0.005869884818535525,
+              -0.005073539858438461,
+              -0.028933356521955268,
+              -0.013574296026908824,
+              -0.0463715822863056,
+              -0.004647774925642597
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 15,
+              "stop_loss": 2,
+              "max_drawdown_guard": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "8518.50334159060650000000000",
+            "net_return_pct": "-14.81496658409393500000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {}
+        },
+        "holdout": {
+          "start_utc": "2026-07-06T00:00:00+00:00",
+          "end_utc": "2026-11-29T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "8712.044244596051555280000000",
+            "net_return_pct": "-12.879557554039484447200000",
+            "max_drawdown_pct": "15.26430606974697510268119416",
+            "max_intrabar_drawdown_pct": "15.56756881315472360430920293",
+            "closed_trades": 21,
+            "drawdown_guard_tripped": false,
+            "win_rate_pct": "19.04761904761904761904761905",
+            "estimated_fees_usd": "568.5075736505649247200000000",
+            "estimated_slippage_usd": "379.0047086569035200000000000",
+            "fees_and_slippage_bps_per_side": "25",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1783703100000,
+                "closed_at_ms": 1783739400000
+              },
+              {
+                "opened_at_ms": 1784307900000,
+                "closed_at_ms": 1784353800000
+              },
+              {
+                "opened_at_ms": 1784912700000,
+                "closed_at_ms": 1784973600000
+              },
+              {
+                "opened_at_ms": 1785517500000,
+                "closed_at_ms": 1785551400000
+              },
+              {
+                "opened_at_ms": 1786124400000,
+                "closed_at_ms": 1786159800000
+              },
+              {
+                "opened_at_ms": 1786727100000,
+                "closed_at_ms": 1786792500000
+              },
+              {
+                "opened_at_ms": 1787331900000,
+                "closed_at_ms": 1787398500000
+              },
+              {
+                "opened_at_ms": 1787937300000,
+                "closed_at_ms": 1787979900000
+              },
+              {
+                "opened_at_ms": 1788541500000,
+                "closed_at_ms": 1788612900000
+              },
+              {
+                "opened_at_ms": 1789146300000,
+                "closed_at_ms": 1789195200000
+              },
+              {
+                "opened_at_ms": 1789751100000,
+                "closed_at_ms": 1789787100000
+              },
+              {
+                "opened_at_ms": 1790355900000,
+                "closed_at_ms": 1790387100000
+              },
+              {
+                "opened_at_ms": 1790960700000,
+                "closed_at_ms": 1790990100000
+              },
+              {
+                "opened_at_ms": 1791565500000,
+                "closed_at_ms": 1791642600000
+              },
+              {
+                "opened_at_ms": 1792170300000,
+                "closed_at_ms": 1792208400000
+              },
+              {
+                "opened_at_ms": 1792775100000,
+                "closed_at_ms": 1792806900000
+              },
+              {
+                "opened_at_ms": 1793379900000,
+                "closed_at_ms": 1793405400000
+              },
+              {
+                "opened_at_ms": 1793984700000,
+                "closed_at_ms": 1794017400000
+              },
+              {
+                "opened_at_ms": 1794589500000,
+                "closed_at_ms": 1794615900000
+              },
+              {
+                "opened_at_ms": 1795206000000,
+                "closed_at_ms": 1795234200000
+              },
+              {
+                "opened_at_ms": 1795799100000,
+                "closed_at_ms": 1795824600000
+              }
+            ],
+            "trade_net_returns": [
+              -0.0060680122698132,
+              -0.0012560059853341666,
+              -0.004748280360398261,
+              -0.003218379658686703,
+              -0.002186235182721428,
+              -0.00692949808742539,
+              -0.0005421559538450289,
+              -0.006767210453709624,
+              -0.0037301113209973966,
+              -0.02827909225679332,
+              0.009055806750893567,
+              -0.0038039141024545737,
+              -0.008146958078381457,
+              0.0023918201318560003,
+              -0.0031125656494149475,
+              -0.015250785159411412,
+              -0.0029206421976293597,
+              0.002846488193951178,
+              0.00033434594629883947,
+              -0.04637170675448478,
+              -0.007324060664398334
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 20,
+              "stop_loss": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "9220.77284186911250000000000",
+            "net_return_pct": "-7.79227158130887500000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {}
+        }
+      },
+      "risk_parameters": {
+        "max_drawdown_pct": "20.00",
+        "fee_bps_per_side": "15",
+        "slippage_bps_per_side": "10"
+      }
+    },
+    "stress_80bps_round_trip": {
+      "symbol": "ETHUSDT",
+      "playbook": "reddit_weekend_eth_v1",
+      "source": "Reddit/GitHub CacheCarti/Crypto-Strategies",
+      "timeframe": "5m",
+      "data_hash": "a0e75b8a736f7a60847979138f0f400b7d66e8de2dd13d2d9a15e1f7cac68336",
+      "bar_count": 210240,
+      "split": {
+        "design": "60%",
+        "validation": "20%",
+        "holdout": "20%"
+      },
+      "research_only": true,
+      "source_assumptions": {
+        "market_regime": "NORMAL",
+        "crisis_score": 0.0,
+        "reason": "Source code defaults to these values when no market context is supplied."
+      },
+      "adaptations": [
+        "Source domain ETH/USDC mapped to available ETH/USDT market data.",
+        "Source report is approximately six months at 5-minute resolution; replay uses 5m candles.",
+        "Fee and slippage assumptions are 25/15 bps per side (80 bps round trip).",
+        "The source market-regime/crisis series is unavailable; source-code defaults NORMAL/0.0 are used.",
+        "Current Binance lot rules proxy for historical rules; stop/target use candle OHLC, with stop first if both touch in one candle.",
+        "Open positions are marked at the final close without forced liquidation or exit cost.",
+        "A 20.00% portfolio drawdown triggers next-bar-open liquidation and blocks further entries for that chronological window; gaps can still exceed the threshold."
+      ],
+      "lot_rules": {
+        "min_qty": "0.00010000",
+        "step_size": "0.00010000",
+        "min_notional": "5.00000000",
+        "basis": "current_exchange_rules"
+      },
+      "windows": {
+        "design": {
+          "start_utc": "2024-11-29T00:00:00+00:00",
+          "end_utc": "2026-02-10T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "8208.720171564215465821875000",
+            "net_return_pct": "-17.9127982843578453417812500",
+            "max_drawdown_pct": "20.01677648317255390682091427",
+            "max_intrabar_drawdown_pct": "20.60818821154584692557806366",
+            "closed_trades": 15,
+            "drawdown_guard_tripped": true,
+            "win_rate_pct": "13.33333333333333333333333333",
+            "estimated_fees_usd": "670.7912886774667054281250000",
+            "estimated_slippage_usd": "402.4731576718703287500000000",
+            "fees_and_slippage_bps_per_side": "40",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1732901400000,
+                "closed_at_ms": 1732934100000
+              },
+              {
+                "opened_at_ms": 1733504700000,
+                "closed_at_ms": 1733571000000
+              },
+              {
+                "opened_at_ms": 1734109500000,
+                "closed_at_ms": 1734135900000
+              },
+              {
+                "opened_at_ms": 1734714300000,
+                "closed_at_ms": 1734756900000
+              },
+              {
+                "opened_at_ms": 1735319100000,
+                "closed_at_ms": 1735346700000
+              },
+              {
+                "opened_at_ms": 1735923900000,
+                "closed_at_ms": 1735971300000
+              },
+              {
+                "opened_at_ms": 1736528700000,
+                "closed_at_ms": 1736577000000
+              },
+              {
+                "opened_at_ms": 1737133500000,
+                "closed_at_ms": 1737184500000
+              },
+              {
+                "opened_at_ms": 1737738300000,
+                "closed_at_ms": 1737777600000
+              },
+              {
+                "opened_at_ms": 1738343100000,
+                "closed_at_ms": 1738372500000
+              },
+              {
+                "opened_at_ms": 1738951500000,
+                "closed_at_ms": 1738965900000
+              },
+              {
+                "opened_at_ms": 1739552700000,
+                "closed_at_ms": 1739645400000
+              },
+              {
+                "opened_at_ms": 1740169800000,
+                "closed_at_ms": 1740183600000
+              },
+              {
+                "opened_at_ms": 1740762300000,
+                "closed_at_ms": 1740787500000
+              },
+              {
+                "opened_at_ms": 1741368900000,
+                "closed_at_ms": 1741381800000
+              }
+            ],
+            "trade_net_returns": [
+              0.006922584401341875,
+              -0.008026053624659598,
+              -0.004674732044668752,
+              0.020267260419592516,
+              -0.0015354098044699927,
+              -0.0026343294008426533,
+              -0.006922373822382224,
+              -0.04862762260787164,
+              -0.02439744322164693,
+              -0.027600000758651756,
+              -0.04862884000100877,
+              -0.019826943903708094,
+              -0.003351259883816282,
+              -0.003260151157385156,
+              -0.0212207815508043
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 12,
+              "stop_loss": 2,
+              "max_drawdown_guard": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "6043.348639231967500000000000",
+            "net_return_pct": "-39.566513607680325000000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {}
+        },
+        "validation": {
+          "start_utc": "2026-02-10T00:00:00+00:00",
+          "end_utc": "2026-07-06T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "7998.501294632915277793750000",
+            "net_return_pct": "-20.014987053670847222062500",
+            "max_drawdown_pct": "20.01660455931826488972588096",
+            "max_intrabar_drawdown_pct": "20.05046103011199588371558029",
+            "closed_trades": 16,
+            "drawdown_guard_tripped": true,
+            "win_rate_pct": "12.500",
+            "estimated_fees_usd": "679.8013834547266047062500000",
+            "estimated_slippage_usd": "407.8787739811031175000000000",
+            "fees_and_slippage_bps_per_side": "40",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1771002300000,
+                "closed_at_ms": 1771032900000
+              },
+              {
+                "opened_at_ms": 1771607100000,
+                "closed_at_ms": 1771664100000
+              },
+              {
+                "opened_at_ms": 1772214900000,
+                "closed_at_ms": 1772262000000
+              },
+              {
+                "opened_at_ms": 1772817600000,
+                "closed_at_ms": 1772871300000
+              },
+              {
+                "opened_at_ms": 1773421500000,
+                "closed_at_ms": 1773459300000
+              },
+              {
+                "opened_at_ms": 1774026300000,
+                "closed_at_ms": 1774077600000
+              },
+              {
+                "opened_at_ms": 1774631100000,
+                "closed_at_ms": 1774669500000
+              },
+              {
+                "opened_at_ms": 1775235900000,
+                "closed_at_ms": 1775280900000
+              },
+              {
+                "opened_at_ms": 1775842200000,
+                "closed_at_ms": 1775874600000
+              },
+              {
+                "opened_at_ms": 1776445500000,
+                "closed_at_ms": 1776512700000
+              },
+              {
+                "opened_at_ms": 1777050300000,
+                "closed_at_ms": 1777080000000
+              },
+              {
+                "opened_at_ms": 1777655100000,
+                "closed_at_ms": 1777713300000
+              },
+              {
+                "opened_at_ms": 1778259900000,
+                "closed_at_ms": 1778343000000
+              },
+              {
+                "opened_at_ms": 1778864700000,
+                "closed_at_ms": 1778910300000
+              },
+              {
+                "opened_at_ms": 1779469500000,
+                "closed_at_ms": 1779507600000
+              },
+              {
+                "opened_at_ms": 1780074300000,
+                "closed_at_ms": 1780080600000
+              }
+            ],
+            "trade_net_returns": [
+              -0.008307152971068875,
+              -0.006572380621968784,
+              -0.04862823152357922,
+              -0.003948967170337027,
+              -0.02232016633031562,
+              0.0006121434596406444,
+              -0.006408434420369017,
+              -0.007124502486622671,
+              -0.00554142216669855,
+              -0.04862908873402024,
+              -0.0058843149129949104,
+              -0.005274346525804721,
+              0.0030065284750679442,
+              -0.007904045834642884,
+              -0.0316928749177022,
+              -0.015193591832262845
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 13,
+              "stop_loss": 2,
+              "max_drawdown_guard": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "8494.472220019437500000000000",
+            "net_return_pct": "-15.055277799805625000000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {}
+        },
+        "holdout": {
+          "start_utc": "2026-07-06T00:00:00+00:00",
+          "end_utc": "2026-11-29T00:00:00+00:00",
+          "strategy": {
+            "starting_equity": "10000",
+            "ending_equity": "8210.020473395815751300000000",
+            "net_return_pct": "-17.899795266041842487000000",
+            "max_drawdown_pct": "18.53826437450652323392450136",
+            "max_intrabar_drawdown_pct": "18.94546944239864761110034290",
+            "closed_trades": 21,
+            "drawdown_guard_tripped": false,
+            "win_rate_pct": "4.761904761904761904761904762",
+            "estimated_fees_usd": "920.2246238604757287000000000",
+            "estimated_slippage_usd": "552.1340596693885200000000000",
+            "fees_and_slippage_bps_per_side": "40",
+            "open_position": false,
+            "trade_times": [
+              {
+                "opened_at_ms": 1783703100000,
+                "closed_at_ms": 1783739400000
+              },
+              {
+                "opened_at_ms": 1784307900000,
+                "closed_at_ms": 1784353800000
+              },
+              {
+                "opened_at_ms": 1784912700000,
+                "closed_at_ms": 1784973600000
+              },
+              {
+                "opened_at_ms": 1785517500000,
+                "closed_at_ms": 1785551400000
+              },
+              {
+                "opened_at_ms": 1786124400000,
+                "closed_at_ms": 1786159800000
+              },
+              {
+                "opened_at_ms": 1786727100000,
+                "closed_at_ms": 1786792500000
+              },
+              {
+                "opened_at_ms": 1787331900000,
+                "closed_at_ms": 1787398500000
+              },
+              {
+                "opened_at_ms": 1787937300000,
+                "closed_at_ms": 1787979900000
+              },
+              {
+                "opened_at_ms": 1788541500000,
+                "closed_at_ms": 1788612900000
+              },
+              {
+                "opened_at_ms": 1789146300000,
+                "closed_at_ms": 1789195200000
+              },
+              {
+                "opened_at_ms": 1789751100000,
+                "closed_at_ms": 1789787100000
+              },
+              {
+                "opened_at_ms": 1790355900000,
+                "closed_at_ms": 1790387100000
+              },
+              {
+                "opened_at_ms": 1790960700000,
+                "closed_at_ms": 1790990100000
+              },
+              {
+                "opened_at_ms": 1791565500000,
+                "closed_at_ms": 1791642600000
+              },
+              {
+                "opened_at_ms": 1792170300000,
+                "closed_at_ms": 1792208400000
+              },
+              {
+                "opened_at_ms": 1792775100000,
+                "closed_at_ms": 1792806900000
+              },
+              {
+                "opened_at_ms": 1793379900000,
+                "closed_at_ms": 1793405400000
+              },
+              {
+                "opened_at_ms": 1793984700000,
+                "closed_at_ms": 1794017400000
+              },
+              {
+                "opened_at_ms": 1794589500000,
+                "closed_at_ms": 1794615900000
+              },
+              {
+                "opened_at_ms": 1795206000000,
+                "closed_at_ms": 1795234200000
+              },
+              {
+                "opened_at_ms": 1795799100000,
+                "closed_at_ms": 1795824600000
+              }
+            ],
+            "trade_net_returns": [
+              -0.008895540246037874,
+              -0.004098006563514016,
+              -0.007579762132045292,
+              -0.006054416502129321,
+              -0.005025359983919737,
+              -0.009754403370568727,
+              -0.0033862510291058226,
+              -0.009592804106026165,
+              -0.006564600276863985,
+              -0.031040223752550944,
+              0.006183040495963032,
+              -0.006638263669963772,
+              -0.010968347193734022,
+              -0.00046106814248820995,
+              -0.005948899289093497,
+              -0.018050730786454056,
+              -0.005757595014061471,
+              -7.720514272564958e-06,
+              -0.002512394996675696,
+              -0.04862857554428823,
+              -0.010147720013183753
+            ],
+            "rejections": [],
+            "exit_reasons": {
+              "weekend_rsi_overbought_tp": 20,
+              "stop_loss": 1
+            }
+          },
+          "buy_and_hold": {
+            "ending_equity": "9194.658773271531250000000000",
+            "net_return_pct": "-8.053412267284687500000000",
+            "trades": 1
+          },
+          "wallet_scenarios": {}
+        }
+      },
+      "risk_parameters": {
+        "max_drawdown_pct": "20.00",
+        "fee_bps_per_side": "25",
+        "slippage_bps_per_side": "15"
+      }
+    }
+  },
+  "rolling_90d_base_cost": [
+    {
+      "start_utc": "2024-11-29T00:00:00+00:00",
+      "end_utc": "2025-02-27T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "8932.805498880219923331250000",
+        "net_return_pct": "-10.671945011197800766687500",
+        "max_drawdown_pct": "16.99578926516950959694896388",
+        "max_intrabar_drawdown_pct": "17.25741283614344405356952403",
+        "closed_trades": 13,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "46.15384615384615384615384615",
+        "estimated_fees_usd": "243.7085292412754954187500000",
+        "estimated_slippage_usd": "121.8540892126670812500000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": false,
+        "trade_times": [
+          {
+            "opened_at_ms": 1732901400000,
+            "closed_at_ms": 1732934100000
+          },
+          {
+            "opened_at_ms": 1733504700000,
+            "closed_at_ms": 1733571000000
+          },
+          {
+            "opened_at_ms": 1734109500000,
+            "closed_at_ms": 1734135900000
+          },
+          {
+            "opened_at_ms": 1734714300000,
+            "closed_at_ms": 1734756900000
+          },
+          {
+            "opened_at_ms": 1735319100000,
+            "closed_at_ms": 1735346700000
+          },
+          {
+            "opened_at_ms": 1735923900000,
+            "closed_at_ms": 1735971300000
+          },
+          {
+            "opened_at_ms": 1736528700000,
+            "closed_at_ms": 1736577000000
+          },
+          {
+            "opened_at_ms": 1737133500000,
+            "closed_at_ms": 1737186900000
+          },
+          {
+            "opened_at_ms": 1737738300000,
+            "closed_at_ms": 1737777600000
+          },
+          {
+            "opened_at_ms": 1738343100000,
+            "closed_at_ms": 1738372500000
+          },
+          {
+            "opened_at_ms": 1738951500000,
+            "closed_at_ms": 1738965900000
+          },
+          {
+            "opened_at_ms": 1739552700000,
+            "closed_at_ms": 1739645400000
+          },
+          {
+            "opened_at_ms": 1740169800000,
+            "closed_at_ms": 1740183600000
+          }
+        ],
+        "trade_net_returns": [
+          0.01171908972356175,
+          -0.003304403114797768,
+          6.357305188555829e-05,
+          0.025130221673827384,
+          0.0032187583684846147,
+          0.002114283942774413,
+          -0.0021952268987235446,
+          -0.045014142915781805,
+          -0.019758213314835335,
+          -0.022976628839818596,
+          -0.0450149949731599,
+          -0.015164415053775736,
+          0.0013937690778566614
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "weekend_rsi_overbought_tp": 11,
+          "stop_loss": 2
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "6683.42040134214250000000000",
+        "net_return_pct": "-33.16579598657857500000000",
+        "trades": 1
+      }
+    },
+    {
+      "start_utc": "2025-02-27T00:00:00+00:00",
+      "end_utc": "2025-05-28T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "9652.698969874066357037500000",
+        "net_return_pct": "-3.473010301259336429625000",
+        "max_drawdown_pct": "6.870994375061287307593361360",
+        "max_intrabar_drawdown_pct": "7.392213823490345430149291364",
+        "closed_trades": 13,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "53.84615384615384615384615385",
+        "estimated_fees_usd": "246.6245496040391054625000000",
+        "estimated_slippage_usd": "123.3122804609695375000000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": false,
+        "trade_times": [
+          {
+            "opened_at_ms": 1740762300000,
+            "closed_at_ms": 1740787500000
+          },
+          {
+            "opened_at_ms": 1741368900000,
+            "closed_at_ms": 1741401900000
+          },
+          {
+            "opened_at_ms": 1741971900000,
+            "closed_at_ms": 1742009700000
+          },
+          {
+            "opened_at_ms": 1742576700000,
+            "closed_at_ms": 1742604000000
+          },
+          {
+            "opened_at_ms": 1743181500000,
+            "closed_at_ms": 1743208500000
+          },
+          {
+            "opened_at_ms": 1743786300000,
+            "closed_at_ms": 1743845100000
+          },
+          {
+            "opened_at_ms": 1744391100000,
+            "closed_at_ms": 1744434600000
+          },
+          {
+            "opened_at_ms": 1744995900000,
+            "closed_at_ms": 1745037000000
+          },
+          {
+            "opened_at_ms": 1745600700000,
+            "closed_at_ms": 1745631600000
+          },
+          {
+            "opened_at_ms": 1746205500000,
+            "closed_at_ms": 1746231000000
+          },
+          {
+            "opened_at_ms": 1746810300000,
+            "closed_at_ms": 1746835500000
+          },
+          {
+            "opened_at_ms": 1747415100000,
+            "closed_at_ms": 1747446600000
+          },
+          {
+            "opened_at_ms": 1748019900000,
+            "closed_at_ms": 1748055900000
+          }
+        ],
+        "trade_net_returns": [
+          0.0014853941020044,
+          -0.013639986000956008,
+          -0.009249611931686672,
+          0.004584678050333493,
+          0.017116437815600405,
+          0.005680063540470574,
+          -0.0034079113355768103,
+          0.011760289992660754,
+          0.0009851000626082045,
+          -0.006738737949449341,
+          0.01584170391239442,
+          -0.045014694781244584,
+          -0.013087917058171434
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "weekend_rsi_overbought_tp": 12,
+          "stop_loss": 1
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "11286.75357149290000000000000",
+        "net_return_pct": "12.86753571492900000000000",
+        "trades": 1
+      }
+    },
+    {
+      "start_utc": "2025-05-28T00:00:00+00:00",
+      "end_utc": "2025-08-26T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "9498.661526756681718531250000",
+        "net_return_pct": "-5.013384732433182814687500",
+        "max_drawdown_pct": "10.86447184731346447417432080",
+        "max_intrabar_drawdown_pct": "11.08877315253935933340337463",
+        "closed_trades": 13,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "38.46153846153846153846153846",
+        "estimated_fees_usd": "235.0274150448185002187500000",
+        "estimated_slippage_usd": "117.5136703230622812500000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": false,
+        "trade_times": [
+          {
+            "opened_at_ms": 1748627100000,
+            "closed_at_ms": 1748665800000
+          },
+          {
+            "opened_at_ms": 1749232500000,
+            "closed_at_ms": 1749266100000
+          },
+          {
+            "opened_at_ms": 1749834300000,
+            "closed_at_ms": 1749938700000
+          },
+          {
+            "opened_at_ms": 1750449000000,
+            "closed_at_ms": 1750541100000
+          },
+          {
+            "opened_at_ms": 1751045100000,
+            "closed_at_ms": 1751106000000
+          },
+          {
+            "opened_at_ms": 1751648700000,
+            "closed_at_ms": 1751676900000
+          },
+          {
+            "opened_at_ms": 1752253500000,
+            "closed_at_ms": 1752285000000
+          },
+          {
+            "opened_at_ms": 1752858300000,
+            "closed_at_ms": 1752894900000
+          },
+          {
+            "opened_at_ms": 1753463100000,
+            "closed_at_ms": 1753497300000
+          },
+          {
+            "opened_at_ms": 1754071800000,
+            "closed_at_ms": 1754121000000
+          },
+          {
+            "opened_at_ms": 1754673600000,
+            "closed_at_ms": 1754714100000
+          },
+          {
+            "opened_at_ms": 1755279000000,
+            "closed_at_ms": 1755305700000
+          },
+          {
+            "opened_at_ms": 1755884700000,
+            "closed_at_ms": 1755924900000
+          }
+        ],
+        "trade_net_returns": [
+          -0.0131453907771015,
+          -0.005125417090713058,
+          -0.011024299577824892,
+          -0.04501427113404861,
+          -0.0012589310714857219,
+          0.0050311539318405995,
+          -0.005478911972634806,
+          0.0013179404917601023,
+          0.030238514560060218,
+          -0.01505676990095572,
+          0.018928261868357346,
+          0.00850339477275434,
+          -0.017188974996498917
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "weekend_rsi_overbought_tp": 12,
+          "stop_loss": 1
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "16077.49632208475650000000000",
+        "net_return_pct": "60.77496322084756500000000",
+        "trades": 1
+      }
+    },
+    {
+      "start_utc": "2025-08-26T00:00:00+00:00",
+      "end_utc": "2025-11-24T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "9700.501504672554829750000000",
+        "net_return_pct": "-2.994984953274451702500000",
+        "max_drawdown_pct": "8.697546049063761755365630224",
+        "max_intrabar_drawdown_pct": "8.914541856525972542739210277",
+        "closed_trades": 13,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "38.46153846153846153846153846",
+        "estimated_fees_usd": "245.8073774558654202500000000",
+        "estimated_slippage_usd": "122.9037060310797500000000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": false,
+        "trade_times": [
+          {
+            "opened_at_ms": 1756487100000,
+            "closed_at_ms": 1756523400000
+          },
+          {
+            "opened_at_ms": 1757091900000,
+            "closed_at_ms": 1757192700000
+          },
+          {
+            "opened_at_ms": 1757696700000,
+            "closed_at_ms": 1757734800000
+          },
+          {
+            "opened_at_ms": 1758301500000,
+            "closed_at_ms": 1758328800000
+          },
+          {
+            "opened_at_ms": 1758907200000,
+            "closed_at_ms": 1758968400000
+          },
+          {
+            "opened_at_ms": 1759511400000,
+            "closed_at_ms": 1759608300000
+          },
+          {
+            "opened_at_ms": 1760127900000,
+            "closed_at_ms": 1760130900000
+          },
+          {
+            "opened_at_ms": 1760720700000,
+            "closed_at_ms": 1760750700000
+          },
+          {
+            "opened_at_ms": 1761325500000,
+            "closed_at_ms": 1761382500000
+          },
+          {
+            "opened_at_ms": 1761931800000,
+            "closed_at_ms": 1761987600000
+          },
+          {
+            "opened_at_ms": 1762535100000,
+            "closed_at_ms": 1762624800000
+          },
+          {
+            "opened_at_ms": 1763139900000,
+            "closed_at_ms": 1763161800000
+          },
+          {
+            "opened_at_ms": 1763744700000,
+            "closed_at_ms": 1763769900000
+          }
+        ],
+        "trade_net_returns": [
+          -0.00328551783949575,
+          -0.006118584436342564,
+          0.032088617166992996,
+          -0.0035083995308106287,
+          -0.0030899525484127796,
+          -0.010826625719310713,
+          -0.045014609558622486,
+          0.015440901647286428,
+          0.008948751830285252,
+          0.012032340620799376,
+          0.02472439979514216,
+          -0.04501529848279836,
+          -0.0035593033087062305
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "weekend_rsi_overbought_tp": 11,
+          "stop_loss": 2
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "6564.99307375416250000000000",
+        "net_return_pct": "-34.35006926245837500000000",
+        "trades": 1
+      }
+    },
+    {
+      "start_utc": "2025-11-24T00:00:00+00:00",
+      "end_utc": "2026-02-22T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "9290.652200932902714838750000",
+        "net_return_pct": "-7.093477990670972851612500",
+        "max_drawdown_pct": "9.633795880402670028441298994",
+        "max_intrabar_drawdown_pct": "9.840542020643142940331141529",
+        "closed_trades": 13,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "46.15384615384615384615384615",
+        "estimated_fees_usd": "242.6894815717936964112500000",
+        "estimated_slippage_usd": "121.3446544574810887500000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": false,
+        "trade_times": [
+          {
+            "opened_at_ms": 1764351600000,
+            "closed_at_ms": 1764392100000
+          },
+          {
+            "opened_at_ms": 1764957300000,
+            "closed_at_ms": 1764990600000
+          },
+          {
+            "opened_at_ms": 1765564200000,
+            "closed_at_ms": 1765614000000
+          },
+          {
+            "opened_at_ms": 1766163900000,
+            "closed_at_ms": 1766219400000
+          },
+          {
+            "opened_at_ms": 1766768700000,
+            "closed_at_ms": 1766820300000
+          },
+          {
+            "opened_at_ms": 1767374700000,
+            "closed_at_ms": 1767429600000
+          },
+          {
+            "opened_at_ms": 1767978300000,
+            "closed_at_ms": 1768010700000
+          },
+          {
+            "opened_at_ms": 1768583100000,
+            "closed_at_ms": 1768628700000
+          },
+          {
+            "opened_at_ms": 1769187900000,
+            "closed_at_ms": 1769223900000
+          },
+          {
+            "opened_at_ms": 1769792700000,
+            "closed_at_ms": 1769869500000
+          },
+          {
+            "opened_at_ms": 1770400200000,
+            "closed_at_ms": 1770431100000
+          },
+          {
+            "opened_at_ms": 1771002300000,
+            "closed_at_ms": 1771032900000
+          },
+          {
+            "opened_at_ms": 1771607100000,
+            "closed_at_ms": 1771664100000
+          }
+        ],
+        "trade_net_returns": [
+          0.00200064942355875,
+          0.0012377215687102336,
+          0.005395821295485943,
+          0.0022355351233512245,
+          0.003919586342516661,
+          -0.012846875648196063,
+          -0.014520345937862039,
+          0.0022478967831193043,
+          -0.0035957544697141127,
+          -0.04501488082890679,
+          -0.007895054185955238,
+          -0.0035869985178715747,
+          -0.0018434026938481125
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "weekend_rsi_overbought_tp": 12,
+          "stop_loss": 1
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "7170.14549784613450000000000",
+        "net_return_pct": "-28.29854502153865500000000",
+        "trades": 1
+      }
+    },
+    {
+      "start_utc": "2026-02-22T00:00:00+00:00",
+      "end_utc": "2026-05-23T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "8815.461323650981281617500000",
+        "net_return_pct": "-11.845386763490187183825000",
+        "max_drawdown_pct": "12.31659773486196417733083823",
+        "max_intrabar_drawdown_pct": "12.63735943518735864068340534",
+        "closed_trades": 12,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "25.00",
+        "estimated_fees_usd": "221.1564915016196008825000000",
+        "estimated_slippage_usd": "110.5759421156341175000000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": true,
+        "trade_times": [
+          {
+            "opened_at_ms": 1772214900000,
+            "closed_at_ms": 1772262000000
+          },
+          {
+            "opened_at_ms": 1772817600000,
+            "closed_at_ms": 1772871300000
+          },
+          {
+            "opened_at_ms": 1773421500000,
+            "closed_at_ms": 1773459300000
+          },
+          {
+            "opened_at_ms": 1774026300000,
+            "closed_at_ms": 1774077600000
+          },
+          {
+            "opened_at_ms": 1774631100000,
+            "closed_at_ms": 1774669500000
+          },
+          {
+            "opened_at_ms": 1775235900000,
+            "closed_at_ms": 1775280900000
+          },
+          {
+            "opened_at_ms": 1775842200000,
+            "closed_at_ms": 1775874600000
+          },
+          {
+            "opened_at_ms": 1776445500000,
+            "closed_at_ms": 1776523800000
+          },
+          {
+            "opened_at_ms": 1777050300000,
+            "closed_at_ms": 1777080000000
+          },
+          {
+            "opened_at_ms": 1777655100000,
+            "closed_at_ms": 1777713300000
+          },
+          {
+            "opened_at_ms": 1778259900000,
+            "closed_at_ms": 1778343000000
+          },
+          {
+            "opened_at_ms": 1778864700000,
+            "closed_at_ms": 1778910300000
+          }
+        ],
+        "trade_net_returns": [
+          -0.04501537857185607,
+          0.0007931106481470601,
+          -0.01766995050044518,
+          0.005377021268578594,
+          -0.0016786439490884722,
+          -0.0023982357758039223,
+          -0.0008073739758384765,
+          -0.03710946766606852,
+          -0.0011519740505201072,
+          -0.0005389862356859861,
+          0.007783424303172238,
+          -0.0031817723508832346
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "stop_loss": 1,
+          "weekend_rsi_overbought_tp": 11
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "10415.51442659912500000000000",
+        "net_return_pct": "4.15514426599125000000000",
+        "trades": 1
+      }
+    },
+    {
+      "start_utc": "2026-05-23T00:00:00+00:00",
+      "end_utc": "2026-08-21T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "9370.907721775603136200000000",
+        "net_return_pct": "-6.290922782243968638000000",
+        "max_drawdown_pct": "6.847511149521229192246180547",
+        "max_intrabar_drawdown_pct": "7.106708049442997450834385401",
+        "closed_trades": 12,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "25.00",
+        "estimated_fees_usd": "216.3834518840606638000000000",
+        "estimated_slippage_usd": "108.1916498127362000000000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": false,
+        "trade_times": [
+          {
+            "opened_at_ms": 1780074300000,
+            "closed_at_ms": 1780119900000
+          },
+          {
+            "opened_at_ms": 1780679100000,
+            "closed_at_ms": 1780719300000
+          },
+          {
+            "opened_at_ms": 1781283900000,
+            "closed_at_ms": 1781309700000
+          },
+          {
+            "opened_at_ms": 1781889600000,
+            "closed_at_ms": 1781915700000
+          },
+          {
+            "opened_at_ms": 1782493500000,
+            "closed_at_ms": 1782526500000
+          },
+          {
+            "opened_at_ms": 1783098300000,
+            "closed_at_ms": 1783136700000
+          },
+          {
+            "opened_at_ms": 1783703100000,
+            "closed_at_ms": 1783739400000
+          },
+          {
+            "opened_at_ms": 1784307900000,
+            "closed_at_ms": 1784353800000
+          },
+          {
+            "opened_at_ms": 1784912700000,
+            "closed_at_ms": 1784973600000
+          },
+          {
+            "opened_at_ms": 1785517500000,
+            "closed_at_ms": 1785551400000
+          },
+          {
+            "opened_at_ms": 1786124400000,
+            "closed_at_ms": 1786159800000
+          },
+          {
+            "opened_at_ms": 1786727100000,
+            "closed_at_ms": 1786792500000
+          }
+        ],
+        "trade_net_returns": [
+          -0.011699531195562,
+          -0.045015381840845796,
+          -0.0069898336778913255,
+          0.006035153359032284,
+          -0.0015742459522003296,
+          0.00853301139429254,
+          -0.004178211238348265,
+          0.0006433541061410124,
+          -0.0028559095249371365,
+          -0.0013229105150005004,
+          -0.00028871405336461056,
+          -0.005041428545427111
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "weekend_rsi_overbought_tp": 11,
+          "stop_loss": 1
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "11167.97039087996800000000000",
+        "net_return_pct": "11.67970390879968000000000",
+        "trades": 1
+      }
+    },
+    {
+      "start_utc": "2026-08-21T00:00:00+00:00",
+      "end_utc": "2026-11-19T00:00:00+00:00",
+      "strategy": {
+        "starting_equity": "10000",
+        "ending_equity": "9666.85535157392050000000000",
+        "net_return_pct": "-3.33144648426079500000000",
+        "max_drawdown_pct": "9.301730769797817871607110356",
+        "max_intrabar_drawdown_pct": "9.726362599442798103222186722",
+        "closed_trades": 13,
+        "drawdown_guard_tripped": false,
+        "win_rate_pct": "38.46153846153846153846153846",
+        "estimated_fees_usd": "241.39032146057950000000000",
+        "estimated_slippage_usd": "120.69516796550000000000",
+        "fees_and_slippage_bps_per_side": "15",
+        "open_position": false,
+        "trade_times": [
+          {
+            "opened_at_ms": 1787331900000,
+            "closed_at_ms": 1787398500000
+          },
+          {
+            "opened_at_ms": 1787937300000,
+            "closed_at_ms": 1787979900000
+          },
+          {
+            "opened_at_ms": 1788541500000,
+            "closed_at_ms": 1788612900000
+          },
+          {
+            "opened_at_ms": 1789146300000,
+            "closed_at_ms": 1789195200000
+          },
+          {
+            "opened_at_ms": 1789751100000,
+            "closed_at_ms": 1789787100000
+          },
+          {
+            "opened_at_ms": 1790355900000,
+            "closed_at_ms": 1790387100000
+          },
+          {
+            "opened_at_ms": 1790960700000,
+            "closed_at_ms": 1790990100000
+          },
+          {
+            "opened_at_ms": 1791565500000,
+            "closed_at_ms": 1791642600000
+          },
+          {
+            "opened_at_ms": 1792170300000,
+            "closed_at_ms": 1792208400000
+          },
+          {
+            "opened_at_ms": 1792775100000,
+            "closed_at_ms": 1792806900000
+          },
+          {
+            "opened_at_ms": 1793379900000,
+            "closed_at_ms": 1793405400000
+          },
+          {
+            "opened_at_ms": 1793984700000,
+            "closed_at_ms": 1794017400000
+          },
+          {
+            "opened_at_ms": 1794589500000,
+            "closed_at_ms": 1794615900000
+          }
+        ],
+        "trade_net_returns": [
+          0.00135864885179205,
+          -0.004878947530613328,
+          -0.0018356518774216178,
+          -0.026433657195674726,
+          0.010975855898072234,
+          -0.0019096242386640774,
+          -0.006261359409354467,
+          0.004298431638379053,
+          -0.0012169245601323481,
+          -0.013379196045136757,
+          -0.0010245812967157332,
+          0.004754145412138953,
+          0.0022368851899114434
+        ],
+        "rejections": [],
+        "exit_reasons": {
+          "weekend_rsi_overbought_tp": 13
+        }
+      },
+      "buy_and_hold": {
+        "ending_equity": "7734.24078377078800000000000",
+        "net_return_pct": "-22.65759216229212000000000",
+        "trades": 1
+      }
+    }
+  ],
+  "research_decision": "REJECT_FOR_PAPER_VALIDATION"
+}

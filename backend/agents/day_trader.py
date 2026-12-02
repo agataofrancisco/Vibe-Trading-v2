@@ -20,7 +20,17 @@ from backend.agents.features import (
     ema,
     power_of_three,
 )
+from backend.agents.pattern_setups import (
+    detect_confirmed_hammer,
+    detect_confirmed_triangle,
+    detect_hammer,
+)
+from backend.agents.setup_scoring import SetupScore, cost_r, score_hammer, score_triangle
 from backend.domain.agent_models import TradeProposal
+
+# Isolated setup arms are graded by their own structure (setup_scoring), so the
+# generic 0.5 strength floor must not discard them before the setup gate runs.
+SCORED_SETUPS = {"triangle", "hammer"}
 
 
 def select_pattern_candidate(candidates: list[dict]) -> dict | None:
@@ -53,6 +63,19 @@ class DayTraderAgent(BaseAgent):
 
     TARGET_RR = 2.5
     min_rr = 2.0
+
+    def __init__(self, setup_filter: str | None = None, max_cost_r: float | None = None) -> None:
+        super().__init__()
+        if max_cost_r is not None and max_cost_r <= 0:
+            raise ValueError("max_cost_r must be positive")
+        # Hard cost gate (triangle-costgate-v1): skip setups whose round-trip
+        # cost exceeds this fraction of R.  Off by default.
+        self.max_cost_r = max_cost_r
+        self.cost_gate_rejections = 0
+        allowed = {None, "triangle", "hammer", "triple_top"}
+        if setup_filter not in allowed:
+            raise ValueError(f"unsupported day-trader setup filter: {setup_filter}")
+        self.setup_filter = setup_filter
 
     def analyze(self, context: AgentContext) -> TradeProposal | None:
         trigger = context.frame("M15")
@@ -95,7 +118,16 @@ class DayTraderAgent(BaseAgent):
         po3 = power_of_three(trigger, 60)
         bos = detect_bos_choch(trigger, 5)
         fvg = detect_fvg(trigger)
-        triangle = detect_triangle(trigger, lookback=60)
+        triangle = (
+            detect_confirmed_triangle(trigger, lookback=60)
+            if self.setup_filter == "triangle"
+            else detect_triangle(trigger, lookback=60)
+        )
+        hammer = (
+            detect_confirmed_hammer(trigger)
+            if self.setup_filter == "hammer"
+            else detect_hammer(trigger)
+        )
         triple = detect_triple_top_bottom(trigger, lookback=100)
         hands = detect_head_and_shoulders(trigger, lookback=100)
         sr_levels = detect_support_resistance(trigger, lookback=100, min_touches=3)
@@ -125,27 +157,48 @@ class DayTraderAgent(BaseAgent):
         pattern_level: float | None = None
         pattern_type: str | None = None
         pattern_origin: str | None = None
+        pattern_invalidation_level: float | None = None
         pattern_candidates: list[dict] = []
 
-        if triangle is not None and triangle["direction"] == signal_direction:
-            if float(triangle["strength"]) >= 0.5:
+        if (
+            self.setup_filter in {None, "triangle"}
+            and triangle is not None
+            and triangle["direction"] == signal_direction
+        ):
+            if float(triangle["strength"]) >= 0.5 or self.setup_filter == "triangle":
                 pattern_candidates.append({
                     "direction": signal_direction,
-                    "strength": float(triangle["strength"]),
+                    "strength": max(0.5, float(triangle["strength"]))
+                    if self.setup_filter == "triangle" else float(triangle["strength"]),
                     "type": triangle["triangle_type"],
-                    "level": float(triangle["upper_level"] if direction == "long" else triangle["lower_level"]),
+                    "level": float(triangle.get(
+                        "breakout_level",
+                        triangle["upper_level"] if direction == "long" else triangle["lower_level"],
+                    )),
+                    "invalidation_level": float(triangle.get(
+                        "invalidation_level",
+                        triangle["lower_level"] if direction == "long" else triangle["upper_level"],
+                    )),
                     "origin": "triangle",
                 })
-        if triple is not None and triple["direction"] == signal_direction:
+        if (
+            self.setup_filter in {None, "triple_top"}
+            and triple is not None
+            and triple["direction"] == signal_direction
+        ):
+            if self.setup_filter == "triple_top" and triple["type"] != "triple_top":
+                triple = None
+        if triple is not None and self.setup_filter in {None, "triple_top"} and triple["direction"] == signal_direction:
             if float(triple["strength"]) >= 0.5:
                 pattern_candidates.append({
                     "direction": signal_direction,
                     "strength": float(triple["strength"]),
                     "type": triple["type"],
-                    "level": float(triple["level"]),
+                    "level": float(triple.get("neckline", triple["level"])),
+                    "invalidation_level": float(triple["level"]),
                     "origin": "triple",
                 })
-        if hands is not None and hands["direction"] == signal_direction:
+        if self.setup_filter is None and hands is not None and hands["direction"] == signal_direction:
             if float(hands["strength"]) >= 0.5:
                 pattern_candidates.append({
                     "direction": signal_direction,
@@ -154,10 +207,19 @@ class DayTraderAgent(BaseAgent):
                     "level": float(hands["level"]),
                     "origin": "head_and_shoulders",
                 })
+        if self.setup_filter in {None, "hammer"} and hammer is not None and signal_direction == "bullish":
+            pattern_candidates.append({
+                "direction": "bullish",
+                "strength": max(0.5, float(hammer["strength"]))
+                if self.setup_filter == "hammer" else float(hammer["strength"]),
+                "type": "hammer",
+                "level": float(hammer["level"]),
+                "invalidation_level": float(hammer["invalidation_level"]),
+                "origin": "hammer",
+            })
 
         # Support/resistance bounce: long near support, short near resistance.
-        if sr_levels:
-            last_close = float(trigger.iloc[-1]["close"])
+        if self.setup_filter is None and sr_levels:
             for level in sr_levels:
                 if not level.get("near"):
                     continue
@@ -180,11 +242,15 @@ class DayTraderAgent(BaseAgent):
             pattern_strength = float(selected_pattern["strength"])
             pattern_type = str(selected_pattern["type"])
             pattern_level = float(selected_pattern["level"])
+            if selected_pattern.get("invalidation_level") is not None:
+                pattern_invalidation_level = float(selected_pattern["invalidation_level"])
             pattern_origin = str(selected_pattern["origin"])
 
         pattern_match = pattern_direction is not None
 
-        if not po3_match and not bos_match and not fvg_match and not pattern_match:
+        if self.setup_filter is not None and not pattern_match:
+            return None
+        if self.setup_filter is None and not po3_match and not bos_match and not fvg_match and not pattern_match:
             return None
 
         last = trigger.iloc[-1]
@@ -194,7 +260,7 @@ class DayTraderAgent(BaseAgent):
             return None
 
         if direction == "long":
-            anchor = (
+            anchor = pattern_invalidation_level if pattern_invalidation_level is not None else (
                 float(po3["box_low"])
                 if po3 is not None
                 else float(trigger["low"].iloc[-10:].min())
@@ -217,7 +283,7 @@ class DayTraderAgent(BaseAgent):
             if target <= entry:
                 return None
         else:
-            anchor = (
+            anchor = pattern_invalidation_level if pattern_invalidation_level is not None else (
                 float(po3["box_high"])
                 if po3 is not None
                 else float(trigger["high"].iloc[-10:].max())
@@ -264,6 +330,32 @@ class DayTraderAgent(BaseAgent):
             + 0.10 * session_quality
         )
 
+        if (
+            self.max_cost_r is not None
+            and self.setup_filter in SCORED_SETUPS
+            and cost_r(entry, stop, context.spread_bps) > self.max_cost_r
+        ):
+            self.cost_gate_rejections += 1
+            return None
+
+        setup_score: SetupScore | None = None
+        if self.setup_filter in SCORED_SETUPS:
+            confluence = int(po3_match) + int(bos_match) + int(fvg_match)
+            if self.setup_filter == "triangle" and triangle is not None:
+                setup_score = score_triangle(
+                    triangle, entry=entry, stop=stop, rr=rr, spread_bps=context.spread_bps,
+                    trend_aligned=True, confluence=confluence,
+                )
+            elif self.setup_filter == "hammer" and hammer is not None:
+                setup_score = score_hammer(
+                    hammer, entry=entry, stop=stop, spread_bps=context.spread_bps,
+                    confluence=confluence,
+                )
+            if setup_score is None:
+                return None
+            quality = setup_score.quality
+            confidence = setup_score.confidence
+
         try:
             features = build_feature_snapshot(
                 trigger,
@@ -291,8 +383,12 @@ class DayTraderAgent(BaseAgent):
             f"fvg={fvg['type'] if fvg else None}",
             f"pattern={pattern_type}",
             f"pattern_level={pattern_level:.5f}" if pattern_level is not None else "pattern_level=None",
+            f"pattern_invalidation={pattern_invalidation_level:.5f}"
+            if pattern_invalidation_level is not None else "pattern_invalidation=None",
             f"rr={rr:.2f}",
         ]
+        if setup_score is not None:
+            reasons.append(f"setup_quality={setup_score.quality:.1f}")
         return build_proposal(
             agent=self.key,
             symbol=context.symbol,
@@ -319,6 +415,18 @@ class DayTraderAgent(BaseAgent):
                 "pattern_level": pattern_level,
                 "pattern_strength": float(pattern_strength),
                 "pattern_origin": pattern_origin,
+                "pattern_invalidation_level": pattern_invalidation_level,
+                "setup_filter": self.setup_filter,
+                "max_cost_r": self.max_cost_r,
                 "spread_bps": context.spread_bps,
+                **(
+                    {
+                        "setup_score": setup_score.to_dict(),
+                        "quality_gate": setup_score.gate(),
+                        "setup_gate_passed": setup_score.passed,
+                    }
+                    if setup_score is not None
+                    else {}
+                ),
             },
         )
